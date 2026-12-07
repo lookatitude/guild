@@ -5,7 +5,7 @@
  * Positive controls: scripts/verify-gate-pass.test.ts stays byte-identical
  * (its own suite must keep passing against the future shim); the CLI keeps its
  * stdout/exit contract.
- * Expected red (absent capability): src/domains/review evaluateGatePass,
+ * Expected red (absent capability): src/domains/dispatch evaluateGatePass,
  * validateReviewResultV1Strict, the pinned schema copy, validateReviewInvocationV1.
  *
  * Proposed test contract (handoff): validateReviewResultV1Strict(value) and
@@ -74,7 +74,7 @@ describe("gate evaluator — preserved CLI suite (positive control)", () => {
   });
 });
 
-describe("gate evaluator parity — src/domains/review vs CLI (expected red)", () => {
+describe("gate evaluator parity — src/domains/dispatch vs CLI (expected red)", () => {
   const cases: Array<[string, string | null, string]> = [
     ["satisfied", JSON.stringify(result()), PACKET],
     ["packet mismatch", JSON.stringify(result()), "other-packet"],
@@ -86,7 +86,7 @@ describe("gate evaluator parity — src/domains/review vs CLI (expected red)", (
   ];
   for (const [label, raw, packetId] of cases) {
     it(`identical conditions, recomputed sha and reasons: ${label}`, async () => {
-      const evaluate = await requireExport<(o: unknown) => Record<string, unknown>>("src/domains/review/index.ts", "evaluateGatePass");
+      const evaluate = await requireExport<(o: unknown) => Record<string, unknown>>("src/domains/dispatch/index.ts", "evaluateGatePass");
       const lib = evaluate({ resultRaw: raw, artifactBytes: ARTIFACT, packetId, forcePass: false });
       const cli = runCli(raw, packetId);
       expect(cli.verdict).toEqual(lib);
@@ -94,15 +94,15 @@ describe("gate evaluator parity — src/domains/review vs CLI (expected red)", (
     });
   }
 
-  it("re-exports sha256Hex from the public review index", async () => {
-    const hex = await requireExport<(b: Buffer) => string>("src/domains/review/index.ts", "sha256Hex");
+  it("exports sha256Hex from the public dispatch index", async () => {
+    const hex = await requireExport<(b: Buffer) => string>("src/domains/dispatch/index.ts", "sha256Hex");
     expect(hex(ARTIFACT)).toBe(sha256(ARTIFACT));
   });
 });
 
 describe("validateReviewResultV1Strict (CD12 e, expected red)", () => {
   async function strict() {
-    return requireExport<(v: unknown) => unknown>("src/domains/review/index.ts", "validateReviewResultV1Strict");
+    return requireExport<(v: unknown) => unknown>("src/domains/dispatch/index.ts", "validateReviewResultV1Strict");
   }
 
   it("accepts a canonical satisfied result and an issues result with a full finding", async () => {
@@ -158,13 +158,13 @@ describe("validateReviewInvocationV1 (CD12 c, expected red)", () => {
   };
 
   it("accepts a complete record", async () => {
-    const v = await requireExport<(x: unknown) => unknown>("src/domains/review/index.ts", "validateReviewInvocationV1");
+    const v = await requireExport<(x: unknown) => unknown>("src/domains/dispatch/index.ts", "validateReviewInvocationV1");
     expect(accepted(v(invocation))).toBe(true);
   });
 
   for (const field of ["invocation_id", "packet_id", "participation_kind", "role_ref", "adapter_exit", "exit", "served_model", "finished_at"]) {
     it(`refuses a record missing ${field}`, async () => {
-      const v = await requireExport<(x: unknown) => unknown>("src/domains/review/index.ts", "validateReviewInvocationV1");
+      const v = await requireExport<(x: unknown) => unknown>("src/domains/dispatch/index.ts", "validateReviewInvocationV1");
       const copy: Record<string, unknown> = { ...invocation };
       delete copy[field];
       expect(accepted(v(copy))).toBe(false);

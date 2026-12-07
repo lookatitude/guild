@@ -49,7 +49,7 @@ import {
 } from "../../src/domains/config";
 import { loadRunBinding, mintRunBinding } from "../../src/domains/lifecycle";
 import { sessionBindingPath, type SessionBinding } from "../../src/domains/config";
-import { selfReferentialHash } from "../../src/domains/teams";
+import { selfReferentialHash } from "../../src/domains/kernel";
 import { recordDecision, writeDecision } from "../../src/domains/teams/index";
 import { composeProposal, writeProposal } from "../../src/domains/teams/index";
 import { createExactClaudePluginFixture } from "../fixtures/exact-claude-plugin-fixture";

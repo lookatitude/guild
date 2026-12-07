@@ -21,7 +21,7 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 
-import { clearReportedLock, exclusionSentinelPath, inspectExclusion } from "../../domains/lifecycle";
+import { clearReportedLock, exclusionSentinelPath, inspectExclusion } from "../../domains/state";
 
 export interface RunLockCliResult {
   readonly code: number;

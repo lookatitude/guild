@@ -77,7 +77,8 @@ validators.
 Both are **seeds**: they are deliberately generic (the template's archetype defaults). Hand
 them to `guild:product-explore` to pressure-test the idea's specifics, then to
 `guild:product-define` to harden the PRD. The schema sources are
-`${CLAUDE_PLUGIN_ROOT}/scripts/lib/{explore,define,template}-schema.ts`.
+`${CLAUDE_PLUGIN_ROOT}/src/domains/lifecycle/documents/{explore,define}-schema.ts` and
+`${CLAUDE_PLUGIN_ROOT}/src/domains/teams/templates/template-schema.ts`.
 
 ## Hard rules
 - Never edit a runtime permission, skill, or agent file — instantiation is side-effect-free

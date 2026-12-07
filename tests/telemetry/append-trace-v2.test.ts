@@ -17,7 +17,7 @@ import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
 
-import { appendEvent, laneFallbackPath, type ToolCallEvent } from "../../src/domains/lifecycle/index.js";
+import { appendEvent, laneFallbackPath, type ToolCallEvent } from "../../src/domains/telemetry/index.js";
 // Bind the frozen validator BY IMPORT (read-only) to assert additive-safety.
 import { validateEvent } from "../../scripts/v1.4-log-validator.js";
 

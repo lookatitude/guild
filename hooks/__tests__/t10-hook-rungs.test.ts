@@ -31,10 +31,10 @@ import {
   snapshotIsStale,
   writeRehydrateHeartbeat,
 } from "../../src/runtime/hooks/compaction-rehydrate";
-import { KTD26_TOKEN_CAP, estimateTokens } from "../lib/token-cap";
-import { truncateToolResultForParent } from "../lib/tool-result-truncate";
+import { KTD26_TOKEN_CAP, estimateTokens } from "../../src/runtime/hooks/token-cap";
+import { truncateToolResultForParent } from "../../src/runtime/hooks/tool-result-truncate";
 import { emitLoopEvent, LOOP_EVENT_KINDS } from "../../src/domains/lifecycle";
-import { readVerifyCheck, resolveVerifyRung } from "../lib/verify-after-edit";
+import { readVerifyCheck, resolveVerifyRung } from "../../src/runtime/hooks/verify-after-edit";
 // Top-level, like hooks/__tests__/emit-learning-checkpoint.test.ts: a lazy
 // `require()` of this module inside a test body aborts the test with an empty
 // failure under ts-jest, and the checkpoint enqueue is worth a real assertion.

@@ -48,11 +48,11 @@
  * Runner:  bundled to dist/using-guild-bootstrap.js via esbuild (hooks/package.json).
  */
 
-import { defineHook, hookExit } from "./lib/hook-io.js";
+import { defineHook, hookExit } from "../src/runtime/hooks/hook-io.js";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { emitClaudeHookEvent, type GuildHookEvent } from "../src/domains/kernel/index.js";
-import { readHookStdin } from "./lib/hook-io.js";
+import { readHookStdin } from "../src/runtime/hooks/hook-io.js";
 import { ensureStorageLayout } from "../src/runtime/hooks/ensure-layout.js";
 import { detectLayout } from "../src/domains/state/index.js";
 import { resolveActiveRunId } from "../src/runtime/hooks/reanchor.js";

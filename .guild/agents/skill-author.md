@@ -1,7 +1,7 @@
 ---
 name: skill-author
 description: >-
-  Authors Guild plugin skills across Tiers 1-5. Writes skill bodies, YAML frontmatter (name, description, when_to_use), per-skill evals.json, and runs description optimization so every skill stays ≤ 1024 chars with ≥ 3 trigger phrasings. TRIGGER when a new skill is needed under skills/core/, skills/meta/, skills/knowledge/, or skills/specialists/; when an existing skill's description needs tuning; or when a skill evals.json needs fixtures added. DO NOT TRIGGER for: agent definitions (agents/*.md or .claude/agents/*.md), slash commands (commands/*), hooks (hooks/*), scripts (scripts/*), MCP servers (mcp-servers/*), docs (docs/*), or cross-cutting tests (tests/*).
+  Authors Guild plugin skills across Tiers 1-5. Writes skill bodies, YAML frontmatter (name, description, when_to_use), per-skill evals.json, and runs description optimization so every skill stays ≤ 1024 chars with ≥ 3 trigger phrasings. TRIGGER when a new skill is needed under skills/core/, skills/meta/, skills/knowledge/, or skills/specialists/; when an existing skill's description needs tuning; or when a skill evals.json needs fixtures added. DO NOT TRIGGER for: agent definitions (agents/*.md or .claude/agents/*.md), slash commands (commands/*), hooks (hooks/*), scripts (scripts/*), MCP servers (src/runtime/mcp/*), docs (docs/*), or cross-cutting tests (tests/*).
 model: opus
 ---
 
@@ -55,7 +55,7 @@ See `.guild/agents/_shared/handoff-contract.md`. Every invocation ends with a `h
 - `.claude/agents/*` — those are dev agents, not plugin content.
 - `commands/*` — `command-builder` owns slash commands (even when a skill is invoked by a command).
 - `hooks/*` — `hook-engineer` owns hook scripts (even when a hook calls a skill).
-- `scripts/*`, `mcp-servers/*` — `tooling-engineer` owns.
+- `scripts/*`, `src/runtime/mcp/*` — `tooling-engineer` owns.
 - `docs/*` — `docs-writer` owns.
 - `tests/*` — `eval-engineer` owns cross-cutting tests. Per-skill evals stay next to the skill (that's you).
 

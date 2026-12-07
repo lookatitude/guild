@@ -92,7 +92,7 @@ everything through the bare entry.
 
 Guild skills are written in Claude's tool vocabulary. On another host, **route by
 the host's capability row, not by its name** — read `guild.host_capabilities.v1`
-(`plugin/scripts/lib/host-capabilities-schema.ts`) and degrade through the
+(`plugin/src/domains/config/host-capabilities-schema.ts`) and degrade through the
 minimum-loss chain (`native > wrapped > bridged > emulated > degraded`), recording
 any loss. Claude rows are verified; Codex rows are `INFERRED` until confirmed on a
 live Codex host.

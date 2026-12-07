@@ -47,6 +47,7 @@ import {
   isForbiddenRuntimeSubtree,
 } from "../../domains/state";
 import { ensureStorageLayout } from "../../domains/state";
+import { GUILD_DIR_NAME } from "../../domains/state";
 
 // ---------------------------------------------------------------------------
 // Pure core (no IO — exported for tests / the eval harness)
@@ -176,7 +177,7 @@ export function writeSkeletonPair(
   opts: { cwd: string; pluginRoot: string; outDir?: string | null; slug: string }
 ): { explorePath: string; definePath: string } {
   const slug = safeSlug(opts.slug);
-  const outRoot = path.resolve(opts.cwd, opts.outDir ?? ".guild");
+  const outRoot = path.resolve(opts.cwd, opts.outDir ?? GUILD_DIR_NAME);
   const exploreDir = path.join(outRoot, "explore");
   const defineDir = path.join(outRoot, "define");
 

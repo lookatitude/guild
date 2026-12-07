@@ -64,7 +64,7 @@
  *      ancestor so .guild/ always lands at the repo root, never in a subdirectory.
  */
 
-import { defineHook, hookExit, kernelStdin } from "./lib/hook-io.js";
+import { defineHook, hookExit, kernelStdin } from "../src/runtime/hooks/hook-io.js";
 import * as path from "node:path";
 
 import { resolveGuildRoot } from "../src/domains/state/index.js";
@@ -82,7 +82,7 @@ import {
   snapshotIsEmpty,
   writeRehydrateHeartbeat,
 } from "../src/runtime/hooks/compaction-rehydrate.js";
-import { appendEvent, type HookEvent } from "../src/domains/lifecycle/index.js";
+import { appendEvent, type HookEvent } from "../src/domains/telemetry/index.js";
 // guild.trace_event.v2 additive fields (D-OBS-1/6). Bound BY POINTER — see
 // lib/trace-v2.ts header. Hook events are not LLM calls → no tokens.
 import { resolveTraceV2Fields } from "../src/domains/telemetry/index.js";

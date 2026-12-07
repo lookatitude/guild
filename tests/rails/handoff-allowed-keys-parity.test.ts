@@ -9,10 +9,7 @@ import { describe, it, expect, afterEach } from "bun:test";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
-import {
-  ALLOWED_TOP_LEVEL_KEYS,
-  validateHandoffV2,
-} from "../../src/domains/review";
+import { ALLOWED_TOP_LEVEL_KEYS, validateHandoffV2 } from "../../src/domains/lifecycle";
 import {
   ALLOWED_ENVELOPE_KEYS as REAPING_ALLOWED_ENVELOPE_KEYS,
   checkReceipt,

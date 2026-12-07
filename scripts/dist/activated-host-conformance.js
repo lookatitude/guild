@@ -759,7 +759,7 @@ var init_deep_import_allowlist = __esm({
         // distribution move: the distribution barrel carries the release-conformance
         // evaluators, which must stay out of these bundles.
         ["hooks/update-check.ts", ["distribution/package/update-check"]],
-        ["hooks/lib/compatibility-skill-guard.ts", ["distribution/capability/compatibility-loader"]],
+        ["src/runtime/hooks/compatibility-skill-guard.ts", ["distribution/capability/compatibility-loader"]],
         ["src/runtime/cli/guild-run.ts", ["distribution/package/self-update", "distribution/package/update-check", "adapters/core/host-adapter-factory", "adapters/core/host-run-envelope"]],
         // The adapters barrel keeps the concrete per-host adapters out of every registry
         // consumer's bundle; only these launch-path CLIs reach the factory and contracts.
@@ -6781,11 +6781,11 @@ function clearLockCommand(exclusionPath) {
   return `guild run-lock clear ${JSON.stringify(exclusionPath)}`;
 }
 function initStableLockfile(runDir4) {
-  const path44 = stableLockPath(runDir4);
-  (0, import_node_fs.mkdirSync)((0, import_node_path.dirname)(path44), { recursive: true });
-  if ((0, import_node_fs.existsSync)(path44)) return;
+  const path45 = stableLockPath(runDir4);
+  (0, import_node_fs.mkdirSync)((0, import_node_path.dirname)(path45), { recursive: true });
+  if ((0, import_node_fs.existsSync)(path45)) return;
   try {
-    (0, import_node_fs.closeSync)((0, import_node_fs.openSync)(path44, "wx"));
+    (0, import_node_fs.closeSync)((0, import_node_fs.openSync)(path45, "wx"));
   } catch (err) {
     if (err?.code !== "EEXIST") throw err;
   }
@@ -6823,10 +6823,10 @@ function parseLockHolder(text) {
     token: o["token"]
   };
 }
-function readLockHolder(path44) {
+function readLockHolder(path45) {
   let text;
   try {
-    text = (0, import_node_fs.readFileSync)(path44, "utf8");
+    text = (0, import_node_fs.readFileSync)(path45, "utf8");
   } catch (err) {
     if (err.code === "ENOENT") return { state: "absent" };
     throw err;
@@ -6851,10 +6851,10 @@ function describeReason(reason, holder) {
       return `a break file was left by ${who}, which is not alive.`;
   }
 }
-function createWithIdentity(path44, holder, faults) {
-  (0, import_node_fs.mkdirSync)((0, import_node_path.dirname)(path44), { recursive: true });
+function createWithIdentity(path45, holder, faults) {
+  (0, import_node_fs.mkdirSync)((0, import_node_path.dirname)(path45), { recursive: true });
   const body = JSON.stringify(holder) + "\n";
-  const tmp = `${path44}.${holder.pid}.${holder.token}.tmp`;
+  const tmp = `${path45}.${holder.pid}.${holder.token}.tmp`;
   const fd = (0, import_node_fs.openSync)(tmp, "wx", 384);
   try {
     (0, import_node_fs.writeSync)(fd, body);
@@ -6862,7 +6862,7 @@ function createWithIdentity(path44, holder, faults) {
     (0, import_node_fs.closeSync)(fd);
   }
   try {
-    (faults?.link ?? import_node_fs.linkSync)(tmp, path44);
+    (faults?.link ?? import_node_fs.linkSync)(tmp, path45);
     return true;
   } catch (err) {
     const code = err.code ?? "";
@@ -6876,7 +6876,7 @@ function createWithIdentity(path44, holder, faults) {
   }
   let fd2;
   try {
-    fd2 = (0, import_node_fs.openSync)(path44, "wx", 384);
+    fd2 = (0, import_node_fs.openSync)(path45, "wx", 384);
   } catch (err) {
     if (err.code === "EEXIST") return false;
     throw err;
@@ -6888,11 +6888,11 @@ function createWithIdentity(path44, holder, faults) {
   }
   return true;
 }
-function removeIfToken(path44, token) {
-  const read = readLockHolder(path44);
+function removeIfToken(path45, token) {
+  const read = readLockHolder(path45);
   if (read.state !== "held" || read.holder.token !== token) return false;
   try {
-    (0, import_node_fs.unlinkSync)(path44);
+    (0, import_node_fs.unlinkSync)(path45);
     return true;
   } catch {
     return false;
@@ -6925,8 +6925,8 @@ function holderPidExists(pid) {
 function unknownReason(holder) {
   return holder.host === currentHost() ? "unknown-holder" : "other-host";
 }
-function breakDeadHolder(path44, dead, state) {
-  const breakPath = breakFilePath(path44);
+function breakDeadHolder(path45, dead, state) {
+  const breakPath = breakFilePath(path45);
   const me = newHolder();
   if (!createWithIdentity(breakPath, me, state.faults)) {
     const b = readLockHolder(breakPath);
@@ -6936,10 +6936,10 @@ function breakDeadHolder(path44, dead, state) {
   }
   try {
     state.faults?.whileBreakHeld?.();
-    const again = readLockHolder(path44);
+    const again = readLockHolder(path45);
     if (again.state === "held" && again.holder.token === dead.token) {
       try {
-        (0, import_node_fs.unlinkSync)(path44);
+        (0, import_node_fs.unlinkSync)(path45);
       } catch (err) {
         if (err.code !== "ENOENT") throw err;
       }
@@ -6949,17 +6949,17 @@ function breakDeadHolder(path44, dead, state) {
   }
   return { kind: "retry" };
 }
-function attemptOnce(path44, state) {
+function attemptOnce(path45, state) {
   const me = newHolder();
-  if (createWithIdentity(path44, me, state.faults)) return { kind: "held", handle: { path: path44, holder: me } };
-  const read = readLockHolder(path44);
+  if (createWithIdentity(path45, me, state.faults)) return { kind: "held", handle: { path: path45, holder: me } };
+  const read = readLockHolder(path45);
   if (read.state === "absent") return { kind: "retry" };
   if (read.state === "no-identity") return { kind: "wait", reason: "no-identity", holder: null };
   const verdict = judge(state, read.holder);
   if (verdict === "alive") return { kind: "wait", reason: "live-holder", holder: read.holder };
   if (verdict === "unknown") return { kind: "wait", reason: unknownReason(read.holder), holder: read.holder };
   state.faults?.afterDeadHolderSeen?.(read.holder);
-  return breakDeadHolder(path44, read.holder, state);
+  return breakDeadHolder(path45, read.holder, state);
 }
 function plan(opts) {
   return {
@@ -6968,48 +6968,48 @@ function plan(opts) {
     backoff: opts.backoffMs ?? DEFAULT_BACKOFF_MS
   };
 }
-function timeoutError(path44, timeoutMs, last) {
+function timeoutError(path45, timeoutMs, last) {
   const reported = REPORTED_LOCK_REASONS.includes(last.reason);
-  return new StableLockTimeoutError(path44, timeoutMs, last.reason, last.holder, reported ? clearLockCommand(path44) : null);
+  return new StableLockTimeoutError(path45, timeoutMs, last.reason, last.holder, reported ? clearLockCommand(path45) : null);
 }
 function sleepSyncMs(ms) {
   Atomics.wait(SLEEP_CELL, 0, 0, ms);
 }
-function acquireExclusion(path44, opts = {}) {
+function acquireExclusion(path45, opts = {}) {
   const { state, timeoutMs, backoff } = plan(opts);
   const start = Date.now();
   let attempt = 0;
   let retries = 0;
   for (; ; ) {
-    const r = attemptOnce(path44, state);
+    const r = attemptOnce(path45, state);
     if (r.kind === "held") return r.handle;
     if (r.kind === "retry" && ++retries <= MAX_IMMEDIATE_RETRIES) continue;
     const last = r.kind === "wait" ? r : { kind: "wait", reason: "live-holder", holder: null };
-    if (Date.now() - start >= timeoutMs) throw timeoutError(path44, timeoutMs, last);
+    if (Date.now() - start >= timeoutMs) throw timeoutError(path45, timeoutMs, last);
     sleepSyncMs(backoff[Math.min(attempt, backoff.length - 1)]);
     attempt += 1;
     retries = 0;
   }
 }
-function holdsExclusionSync(path44) {
-  return (HELD_SYNC.get(path44) ?? 0) > 0;
+function holdsExclusionSync(path45) {
+  return (HELD_SYNC.get(path45) ?? 0) > 0;
 }
-function withExclusion(path44, fn, opts = {}) {
-  const depth = HELD_SYNC.get(path44) ?? 0;
+function withExclusion(path45, fn, opts = {}) {
+  const depth = HELD_SYNC.get(path45) ?? 0;
   if (depth > 0) {
-    HELD_SYNC.set(path44, depth + 1);
+    HELD_SYNC.set(path45, depth + 1);
     try {
       return fn();
     } finally {
-      HELD_SYNC.set(path44, depth);
+      HELD_SYNC.set(path45, depth);
     }
   }
-  const handle = acquireExclusion(path44, opts);
-  HELD_SYNC.set(path44, 1);
+  const handle = acquireExclusion(path45, opts);
+  HELD_SYNC.set(path45, 1);
   try {
     return fn();
   } finally {
-    HELD_SYNC.delete(path44);
+    HELD_SYNC.delete(path45);
     releaseExclusion(handle);
   }
 }
@@ -7032,11 +7032,11 @@ var init_stable_lock = __esm({
       "stuck-breaker"
     ]);
     StableLockTimeoutError = class extends Error {
-      constructor(path44, timeoutMs, reason, holder, clearCommand) {
+      constructor(path45, timeoutMs, reason, holder, clearCommand) {
         super(
-          `v1.4-lock: timed out waiting for ${path44} (${timeoutMs}ms): ${describeReason(reason, holder)}` + (clearCommand ? ` Reported, not cleared automatically. Once no process holds it, run: ${clearCommand}` : "")
+          `v1.4-lock: timed out waiting for ${path45} (${timeoutMs}ms): ${describeReason(reason, holder)}` + (clearCommand ? ` Reported, not cleared automatically. Once no process holds it, run: ${clearCommand}` : "")
         );
-        this.path = path44;
+        this.path = path45;
         this.timeoutMs = timeoutMs;
         this.reason = reason;
         this.holder = holder;
@@ -10021,7 +10021,7 @@ var init_config_defaults = __esm({
         // internal runtime imports so core settings code can load it before the
         // host-runtime layer). The literal key set below IS the full 16-id HOST_IDS
         // roster (host-registry-schema.ts) enumerated by hand; a test
-        // (scripts/lib/config-defaults-tiers-host-ids.test.ts) asserts the two
+        // (src/domains/config/settings/config-defaults-tiers-host-ids.test.ts) asserts the two
         // stay in sync so this can never silently drift again the way it had (7 of
         // 16 hosts were missing a slot before this fix). Only claude-code-cli has a
         // non-null model — every other host's registry row carries `models.<tier>.model:
@@ -11552,66 +11552,6 @@ var init_adoption_manifest = __esm({
   }
 });
 
-// ../src/domains/config/capability/project-capability-profile.ts
-var RESOLVER_MODES, RESOLVER_MODE_SET2, CONFIDENCE_GRADES, CONFIDENCE_SET, CANDIDATE_ACTIONS, CANDIDATE_ACTION_SET, CANDIDATE_KINDS, CANDIDATE_KIND_SET, EVIDENCE_SOURCES, EVIDENCE_SOURCE_SET, MUTATION_WINDOWS, MUTATION_WINDOW_SET, HISTORICAL_EVIDENCE_SOURCES, HISTORICAL_SOURCE_SET, MAX_PROFILE_BYTES;
-var init_project_capability_profile = __esm({
-  "../src/domains/config/capability/project-capability-profile.ts"() {
-    init_config2();
-    RESOLVER_MODES = Object.freeze(["legacy", "observe", "shadow", "project-local", "strict"]);
-    RESOLVER_MODE_SET2 = new Set(RESOLVER_MODES);
-    CONFIDENCE_GRADES = Object.freeze(["high", "medium", "low"]);
-    CONFIDENCE_SET = new Set(CONFIDENCE_GRADES);
-    CANDIDATE_ACTIONS = Object.freeze(["propose", "observe", "defer"]);
-    CANDIDATE_ACTION_SET = new Set(CANDIDATE_ACTIONS);
-    CANDIDATE_KINDS = Object.freeze(["agent", "skill"]);
-    CANDIDATE_KIND_SET = new Set(CANDIDATE_KINDS);
-    EVIDENCE_SOURCES = Object.freeze([
-      "codebase_map",
-      "knowledge_graph",
-      "run",
-      "reflection",
-      "roster"
-    ]);
-    EVIDENCE_SOURCE_SET = new Set(EVIDENCE_SOURCES);
-    MUTATION_WINDOWS = Object.freeze(["run", "emission"]);
-    MUTATION_WINDOW_SET = new Set(MUTATION_WINDOWS);
-    HISTORICAL_EVIDENCE_SOURCES = Object.freeze(["run", "reflection"]);
-    HISTORICAL_SOURCE_SET = new Set(HISTORICAL_EVIDENCE_SOURCES);
-    MAX_PROFILE_BYTES = 256 * 1024;
-  }
-});
-
-// ../src/domains/config/capability/candidate-surface.ts
-var path27, RUNS_DIR, PROFILE_LEAF, PROFILE_MAX_BYTES, EMPTY_REASONS, EMPTY_TEXT;
-var init_candidate_surface = __esm({
-  "../src/domains/config/capability/candidate-surface.ts"() {
-    init_state();
-    path27 = __toESM(require("path"));
-    init_project_capability_profile();
-    RUNS_DIR = `${GUILD_DIR_NAME}/runs`;
-    PROFILE_LEAF = path27.join("capability", "profile.json");
-    PROFILE_MAX_BYTES = 256 * 1024;
-    EMPTY_REASONS = Object.freeze([
-      "no_runs_directory",
-      "no_profile_found",
-      "profile_invalid",
-      "profile_too_large",
-      "invalid_options",
-      "profile_has_no_candidates",
-      "all_candidates_satisfied"
-    ]);
-    EMPTY_TEXT = Object.freeze({
-      no_runs_directory: "no runs yet \u2014 capability profiling has not run",
-      no_profile_found: "no capability profile emitted yet (run /guild:learn)",
-      profile_invalid: "the newest capability profile FAILED validation \u2014 treat it as absent",
-      profile_too_large: "the newest capability profile exceeds the size bound \u2014 not read",
-      invalid_options: "the surfacing options were malformed \u2014 nothing was read",
-      profile_has_no_candidates: "profiled, no candidates proposed",
-      all_candidates_satisfied: "all proposed candidates already exist in the roster"
-    });
-  }
-});
-
 // ../src/domains/config/capability/context-manager-contract.ts
 var CONTEXT_MANAGER_TOOLS, CONTEXT_MANAGER_WITHHELD_TOOLS, CONTEXT_MANAGER_CAPABILITY_SCOPE, CAPABILITY_SCOPE_SET, CONTEXT_MANAGER_FORBIDDEN_OPERATIONS, FORBIDDEN_OPERATION_SET, CONTEXT_MANAGER_WRITE_ROOTS, CONTEXT_MANAGER_FORBIDDEN_WRITE_ROOTS, CONTEXT_MANAGER_READ_ROOTS, CONTEXT_MANAGER_DENY_REASONS;
 var init_context_manager_contract = __esm({
@@ -11693,6 +11633,66 @@ var init_context_manager_contract = __esm({
 var init_federation_definition_manifest_ref = __esm({
   "../src/domains/config/capability/federation-definition-manifest-ref.ts"() {
     init_state();
+  }
+});
+
+// ../src/domains/config/capability/project-capability-profile.ts
+var RESOLVER_MODES, RESOLVER_MODE_SET2, CONFIDENCE_GRADES, CONFIDENCE_SET, CANDIDATE_ACTIONS, CANDIDATE_ACTION_SET, CANDIDATE_KINDS, CANDIDATE_KIND_SET, EVIDENCE_SOURCES, EVIDENCE_SOURCE_SET, MUTATION_WINDOWS, MUTATION_WINDOW_SET, HISTORICAL_EVIDENCE_SOURCES, HISTORICAL_SOURCE_SET, MAX_PROFILE_BYTES;
+var init_project_capability_profile = __esm({
+  "../src/domains/config/capability/project-capability-profile.ts"() {
+    init_config2();
+    RESOLVER_MODES = Object.freeze(["legacy", "observe", "shadow", "project-local", "strict"]);
+    RESOLVER_MODE_SET2 = new Set(RESOLVER_MODES);
+    CONFIDENCE_GRADES = Object.freeze(["high", "medium", "low"]);
+    CONFIDENCE_SET = new Set(CONFIDENCE_GRADES);
+    CANDIDATE_ACTIONS = Object.freeze(["propose", "observe", "defer"]);
+    CANDIDATE_ACTION_SET = new Set(CANDIDATE_ACTIONS);
+    CANDIDATE_KINDS = Object.freeze(["agent", "skill"]);
+    CANDIDATE_KIND_SET = new Set(CANDIDATE_KINDS);
+    EVIDENCE_SOURCES = Object.freeze([
+      "codebase_map",
+      "knowledge_graph",
+      "run",
+      "reflection",
+      "roster"
+    ]);
+    EVIDENCE_SOURCE_SET = new Set(EVIDENCE_SOURCES);
+    MUTATION_WINDOWS = Object.freeze(["run", "emission"]);
+    MUTATION_WINDOW_SET = new Set(MUTATION_WINDOWS);
+    HISTORICAL_EVIDENCE_SOURCES = Object.freeze(["run", "reflection"]);
+    HISTORICAL_SOURCE_SET = new Set(HISTORICAL_EVIDENCE_SOURCES);
+    MAX_PROFILE_BYTES = 256 * 1024;
+  }
+});
+
+// ../src/domains/config/capability/candidate-surface.ts
+var path27, RUNS_DIR, PROFILE_LEAF, PROFILE_MAX_BYTES, EMPTY_REASONS, EMPTY_TEXT;
+var init_candidate_surface = __esm({
+  "../src/domains/config/capability/candidate-surface.ts"() {
+    init_state();
+    path27 = __toESM(require("path"));
+    init_project_capability_profile();
+    RUNS_DIR = `${GUILD_DIR_NAME}/runs`;
+    PROFILE_LEAF = path27.join("capability", "profile.json");
+    PROFILE_MAX_BYTES = 256 * 1024;
+    EMPTY_REASONS = Object.freeze([
+      "no_runs_directory",
+      "no_profile_found",
+      "profile_invalid",
+      "profile_too_large",
+      "invalid_options",
+      "profile_has_no_candidates",
+      "all_candidates_satisfied"
+    ]);
+    EMPTY_TEXT = Object.freeze({
+      no_runs_directory: "no runs yet \u2014 capability profiling has not run",
+      no_profile_found: "no capability profile emitted yet (run /guild:learn)",
+      profile_invalid: "the newest capability profile FAILED validation \u2014 treat it as absent",
+      profile_too_large: "the newest capability profile exceeds the size bound \u2014 not read",
+      invalid_options: "the surfacing options were malformed \u2014 nothing was read",
+      profile_has_no_candidates: "profiled, no candidates proposed",
+      all_candidates_satisfied: "all proposed candidates already exist in the roster"
+    });
   }
 });
 
@@ -12375,7 +12375,6 @@ var init_config2 = __esm({
     init_launch_mode();
     init_permission_policy();
     init_adoption_manifest();
-    init_candidate_surface();
     init_context_manager_contract();
     init_federation_definition_manifest_ref();
     init_profile_emit();
@@ -15462,47 +15461,31 @@ var init_telemetry = __esm({
 // activated-host-conformance.ts
 var activated_host_conformance_exports = {};
 __export(activated_host_conformance_exports, {
-  ACTIVATED_HOST_CONFORMANCE_SCHEMA: () => ACTIVATED_HOST_CONFORMANCE_SCHEMA,
-  ACTIVATED_HOST_PUBLIC_EVIDENCE_SCHEMA: () => ACTIVATED_HOST_PUBLIC_EVIDENCE_SCHEMA,
-  ACTIVATED_HOST_PUBLIC_MANIFEST_SCHEMA: () => ACTIVATED_HOST_PUBLIC_MANIFEST_SCHEMA,
-  ACTIVATED_HOST_WORKER_SCHEMA: () => ACTIVATED_HOST_WORKER_SCHEMA,
-  CODEX_PROBE_SKILL_NAME: () => CODEX_PROBE_SKILL_NAME,
-  CODEX_PROBE_SKILL_PATH: () => CODEX_PROBE_SKILL_PATH,
-  PLUGIN_SOURCE_REPOSITORY: () => PLUGIN_SOURCE_REPOSITORY,
   activatedConsumerRoots: () => activatedConsumerRoots,
-  activatedHostCaptureId: () => activatedHostCaptureId,
   captureActivatedHostConformance: () => captureActivatedHostConformance,
   claudeEnvironment: () => claudeEnvironment,
   codexExecutionWorkspace: () => codexExecutionWorkspace,
   containsSensitiveOutput: () => containsSensitiveOutput,
   isolatedCodexEnvironment: () => isolatedCodexEnvironment,
   openHostExecutable: () => openHostExecutable,
-  projectActivatedHostPublicEvidence: () => projectActivatedHostPublicEvidence,
   publishActivatedHostEvidence: () => publishActivatedHostEvidence,
-  publishActivatedHostPublicEvidence: () => publishActivatedHostPublicEvidence,
   refreshSensitiveJsonValues: () => refreshSensitiveJsonValues,
-  releaseId: () => releaseId,
   runActivatedConformanceWorker: () => runActivatedConformanceWorker,
   runJsonCommand: () => runJsonCommand,
   sealActivatedWorkerRuntime: () => sealActivatedWorkerRuntime,
   sensitiveJsonValues: () => sensitiveJsonValues,
-  sha256Hex: () => sha256Hex4,
   snapshotConsumerContentTree: () => snapshotConsumerContentTree,
   snapshotHostExecutable: () => snapshotHostExecutable,
   snapshotOfficialConsumerGitTree: () => snapshotOfficialConsumerGitTree,
   snapshotOfficialPluginSourceGitTree: () => snapshotOfficialPluginSourceGitTree,
   snapshotPluginSourceContentTree: () => snapshotPluginSourceContentTree,
-  spawnOpenExecutable: () => spawnOpenExecutable,
-  validPluginSourceIdentity: () => validPluginSourceIdentity,
-  verifyActivatedHostConformanceReceipt: () => verifyActivatedHostConformanceReceipt,
-  verifyActivatedHostPublicEvidence: () => verifyActivatedHostPublicEvidence,
-  verifyAttestedGeneratedRuntimePackage: () => verifyAttestedGeneratedRuntimePackage
+  spawnOpenExecutable: () => spawnOpenExecutable
 });
 module.exports = __toCommonJS(activated_host_conformance_exports);
-var fs27 = __toESM(require("node:fs"));
+var fs28 = __toESM(require("node:fs"));
 var os6 = __toESM(require("node:os"));
-var path43 = __toESM(require("node:path"));
-var import_node_crypto4 = require("node:crypto");
+var path44 = __toESM(require("node:path"));
+var import_node_crypto5 = require("node:crypto");
 var import_node_child_process4 = require("node:child_process");
 
 // ../src/domains/lifecycle/neutral-runtime-contracts.ts
@@ -16983,7 +16966,7 @@ function applyNeutralLifecycleEvent(state, event) {
   }
 }
 
-// ../src/domains/lifecycle/neutral-conformance-core.ts
+// ../src/domains/lifecycle/neutral-conformance-scenarios.ts
 var NEUTRAL_SCENARIO_SUITE_ID = "guild.conformance_scenarios.v1";
 var NEUTRAL_SCENARIO_SUITE_VERSION = "1.0.0";
 var NEUTRAL_CORE_WAVE_OWNER = neutralFreeze({
@@ -17424,6 +17407,8 @@ function neutralFullSuiteExpectedDisposition(stableId2) {
   const at = NEUTRAL_FULL_SUITE_SCENARIO_IDS.indexOf(stableId2);
   return at === -1 ? null : NEUTRAL_FULL_SUITE_EXPECTED_DISPOSITIONS[at];
 }
+
+// ../src/domains/lifecycle/neutral-conformance-core.ts
 if (NEUTRAL_FULL_SUITE_SCENARIO_IDS.length !== NEUTRAL_FULL_SUITE_EXPECTED_OUTCOME_TYPES.length || NEUTRAL_FULL_SUITE_SCENARIO_IDS.length !== NEUTRAL_FULL_SUITE_EXPECTED_DISPOSITIONS.length) {
   throw new Error("neutral-conformance-core: the full-suite id, type, and disposition tables disagree in length");
 }
@@ -18472,64 +18457,7 @@ function evaluateNeutralConformanceDecision(evidence3, authority2) {
   });
 }
 
-// ../src/domains/lifecycle/neutral-core-boundary.ts
-var NEUTRAL_CORE_MEMBERS = Object.freeze([
-  "neutral-runtime-contracts.ts",
-  "neutral-gate-policy.ts",
-  "neutral-lifecycle-machine.ts",
-  "neutral-conformance-core.ts",
-  "neutral-conformance-assembly.ts",
-  "neutral-core-boundary.ts"
-]);
-var NEUTRAL_FORBIDDEN_BOUNDARY_MATCHERS = neutralFreeze([
-  {
-    id: "host_adapter",
-    boundary: "host-adapters",
-    pattern: new RegExp("(^|/)(host-runtime|host-adapter|host-adapters|[a-z0-9-]+-host-adapter)(/|$)")
-  },
-  {
-    id: "hook_implementation",
-    boundary: "compatibility-shims",
-    pattern: new RegExp("(^|/)hooks(/|$)")
-  },
-  {
-    id: "wrapper_or_launcher",
-    boundary: "execution-transports",
-    pattern: new RegExp("(launcher|wrapper|guild-run|agent-team|agent-bus)")
-  },
-  {
-    id: "execution_transport",
-    boundary: "execution-transports",
-    pattern: new RegExp("(pane-adapter|pane|tmux|remote-exec|process-exec|transport|dispatch)")
-  },
-  {
-    id: "benchmark_internals",
-    boundary: "benchmark-internals",
-    pattern: new RegExp("(^|/)(benchmark|benchmarks|evals)(/|$)")
-  },
-  {
-    id: "website_internals",
-    boundary: "website-internals",
-    pattern: new RegExp("(^|/)(website|site|docs-site)(/|$)")
-  },
-  {
-    id: "generated_mirror",
-    boundary: "generated-projections",
-    pattern: new RegExp("(^|/)(resources|dist)(/|$)")
-  },
-  {
-    id: "compatibility_shim",
-    boundary: "compatibility-shims",
-    pattern: new RegExp("(^|/)(scripts|shim|shims|compat)(/|$)")
-  },
-  {
-    id: "node_io_builtin",
-    boundary: "node-runtime",
-    pattern: new RegExp(
-      "^(node:)?(fs|path|os|child_process|crypto|net|http|https|process|worker_threads|readline|tty|zlib|stream|url|util|module|vm|dns|cluster)$"
-    )
-  }
-]);
+// ../src/domains/lifecycle/neutral-source-reader.ts
 function isIdentStart(ch) {
   return ch >= "a" && ch <= "z" || ch >= "A" && ch <= "Z" || ch === "_" || ch === "$";
 }
@@ -18909,6 +18837,67 @@ function extractNeutralImportEdges(source) {
   }
   return edges;
 }
+
+// ../src/domains/lifecycle/neutral-core-boundary.ts
+var NEUTRAL_CORE_MEMBERS = Object.freeze([
+  "neutral-runtime-contracts.ts",
+  "neutral-gate-policy.ts",
+  "neutral-lifecycle-machine.ts",
+  "neutral-conformance-scenarios.ts",
+  "neutral-conformance-core.ts",
+  "neutral-conformance-assembly.ts",
+  "neutral-source-reader.ts",
+  "neutral-core-boundary.ts"
+]);
+var NEUTRAL_FORBIDDEN_BOUNDARY_MATCHERS = neutralFreeze([
+  {
+    id: "host_adapter",
+    boundary: "host-adapters",
+    pattern: new RegExp("(^|/)(host-runtime|host-adapter|host-adapters|[a-z0-9-]+-host-adapter)(/|$)")
+  },
+  {
+    id: "hook_implementation",
+    boundary: "compatibility-shims",
+    pattern: new RegExp("(^|/)hooks(/|$)")
+  },
+  {
+    id: "wrapper_or_launcher",
+    boundary: "execution-transports",
+    pattern: new RegExp("(launcher|wrapper|guild-run|agent-team|agent-bus)")
+  },
+  {
+    id: "execution_transport",
+    boundary: "execution-transports",
+    pattern: new RegExp("(pane-adapter|pane|tmux|remote-exec|process-exec|transport|dispatch)")
+  },
+  {
+    id: "benchmark_internals",
+    boundary: "benchmark-internals",
+    pattern: new RegExp("(^|/)(benchmark|benchmarks|evals)(/|$)")
+  },
+  {
+    id: "website_internals",
+    boundary: "website-internals",
+    pattern: new RegExp("(^|/)(website|site|docs-site)(/|$)")
+  },
+  {
+    id: "generated_mirror",
+    boundary: "generated-projections",
+    pattern: new RegExp("(^|/)(resources|dist)(/|$)")
+  },
+  {
+    id: "compatibility_shim",
+    boundary: "compatibility-shims",
+    pattern: new RegExp("(^|/)(scripts|shim|shims|compat)(/|$)")
+  },
+  {
+    id: "node_io_builtin",
+    boundary: "node-runtime",
+    pattern: new RegExp(
+      "^(node:)?(fs|path|os|child_process|crypto|net|http|https|process|worker_threads|readline|tty|zlib|stream|url|util|module|vm|dns|cluster)$"
+    )
+  }
+]);
 var NEUTRAL_PURE_INTRINSIC_ROOTS = neutralFreeze([
   "Object",
   "Array",
@@ -21650,10 +21639,10 @@ function validateRunBindingRecord(parsed, expectedRunId) {
   };
 }
 function readRunBindingRecord(opts) {
-  const fs28 = opts.fs ?? realBindingFs();
-  const raw = fs28.readFile(runBindingPath(opts.root, opts.run_id));
+  const fs29 = opts.fs ?? realBindingFs();
+  const raw = fs29.readFile(runBindingPath(opts.root, opts.run_id));
   if (raw === null) return { status: "absent" };
-  const kindRaw = fs28.readFile(path21.join(path21.dirname(runBindingPath(opts.root, opts.run_id)), RUN_KIND_FILE));
+  const kindRaw = fs29.readFile(path21.join(path21.dirname(runBindingPath(opts.root, opts.run_id)), RUN_KIND_FILE));
   const kind = parseRunKind(kindRaw);
   if (kind !== null && kind !== "v1") return { status: "malformed" };
   let parsed;
@@ -22121,9 +22110,6 @@ init_security();
 var QA_POLICY_KINDS = Object.freeze(["security", "adversarial_security", "ui", "ux", "quality", "project_specific"]);
 var MAX_INPUT_FILE_BYTES = 1024 * 1024;
 
-// ../src/domains/lifecycle/index.ts
-init_state();
-
 // ../src/domains/lifecycle/loops/learning-checkpoint-5.ts
 var CHECKPOINT_VERDICTS = Object.freeze([
   "decision",
@@ -22294,9 +22280,6 @@ var REPORT_GATES = Object.freeze({
   "verify-done": "verify-done",
   "product.qa": "quality"
 });
-
-// ../src/domains/lifecycle/index.ts
-init_telemetry();
 
 // ../src/domains/lifecycle/documents/document-receipts.ts
 init_kernel();
@@ -22874,6 +22857,7 @@ init_state();
 init_telemetry();
 
 // ../src/domains/lifecycle/loops/loop-events.ts
+init_telemetry();
 var LOOP_EVENT_KINDS = Object.freeze([
   "harvest_event",
   "redirect_event",
@@ -22995,9 +22979,6 @@ var SURFACE_KINDS = Object.freeze(["skill", "command", "agent"]);
 // ../src/domains/distribution/capability/adoption-migrate.ts
 init_config2();
 init_state();
-
-// ../src/domains/teams/index.ts
-init_kernel();
 
 // ../src/domains/teams/roster/roster.ts
 init_kernel();
@@ -24198,6 +24179,7 @@ var HOOK_INSTALL_PROBE = `root="\${GUILD_PLUGIN_ROOT:-\${CLAUDE_PLUGIN_ROOT:-}}"
 // ../src/domains/dispatch/backends/shadow-routing.ts
 init_config2();
 init_config2();
+init_kernel();
 init_state();
 
 // ../src/domains/dispatch/backends/specialist-identity.ts
@@ -24571,120 +24553,6 @@ init_telemetry();
 init_config2();
 init_config2();
 init_state();
-
-// ../src/domains/review/receipts/advisory-record.ts
-init_config2();
-var ADVISORY_BACKENDS = Object.freeze([
-  "tmux_team",
-  "host_subagents",
-  "single_agent"
-]);
-var ADVISORY_CONFIDENCE = Object.freeze(["high", "medium", "low"]);
-var ADVISORY_PHASES = Object.freeze([
-  "init",
-  "ideation",
-  "planning",
-  "execution",
-  "review",
-  "ops",
-  "reflect"
-]);
-var BACKEND_SET = new Set(ADVISORY_BACKENDS);
-var CONFIDENCE_SET2 = new Set(ADVISORY_CONFIDENCE);
-var SUBSTRATE_SET = new Set(ADVISORY_SUBSTRATES);
-
-// ../src/domains/review/broker/codex-review-trail.ts
-var ALLOWED_FINAL_STATUS = Object.freeze([
-  "satisfied",
-  "skipped-codex-unavailable",
-  "cap-pushback-recorded",
-  "cap-verification-only"
-]);
-
-// ../src/domains/review/receipts/result-contracts.ts
-init_kernel();
-var EXISTING_CONTRACTS = deepFreeze([
-  {
-    wire_schema_version: "guild.handoff.v2",
-    status: "exists",
-    validator_kind: "strict",
-    source_path: "plugin/src/domains/lifecycle/documents/handoff-v2.ts",
-    purpose: "Specialist lane result (dispatch envelope).",
-    live_caller: { path: "src/runtime/cli/task-cell-host-conformance-cli.ts", call: "normalizeResult" }
-  },
-  {
-    wire_schema_version: "review_result.v1",
-    // NOTE: no `guild.` prefix (correction #1).
-    status: "exists",
-    validator_kind: "lenient",
-    source_path: "plugin/src/runtime/cli/verify-gate-pass.ts",
-    // correction #2.
-    purpose: "Advisory/adversarial review result (gate-pass binding).",
-    live_caller: { path: "src/domains/dispatch/communication/review-gate-pass.ts", call: "parseReviewResult" }
-  },
-  {
-    wire_schema_version: "guild.phase_result.v1",
-    status: "exists",
-    validator_kind: "strict",
-    source_path: "plugin/src/domains/review/receipts/result-contracts-v2.ts",
-    purpose: "Phase close summary and gate predicate.",
-    legacy_only: true
-  },
-  {
-    wire_schema_version: "guild.permission_receipt.v1",
-    status: "exists",
-    validator_kind: "strict",
-    source_path: "plugin/src/domains/review/receipts/result-contracts-v2.ts",
-    purpose: "Requested/selected host mode and gate policy.",
-    legacy_only: true
-  },
-  {
-    wire_schema_version: "guild.host_event.v1",
-    status: "exists",
-    validator_kind: "strict",
-    source_path: "plugin/src/domains/review/receipts/result-contracts-v2.ts",
-    purpose: "Normalized hook/tool/session event.",
-    legacy_only: true
-  },
-  {
-    wire_schema_version: "guild.qa_result.v1",
-    status: "exists",
-    validator_kind: "strict",
-    source_path: "plugin/src/domains/review/receipts/result-contracts-v2.ts",
-    purpose: "Test matrix execution, gaps, failures, release predicate.",
-    legacy_only: true
-  }
-]);
-var DEFERRED_CONTRACTS = Object.freeze([]);
-var RESULT_CONTRACTS = Object.freeze([
-  ...EXISTING_CONTRACTS,
-  ...DEFERRED_CONTRACTS
-]);
-var PHASE1_NORMALIZER_TARGETS = sealSet(
-  EXISTING_CONTRACTS.filter((c) => c.live_caller !== void 0 && c.legacy_only !== true).map((c) => c.wire_schema_version),
-  "PHASE1_NORMALIZER_TARGETS"
-);
-
-// ../src/domains/review/receipts/review-pairing.ts
-init_config2();
-init_config2();
-
-// ../src/domains/review/receipts/review-progress.ts
-var REVIEW_PROGRESS_STATES = Object.freeze([
-  "launched",
-  "running",
-  "heartbeat",
-  "activity",
-  "no_output",
-  "reviewer_error",
-  "tool_error",
-  "cancelled",
-  "skipped",
-  "succeeded"
-]);
-var STATE_SET = new Set(REVIEW_PROGRESS_STATES);
-
-// ../src/domains/distribution/capability/migration-evidence-support.ts
 init_kernel();
 init_state();
 init_security();
@@ -28404,6 +28272,120 @@ var RELEASE_INTEGRATION_CONTROLS = neutralFreeze(
 // ../src/domains/distribution/inventory/build-inventory.ts
 var path39 = __toESM(require("node:path"));
 init_state();
+
+// ../src/domains/review/receipts/advisory-record.ts
+init_config2();
+var ADVISORY_BACKENDS = Object.freeze([
+  "tmux_team",
+  "host_subagents",
+  "single_agent"
+]);
+var ADVISORY_CONFIDENCE = Object.freeze(["high", "medium", "low"]);
+var ADVISORY_PHASES = Object.freeze([
+  "init",
+  "ideation",
+  "planning",
+  "execution",
+  "review",
+  "ops",
+  "reflect"
+]);
+var BACKEND_SET = new Set(ADVISORY_BACKENDS);
+var CONFIDENCE_SET2 = new Set(ADVISORY_CONFIDENCE);
+var SUBSTRATE_SET = new Set(ADVISORY_SUBSTRATES);
+
+// ../src/domains/review/broker/codex-review-trail.ts
+var ALLOWED_FINAL_STATUS = Object.freeze([
+  "satisfied",
+  "skipped-codex-unavailable",
+  "cap-pushback-recorded",
+  "cap-verification-only"
+]);
+
+// ../src/domains/review/receipts/result-contracts.ts
+init_kernel();
+var EXISTING_CONTRACTS = deepFreeze([
+  {
+    wire_schema_version: "guild.handoff.v2",
+    status: "exists",
+    validator_kind: "strict",
+    source_path: "plugin/src/domains/lifecycle/documents/handoff-v2.ts",
+    purpose: "Specialist lane result (dispatch envelope).",
+    live_caller: { path: "src/runtime/cli/task-cell-host-conformance-cli.ts", call: "normalizeResult" }
+  },
+  {
+    wire_schema_version: "review_result.v1",
+    // NOTE: no `guild.` prefix (correction #1).
+    status: "exists",
+    validator_kind: "lenient",
+    source_path: "plugin/src/runtime/cli/verify-gate-pass.ts",
+    // correction #2.
+    purpose: "Advisory/adversarial review result (gate-pass binding).",
+    live_caller: { path: "src/domains/dispatch/communication/review-gate-pass.ts", call: "parseReviewResult" }
+  },
+  {
+    wire_schema_version: "guild.phase_result.v1",
+    status: "exists",
+    validator_kind: "strict",
+    source_path: "plugin/src/domains/review/receipts/result-contracts-v2.ts",
+    purpose: "Phase close summary and gate predicate.",
+    legacy_only: true
+  },
+  {
+    wire_schema_version: "guild.permission_receipt.v1",
+    status: "exists",
+    validator_kind: "strict",
+    source_path: "plugin/src/domains/review/receipts/result-contracts-v2.ts",
+    purpose: "Requested/selected host mode and gate policy.",
+    legacy_only: true
+  },
+  {
+    wire_schema_version: "guild.host_event.v1",
+    status: "exists",
+    validator_kind: "strict",
+    source_path: "plugin/src/domains/review/receipts/result-contracts-v2.ts",
+    purpose: "Normalized hook/tool/session event.",
+    legacy_only: true
+  },
+  {
+    wire_schema_version: "guild.qa_result.v1",
+    status: "exists",
+    validator_kind: "strict",
+    source_path: "plugin/src/domains/review/receipts/result-contracts-v2.ts",
+    purpose: "Test matrix execution, gaps, failures, release predicate.",
+    legacy_only: true
+  }
+]);
+var DEFERRED_CONTRACTS = Object.freeze([]);
+var RESULT_CONTRACTS = Object.freeze([
+  ...EXISTING_CONTRACTS,
+  ...DEFERRED_CONTRACTS
+]);
+var PHASE1_NORMALIZER_TARGETS = sealSet(
+  EXISTING_CONTRACTS.filter((c) => c.live_caller !== void 0 && c.legacy_only !== true).map((c) => c.wire_schema_version),
+  "PHASE1_NORMALIZER_TARGETS"
+);
+
+// ../src/domains/review/receipts/review-pairing.ts
+init_config2();
+init_config2();
+
+// ../src/domains/review/receipts/review-progress.ts
+var REVIEW_PROGRESS_STATES = Object.freeze([
+  "launched",
+  "running",
+  "heartbeat",
+  "activity",
+  "no_output",
+  "reviewer_error",
+  "tool_error",
+  "cancelled",
+  "skipped",
+  "succeeded"
+]);
+var STATE_SET = new Set(REVIEW_PROGRESS_STATES);
+
+// ../src/domains/distribution/inventory/build-inventory.ts
 init_kernel();
 var PLUGIN_ROOT = findPluginRoot(__dirname) ?? path39.resolve(__dirname, "../../../..");
 
@@ -35408,9 +35390,13 @@ var MANAGED_CLAUDE_PROFILE = Object.freeze({
 
 // activated-host-conformance.ts
 init_state();
-init_security();
+
+// activated-host-verify.ts
+var fs27 = __toESM(require("node:fs"));
+var path43 = __toESM(require("node:path"));
+var import_node_crypto4 = require("node:crypto");
 init_state();
-bindHostRuntimePorts();
+init_security();
 var ACTIVATED_HOST_CONFORMANCE_SCHEMA = "guild.activated_host_conformance.v1";
 var ACTIVATED_HOST_WORKER_SCHEMA = "guild.activated_host_conformance_worker.v1";
 var ACTIVATED_HOST_PUBLIC_EVIDENCE_SCHEMA = "guild.activated_host_public_evidence.v1";
@@ -35427,7 +35413,6 @@ var CONSUMER_REPOSITORIES = Object.freeze({
   website: "github.com/lookatitude/guild-website",
   benchmark: "github.com/lookatitude/guild-benchmark"
 });
-var CONSUMER_EXCLUDED_DIRECTORIES = Object.freeze([".git", ".guild", "node_modules", "dist", ".astro", ".next", "coverage"]);
 function isCanonicalUtcInstant(value) {
   if (typeof value !== "string" || !UTC_INSTANT.test(value)) return false;
   const parsed = Date.parse(value);
@@ -35659,152 +35644,8 @@ function hasPathEntryNoFollow(target) {
     throw error;
   }
 }
-function executableName(hostId) {
-  return hostId === "claude-code-cli" ? "claude" : "codex";
-}
-function resolveHostExecutable(hostId, environment) {
-  const name = executableName(hostId);
-  const search = (environment.PATH ?? "").split(path43.delimiter).filter((entry) => entry.length > 0);
-  let resolved = null;
-  for (const directory of search) {
-    const candidate = path43.join(directory, name);
-    try {
-      fs27.accessSync(candidate, fs27.constants.X_OK);
-      resolved = fs27.realpathSync(candidate);
-      break;
-    } catch {
-    }
-  }
-  if (resolved === null) throw new Error(`${name} executable is not resolvable from PATH`);
-  return resolved;
-}
-function identityFromOpenExecutable(descriptor, resolved) {
-  const stats = fs27.fstatSync(descriptor);
-  if (!stats.isFile()) throw new Error("resolved executable is not a regular file");
-  const bytes = readOpenFileBytes(descriptor, stats.size);
-  return Object.freeze({
-    path: resolved,
-    sha256: sha256Hex4(bytes),
-    device: stats.dev,
-    inode: stats.ino,
-    size: stats.size
-  });
-}
-function hostExecutableCompanions(hostId, resolved) {
-  const names = hostId === "codex-cli" ? ["codex-code-mode-host"] : [];
-  const companions = [];
-  for (const name of names) {
-    const source = path43.join(path43.dirname(resolved), name);
-    if (!hasPathEntryNoFollow(source)) continue;
-    const bytes = readRegularNoFollow(source, `${name} host companion`);
-    companions.push(Object.freeze({ name, sha256: sha256Hex4(bytes), size: bytes.length }));
-  }
-  return Object.freeze(companions);
-}
-function readOpenFileBytes(descriptor, size) {
-  const bytes = Buffer.alloc(size);
-  let offset = 0;
-  while (offset < bytes.length) {
-    const read = fs27.readSync(descriptor, bytes, offset, bytes.length - offset, offset);
-    if (read === 0) throw new Error("resolved executable changed size while it was read");
-    offset += read;
-  }
-  return bytes;
-}
-function openHostExecutable(hostId, environment, sealRoot) {
-  const resolved = resolveHostExecutable(hostId, environment);
-  const descriptor = fs27.openSync(resolved, fs27.constants.O_RDONLY | fs27.constants.O_NOFOLLOW);
-  try {
-    const identity = Object.freeze({ ...identityFromOpenExecutable(descriptor, resolved), companions: hostExecutableCompanions(hostId, resolved) });
-    const sealedPath = path43.join(sealRoot, `sealed-host-${executableName(hostId)}`);
-    writeExclusive2(sealedPath, readOpenFileBytes(descriptor, identity.size), 320);
-    if (sha256Hex4(readRegularNoFollow(sealedPath, `sealed ${executableName(hostId)} executable`)) !== identity.sha256) {
-      throw new Error(`${executableName(hostId)} sealed executable bytes differ from the verified source`);
-    }
-    for (const companion of identity.companions) {
-      const bytes = readRegularNoFollow(path43.join(path43.dirname(resolved), companion.name), `${companion.name} host companion`);
-      writeExclusive2(path43.join(sealRoot, companion.name), bytes, 320);
-      if (sha256Hex4(readRegularNoFollow(path43.join(sealRoot, companion.name), `sealed ${companion.name} host companion`)) !== companion.sha256) {
-        throw new Error(`${companion.name} sealed host companion bytes differ from the verified source`);
-      }
-    }
-    fsyncDirectory(sealRoot);
-    return Object.freeze({
-      descriptor,
-      identity,
-      launchPath: sealedPath
-    });
-  } catch (error) {
-    fs27.closeSync(descriptor);
-    throw error;
-  }
-}
-function snapshotHostExecutable(hostId, environment = process.env) {
-  const resolved = resolveHostExecutable(hostId, environment);
-  const descriptor = fs27.openSync(resolved, fs27.constants.O_RDONLY | fs27.constants.O_NOFOLLOW);
-  try {
-    return Object.freeze({ ...identityFromOpenExecutable(descriptor, resolved), companions: hostExecutableCompanions(hostId, resolved) });
-  } finally {
-    fs27.closeSync(descriptor);
-  }
-}
-function assertOpenHostExecutable(expected, hostId) {
-  const actual = identityFromOpenExecutable(expected.descriptor, expected.identity.path);
-  if (canonical2({ ...actual, companions: expected.identity.companions }) !== canonical2(expected.identity)) throw new Error(`${executableName(hostId)} open executable identity changed during capture`);
-  if (sha256Hex4(readRegularNoFollow(expected.launchPath, `sealed ${executableName(hostId)} executable`)) !== expected.identity.sha256) {
-    throw new Error(`${executableName(hostId)} sealed executable identity changed during capture`);
-  }
-  for (const companion of expected.identity.companions) {
-    const sealedCompanion = path43.join(path43.dirname(expected.launchPath), companion.name);
-    if (sha256Hex4(readRegularNoFollow(sealedCompanion, `sealed ${companion.name} host companion`)) !== companion.sha256) {
-      throw new Error(`${companion.name} sealed host companion identity changed during capture`);
-    }
-  }
-}
-function spawnOpenExecutable(hostId, opened, args, options) {
-  assertOpenHostExecutable(opened, hostId);
-  const result2 = (0, import_node_child_process4.spawnSync)(opened.launchPath, [...args], {
-    ...options,
-    encoding: "utf8"
-  });
-  assertOpenHostExecutable(opened, hostId);
-  return { status: result2.status, stdout: result2.stdout ?? "", stderr: result2.stderr ?? "" };
-}
 function validHostExecutableIdentity(value) {
   return isRecord7(value) && exactKeys2(value, ["path", "sha256", "device", "inode", "size", "companions"]) && typeof value.path === "string" && path43.isAbsolute(value.path) && typeof value.sha256 === "string" && SHA2562.test(value.sha256) && typeof value.device === "number" && Number.isSafeInteger(value.device) && value.device >= 0 && typeof value.inode === "number" && Number.isSafeInteger(value.inode) && value.inode >= 0 && typeof value.size === "number" && Number.isSafeInteger(value.size) && value.size > 0 && Array.isArray(value.companions) && value.companions.every((entry) => isRecord7(entry) && exactKeys2(entry, ["name", "sha256", "size"]) && entry.name === "codex-code-mode-host" && typeof entry.sha256 === "string" && SHA2562.test(entry.sha256) && typeof entry.size === "number" && Number.isSafeInteger(entry.size) && entry.size > 0);
-}
-function consumeHostActivationReceipt(pluginRoot, hostId, release, capturedAt) {
-  const receiptPath = path43.join(pluginRoot, "guild-install-receipt.json");
-  let descriptor = null;
-  try {
-    const deadline = Date.now() + 5e3;
-    while (descriptor === null) {
-      try {
-        descriptor = fs27.openSync(receiptPath, fs27.constants.O_RDONLY | fs27.constants.O_NOFOLLOW);
-      } catch (error) {
-        const code = isRecord7(error) && typeof error.code === "string" ? error.code : null;
-        if (code !== "ENOENT" || Date.now() >= deadline) throw error;
-        Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 50);
-      }
-    }
-    const opened = fs27.fstatSync(descriptor);
-    if (!opened.isFile()) throw new Error("SessionStart receipt is not a regular file");
-    const bytes = fs27.readFileSync(descriptor);
-    const parsed = JSON.parse(bytes.toString("utf8"));
-    const activation = Object.freeze({ path: "guild-install-receipt.json", sha256: sha256Hex4(bytes), receipt: parsed });
-    const validation = validateInstallReceiptActivation(activation, hostId, release, capturedAt);
-    if (!validation.ok) throw new Error(`${validation.code}: ${validation.detail}`);
-    const current = fs27.lstatSync(receiptPath);
-    if (!current.isFile() || current.dev !== opened.dev || current.ino !== opened.ino) {
-      throw new Error("SessionStart receipt changed before consumption");
-    }
-    fs27.unlinkSync(receiptPath);
-    return activation;
-  } catch (error) {
-    throw new Error(`host-native activation receipt is missing or unsafe: ${error instanceof Error ? error.message : String(error)}`);
-  } finally {
-    if (descriptor !== null) fs27.closeSync(descriptor);
-  }
 }
 function parseJsonl(text) {
   const rows = [];
@@ -35834,112 +35675,6 @@ function releaseId(release, capturedDay = "2026-08-21") {
   const suffix = raw.replace(/[^0-9a-z]/gi, "").toLowerCase().slice(0, 16);
   return `rel-${capturedDay}-${suffix}`;
 }
-function copyPackageTree(source, destination) {
-  fs27.cpSync(source, destination, { recursive: true, dereference: false });
-}
-function gitText(root, args) {
-  return (0, import_node_child_process4.execFileSync)("git", ["-C", root, ...args], { encoding: "utf8", maxBuffer: 256 * 1024 * 1024, stdio: ["ignore", "pipe", "pipe"] }).trim();
-}
-function normalizedGitHubRepository(value) {
-  let normalized = value.trim();
-  const scpPrefix = "git@github.com:";
-  const sshPrefix = "ssh://git@github.com/";
-  if (normalized.startsWith(scpPrefix)) normalized = `https://github.com/${normalized.slice(scpPrefix.length)}`;
-  if (normalized.startsWith(sshPrefix)) normalized = `https://github.com/${normalized.slice(sshPrefix.length)}`;
-  normalized = normalized.replace(/\.git$/, "");
-  const webPrefix = "https://github.com/";
-  if (!normalized.startsWith(webPrefix)) return null;
-  const match = /^([^/]+)\/([^/]+)$/.exec(normalized.slice(webPrefix.length));
-  return match === null ? null : `github.com/${match[1]}/${match[2]}`;
-}
-function excludedConsumerPath(relative14) {
-  return relative14.split("/").some((segment) => CONSUMER_EXCLUDED_DIRECTORIES.includes(segment));
-}
-function consumerContentEntries(root) {
-  const physicalRoot2 = fs27.realpathSync(root);
-  const entries = [];
-  const visit = (directory, prefix) => {
-    for (const entry of fs27.readdirSync(directory, { withFileTypes: true }).sort((left, right) => left.name.localeCompare(right.name))) {
-      const relative14 = prefix.length === 0 ? entry.name : `${prefix}/${entry.name}`;
-      if (excludedConsumerPath(relative14)) continue;
-      const absolute = path43.join(directory, entry.name);
-      if (entry.isSymbolicLink()) throw new Error(`consumer tree contains a symlink: ${relative14}`);
-      if (entry.isDirectory()) visit(absolute, relative14);
-      else if (entry.isFile()) entries.push({ path: relative14, sha256: sha256Hex4(readRegularNoFollow(absolute, `consumer file ${relative14}`)) });
-      else throw new Error(`consumer tree contains a non-regular entry: ${relative14}`);
-      if (entries.length > 1e5) throw new Error("consumer tree exceeds the bounded file count");
-    }
-  };
-  visit(physicalRoot2, "");
-  if (entries.length === 0) throw new Error("consumer tree is empty");
-  entries.sort((left, right) => left.path.localeCompare(right.path));
-  return Object.freeze(entries.map((entry) => Object.freeze(entry)));
-}
-function snapshotConsumerContentTree(root) {
-  const entries = consumerContentEntries(root);
-  return Object.freeze({ content_tree_sha256: sha256Hex4(canonical2(entries)), file_count: entries.length });
-}
-function gitBlobOid(bytes, algorithm) {
-  return (0, import_node_crypto4.createHash)(algorithm).update(`blob ${bytes.length}\0`).update(bytes).digest("hex");
-}
-function snapshotOfficialConsumerGitTree(name, sourceRoot, destination) {
-  const root = fs27.realpathSync(sourceRoot);
-  let top;
-  let repository;
-  let sourceCommit;
-  let sourceTree;
-  let objectFormat;
-  let rows;
-  try {
-    top = fs27.realpathSync(gitText(root, ["rev-parse", "--show-toplevel"]));
-    repository = normalizedGitHubRepository(gitText(root, ["remote", "get-url", "origin"]));
-    sourceCommit = gitText(root, ["rev-parse", "HEAD"]);
-    sourceTree = gitText(root, ["rev-parse", "HEAD^{tree}"]);
-    objectFormat = gitText(root, ["rev-parse", "--show-object-format"]);
-    rows = (0, import_node_child_process4.execFileSync)("git", ["-C", root, "ls-tree", "-r", "-z", "--full-tree", sourceCommit], { maxBuffer: 256 * 1024 * 1024, stdio: ["ignore", "pipe", "pipe"] }).toString("utf8").split("\0").filter(Boolean);
-  } catch (error) {
-    throw new Error(`${name} consumer must be an official Git worktree: ${error instanceof Error ? error.message : String(error)}`);
-  }
-  if (top !== root) throw new Error(`${name} consumer root must be the Git worktree root`);
-  if (repository !== CONSUMER_REPOSITORIES[name]) throw new Error(`${name} consumer origin is not ${CONSUMER_REPOSITORIES[name]}`);
-  if (!COMMIT2.test(sourceCommit) || !COMMIT2.test(sourceTree) || objectFormat !== "sha1" && objectFormat !== "sha256") throw new Error(`${name} consumer Git identity is malformed`);
-  if (hasPathEntryNoFollow(destination)) throw new Error(`${name} consumer staging destination already exists`);
-  fs27.mkdirSync(destination, { recursive: true, mode: 448 });
-  const contentEntries = [];
-  for (const row of rows) {
-    const match = /^(\d{6}) (\S+) ([0-9a-f]+)\t(.+)$/.exec(row);
-    if (match === null) throw new Error(`${name} consumer Git tree entry is malformed`);
-    const [, mode, type, oid, relative14] = match;
-    if (excludedConsumerPath(relative14)) continue;
-    if (type !== "blob" || mode !== "100644" && mode !== "100755") throw new Error(`${name} consumer Git tree contains an unsupported entry: ${relative14}`);
-    let bytes;
-    try {
-      bytes = readRegularNoFollow(path43.join(root, relative14), `${name} worktree file ${relative14}`);
-      if (gitBlobOid(bytes, objectFormat) !== oid) throw new Error("worktree differs from HEAD");
-    } catch {
-      bytes = (0, import_node_child_process4.execFileSync)("git", ["-C", root, "show", `${sourceCommit}:${relative14}`], { maxBuffer: 256 * 1024 * 1024 });
-    }
-    if (gitBlobOid(bytes, objectFormat) !== oid) throw new Error(`${name} consumer Git object bytes do not match ${relative14}`);
-    const target = path43.join(destination, ...relative14.split("/"));
-    fs27.mkdirSync(path43.dirname(target), { recursive: true, mode: 448 });
-    fs27.writeFileSync(target, bytes, { flag: "wx", mode: mode === "100755" ? 320 : 256 });
-    contentEntries.push({ path: relative14, sha256: sha256Hex4(bytes) });
-  }
-  if (contentEntries.length === 0) throw new Error(`${name} consumer Git tree has no in-scope files`);
-  contentEntries.sort((left, right) => left.path.localeCompare(right.path));
-  const content = snapshotConsumerContentTree(destination);
-  const expectedHash = sha256Hex4(canonical2(contentEntries));
-  if (content.content_tree_sha256 !== expectedHash || content.file_count !== contentEntries.length) throw new Error(`${name} staged consumer bytes differ from Git HEAD`);
-  return Object.freeze({
-    schema_version: "guild.consumer_tree_identity.v1",
-    name,
-    repository,
-    source_commit: sourceCommit,
-    source_tree: sourceTree,
-    content_tree_sha256: expectedHash,
-    file_count: contentEntries.length
-  });
-}
 function validConsumerTreeIdentity(value, expectedName) {
   return isRecord7(value) && exactKeys2(value, ["schema_version", "name", "repository", "source_commit", "source_tree", "content_tree_sha256", "file_count"]) && value.schema_version === "guild.consumer_tree_identity.v1" && value.name === expectedName && value.repository === CONSUMER_REPOSITORIES[expectedName] && typeof value.source_commit === "string" && COMMIT2.test(value.source_commit) && typeof value.source_tree === "string" && COMMIT2.test(value.source_tree) && typeof value.content_tree_sha256 === "string" && SHA2562.test(value.content_tree_sha256) && typeof value.file_count === "number" && Number.isSafeInteger(value.file_count) && value.file_count > 0 && value.file_count <= 1e5;
 }
@@ -35947,194 +35682,8 @@ function validConsumerTreeSet(value) {
   return isRecord7(value) && exactKeys2(value, CONSUMER_NAMES) && CONSUMER_NAMES.every((name) => validConsumerTreeIdentity(value[name], name));
 }
 var PLUGIN_SOURCE_REPOSITORY = "github.com/lookatitude/guild";
-function snapshotPluginSourceContentTree(root) {
-  const physicalRoot2 = fs27.realpathSync(root);
-  const entries = [];
-  const visit = (directory, prefix) => {
-    for (const entry of fs27.readdirSync(directory, { withFileTypes: true }).sort((left, right) => left.name.localeCompare(right.name))) {
-      const relative14 = prefix.length === 0 ? entry.name : `${prefix}/${entry.name}`;
-      const absolute = path43.join(directory, entry.name);
-      if (entry.isSymbolicLink()) throw new Error(`source twin contains a symlink: ${relative14}`);
-      if (entry.isDirectory()) visit(absolute, relative14);
-      else if (entry.isFile()) entries.push({ path: relative14, sha256: sha256Hex4(readRegularNoFollow(absolute, `source twin file ${relative14}`)) });
-      else throw new Error(`source twin contains a non-regular entry: ${relative14}`);
-      if (entries.length > 1e5) throw new Error("source twin exceeds the bounded file count");
-    }
-  };
-  visit(physicalRoot2, "");
-  if (entries.length === 0) throw new Error("source twin is empty");
-  entries.sort((left, right) => left.path.localeCompare(right.path));
-  return Object.freeze({ content_tree_sha256: sha256Hex4(canonical2(entries)), file_count: entries.length });
-}
 function validPluginSourceIdentity(value) {
   return isRecord7(value) && exactKeys2(value, ["schema_version", "repository", "source_commit", "source_tree", "content_tree_sha256", "file_count"]) && value.schema_version === "guild.plugin_source_identity.v1" && value.repository === PLUGIN_SOURCE_REPOSITORY && typeof value.source_commit === "string" && COMMIT2.test(value.source_commit) && typeof value.source_tree === "string" && COMMIT2.test(value.source_tree) && typeof value.content_tree_sha256 === "string" && SHA2562.test(value.content_tree_sha256) && typeof value.file_count === "number" && Number.isSafeInteger(value.file_count) && value.file_count > 0 && value.file_count <= 1e5;
-}
-function snapshotOfficialPluginSourceGitTree(sourceRoot, destination, expectedCommit) {
-  const root = fs27.realpathSync(sourceRoot);
-  let top;
-  let repository;
-  let headCommit;
-  let sourceTree;
-  let objectFormat;
-  let rows;
-  try {
-    top = fs27.realpathSync(gitText(root, ["--no-replace-objects", "rev-parse", "--show-toplevel"]));
-    repository = normalizedGitHubRepository(gitText(root, ["--no-replace-objects", "remote", "get-url", "origin"]));
-    headCommit = gitText(root, ["--no-replace-objects", "rev-parse", `${expectedCommit}^{commit}`]);
-    sourceTree = gitText(root, ["--no-replace-objects", "rev-parse", `${expectedCommit}^{tree}`]);
-    objectFormat = gitText(root, ["--no-replace-objects", "rev-parse", "--show-object-format"]);
-    rows = (0, import_node_child_process4.execFileSync)("git", ["-C", root, "--no-replace-objects", "ls-tree", "-r", "-z", "--full-tree", expectedCommit, "--", "src"], { maxBuffer: 256 * 1024 * 1024, stdio: ["ignore", "pipe", "pipe"] }).toString("utf8").split("\0").filter(Boolean);
-  } catch (error) {
-    throw new Error(`plugin source must be an official Git worktree holding the attested commit: ${error instanceof Error ? error.message : String(error)}`);
-  }
-  if (top !== root) throw new Error("plugin source root must be the Git worktree root");
-  if (repository !== PLUGIN_SOURCE_REPOSITORY) throw new Error(`plugin source origin is not ${PLUGIN_SOURCE_REPOSITORY}`);
-  if (headCommit !== expectedCommit || !COMMIT2.test(headCommit) || !COMMIT2.test(sourceTree) || objectFormat !== "sha1" && objectFormat !== "sha256") {
-    throw new Error("plugin source Git identity does not resolve the attested source commit");
-  }
-  if (hasPathEntryNoFollow(destination)) throw new Error("plugin source staging destination already exists");
-  fs27.mkdirSync(destination, { recursive: true, mode: 448 });
-  const contentEntries = [];
-  for (const row of rows) {
-    const match = /^(\d{6}) (\S+) ([0-9a-f]+)\t(.+)$/.exec(row);
-    if (match === null) throw new Error("plugin source Git tree entry is malformed");
-    const [, mode, type, oid, relative14] = match;
-    if (type !== "blob" || mode !== "100644" && mode !== "100755") throw new Error(`plugin source Git tree contains an unsupported entry: ${relative14}`);
-    const bytes = (0, import_node_child_process4.execFileSync)("git", ["-C", root, "--no-replace-objects", "show", `${expectedCommit}:${relative14}`], { maxBuffer: 256 * 1024 * 1024 });
-    if (gitBlobOid(bytes, objectFormat) !== oid) throw new Error(`plugin source Git object bytes do not match ${relative14}`);
-    const target = path43.join(destination, ...relative14.split("/"));
-    fs27.mkdirSync(path43.dirname(target), { recursive: true, mode: 448 });
-    fs27.writeFileSync(target, bytes, { flag: "wx", mode: mode === "100755" ? 320 : 256 });
-    contentEntries.push({ path: relative14, sha256: sha256Hex4(bytes) });
-  }
-  if (contentEntries.length === 0) throw new Error("plugin source Git tree has no in-scope files");
-  contentEntries.sort((left, right) => left.path.localeCompare(right.path));
-  const content = snapshotPluginSourceContentTree(destination);
-  const expectedHash = sha256Hex4(canonical2(contentEntries));
-  if (content.content_tree_sha256 !== expectedHash || content.file_count !== contentEntries.length) throw new Error("staged plugin source bytes differ from Git");
-  return Object.freeze({
-    schema_version: "guild.plugin_source_identity.v1",
-    repository: PLUGIN_SOURCE_REPOSITORY,
-    source_commit: expectedCommit,
-    source_tree: sourceTree,
-    content_tree_sha256: expectedHash,
-    file_count: contentEntries.length
-  });
-}
-function assertConsumerTreeMatches(root, identity) {
-  const content = snapshotConsumerContentTree(root);
-  if (content.content_tree_sha256 !== identity.content_tree_sha256 || content.file_count !== identity.file_count) {
-    throw new Error(`${identity.name} consumer bytes do not match their bound Git identity`);
-  }
-}
-function physicallyContains(parent, child) {
-  const relative14 = path43.relative(fs27.realpathSync(parent), fs27.realpathSync(child));
-  return relative14 === "" || !relative14.startsWith("..") && !path43.isAbsolute(relative14);
-}
-function activatedConsumerRoots(hostId, stageRoot, packageRoot, stagedWebsite, stagedBenchmark) {
-  const roots = Object.freeze({ website: fs27.realpathSync(stagedWebsite), benchmark: fs27.realpathSync(stagedBenchmark) });
-  for (const [name, root] of Object.entries(roots)) {
-    if (!physicallyContains(stageRoot, root)) throw new Error(`${name} consumer root escapes the private capture stage`);
-    if (hostId === "codex-cli" && physicallyContains(path43.dirname(packageRoot), root)) {
-      throw new Error(`${name} consumer root must stay outside the Codex plugin version cache`);
-    }
-  }
-  return roots;
-}
-function safeToken(value, label) {
-  const allowed = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_./:@+-";
-  if (value.length === 0 || [...value].some((character) => !allowed.includes(character))) {
-    throw new Error(`${label} contains shell-unsafe characters`);
-  }
-  return value;
-}
-function codexExecutionWorkspace(stageRoot, packageRoot) {
-  const workspace = path43.join(stageRoot, "codex-empty-workspace");
-  fs27.mkdirSync(workspace, { recursive: false, mode: 448 });
-  const physicalWorkspace = fs27.realpathSync(workspace);
-  const physicalPackage = fs27.realpathSync(packageRoot);
-  const relative14 = path43.relative(physicalPackage, physicalWorkspace);
-  if (relative14 === "" || !relative14.startsWith("..") && !path43.isAbsolute(relative14)) throw new Error("Codex execution workspace must be outside the installed plugin tree");
-  if (fs27.readdirSync(physicalWorkspace).length !== 0) throw new Error("Codex execution workspace must start empty");
-  return physicalWorkspace;
-}
-function defaultHostRunner(request) {
-  const prompt = [
-    "This is a narrow conformance worker invocation.",
-    ...request.hostId === "codex-cli" ? [
-      `Before using any tool, find the model-visible plugin skill named ${CODEX_PROBE_SKILL_NAME}.`,
-      "Reply with one line containing GUILD_CODEX_SKILL_VISIBLE: followed immediately by the first twelve whitespace-delimited words of that skill's description.",
-      "Do not inspect any file or run any command to obtain those words. If that skill is not model-visible, do not execute the command."
-    ] : [],
-    "Execute exactly the command below once with the shell. Do not run any other command.",
-    `After it succeeds, reply with exactly the single ${request.marker}:RESULT_SHA256:<digest> line printed by the command.`,
-    request.workerCommand
-  ].join("\n");
-  if (request.hostId === "claude-code-cli") {
-    const emptyMcpPath = path43.join(request.stageRoot, "empty-mcp.json");
-    fs27.writeFileSync(emptyMcpPath, '{"mcpServers":{}}\n', { flag: "wx", mode: 384 });
-    return spawnOpenExecutable(
-      request.hostId,
-      request.hostExecutable,
-      [
-        "-p",
-        "--plugin-dir",
-        request.packageRoot,
-        "--setting-sources",
-        "",
-        "--strict-mcp-config",
-        "--mcp-config",
-        emptyMcpPath,
-        "--output-format",
-        "stream-json",
-        "--verbose",
-        "--tools",
-        "Bash",
-        "--allowedTools",
-        "Bash",
-        "--permission-mode",
-        "acceptEdits",
-        prompt
-      ],
-      { cwd: request.packageRoot, timeout: 9e5, env: request.environment }
-    );
-  }
-  const executionWorkspace = codexExecutionWorkspace(request.stageRoot, request.packageRoot);
-  return spawnOpenExecutable(
-    request.hostId,
-    request.hostExecutable,
-    [
-      "--dangerously-bypass-hook-trust",
-      "-a",
-      "never",
-      "-s",
-      "workspace-write",
-      "-C",
-      executionWorkspace,
-      "exec",
-      "--ignore-rules",
-      "--ephemeral",
-      "--skip-git-repo-check",
-      "--add-dir",
-      request.stageRoot,
-      "--json",
-      prompt
-    ],
-    {
-      cwd: executionWorkspace,
-      timeout: 9e5,
-      env: request.environment
-    }
-  );
-}
-function sessionIdFromTranscript(host, transcript) {
-  const rows = parseJsonl(transcript);
-  if (rows === null) return null;
-  for (const row of rows) {
-    if (host === "claude-code-cli" && row.type === "system" && row.subtype === "init" && typeof row.session_id === "string") return row.session_id;
-    if (host === "codex-cli" && row.type === "thread.started" && typeof row.thread_id === "string") return row.thread_id;
-  }
-  return null;
 }
 function writeExclusive2(target, bytes, mode) {
   fs27.mkdirSync(path43.dirname(target), { recursive: true });
@@ -36153,84 +35702,6 @@ function fsyncDirectory(directory) {
   } finally {
     fs27.closeSync(descriptor);
   }
-}
-function sealActivatedWorkerRuntime(stageRoot, packageRoot, expectedPackage, nodeExecutable = process.execPath) {
-  const workerRelative = "scripts/dist/activated-host-conformance.js";
-  const expectedWorker = expectedPackage.files.find((entry) => entry.path === workerRelative);
-  if (expectedWorker === void 0) throw new Error(`attested package has no ${workerRelative}`);
-  const workerBytes = readRegularNoFollow(path43.join(packageRoot, workerRelative), "activated-host worker bundle");
-  if (sha256Hex4(workerBytes) !== expectedWorker.sha256) throw new Error("activated-host worker bundle differs from the attested package");
-  const nodeBytes = readRegularNoFollow(nodeExecutable, "Node executable");
-  const runtimeRoot = path43.join(stageRoot, "sealed-worker-runtime");
-  const binRoot = path43.join(runtimeRoot, "bin");
-  const libRoot = path43.join(runtimeRoot, "lib");
-  fs27.mkdirSync(binRoot, { recursive: true, mode: 448 });
-  fs27.mkdirSync(libRoot, { recursive: true, mode: 448 });
-  const sealedNode = path43.join(binRoot, "node");
-  const sealedWorker = path43.join(runtimeRoot, "activated-host-worker.js");
-  writeExclusive2(sealedNode, nodeBytes, 320);
-  writeExclusive2(sealedWorker, workerBytes, 256);
-  if (process.platform === "darwin") {
-    const sourceLibRoot = path43.join(path43.dirname(path43.dirname(fs27.realpathSync(nodeExecutable))), "lib");
-    if (fs27.existsSync(sourceLibRoot)) {
-      for (const name of fs27.readdirSync(sourceLibRoot).filter((entry) => /^libnode\.[0-9]+\.dylib$/.test(entry))) {
-        const dependencyBytes = readRegularNoFollow(path43.join(sourceLibRoot, name), `Node runtime dependency ${name}`);
-        writeExclusive2(path43.join(libRoot, name), dependencyBytes, 256);
-        if (sha256Hex4(readRegularNoFollow(path43.join(libRoot, name), `sealed Node runtime dependency ${name}`)) !== sha256Hex4(dependencyBytes)) {
-          throw new Error(`sealed Node runtime dependency ${name} differs from its verified source`);
-        }
-      }
-    }
-  }
-  if (sha256Hex4(readRegularNoFollow(sealedNode, "sealed Node executable")) !== sha256Hex4(nodeBytes) || sha256Hex4(readRegularNoFollow(sealedWorker, "sealed activated-host worker")) !== expectedWorker.sha256) {
-    throw new Error("sealed activated-host runtime did not preserve verified bytes");
-  }
-  fsyncDirectory(binRoot);
-  fsyncDirectory(libRoot);
-  fsyncDirectory(runtimeRoot);
-  fsyncDirectory(stageRoot);
-  return Object.freeze({ nodePath: sealedNode, workerPath: sealedWorker });
-}
-function publishActivatedHostEvidence(outDir, hostId, captureId, transcript, workerBytes, receiptBytes, sensitiveValues) {
-  if (!HOSTS.includes(hostId) || !captureId.startsWith("ahc1:") || !SHA2562.test(captureId.slice(5))) throw new Error("evidence publication identity is invalid");
-  if (!hasPathEntryNoFollow(outDir)) throw new Error("evidence output root must already exist as a durable physical directory");
-  const outStats = fs27.lstatSync(outDir);
-  if (!outStats.isDirectory() || outStats.isSymbolicLink()) throw new Error("evidence output root must be a physical directory");
-  const physicalOut = fs27.realpathSync(outDir);
-  const finalDir = path43.join(physicalOut, `capture-${captureId.slice(5)}`);
-  if (hasPathEntryNoFollow(finalDir)) throw new Error(`evidence capture already exists: ${captureId}`);
-  const names = {
-    transcript: `${hostId}.transcript.jsonl`,
-    worker: `${hostId}.worker.json`,
-    receipt: `${hostId}.receipt.json`
-  };
-  if ([transcript, workerBytes.toString("utf8"), receiptBytes].some((value) => containsSensitiveOutput(value, {}, sensitiveValues))) {
-    throw new Error("evidence publication refused because an artifact contained authentication material");
-  }
-  const stagingDir = fs27.mkdtempSync(path43.join(physicalOut, ".activated-host-stage-"));
-  fs27.chmodSync(stagingDir, 448);
-  let renamed = false;
-  try {
-    writeExclusive2(path43.join(stagingDir, names.transcript), transcript, 384);
-    writeExclusive2(path43.join(stagingDir, names.worker), workerBytes, 384);
-    writeExclusive2(path43.join(stagingDir, names.receipt), receiptBytes, 420);
-    fsyncDirectory(stagingDir);
-    fs27.renameSync(stagingDir, finalDir);
-    renamed = true;
-    fsyncDirectory(physicalOut);
-  } catch (error) {
-    fs27.rmSync(renamed ? finalDir : stagingDir, { recursive: true, force: true });
-    try {
-      fsyncDirectory(physicalOut);
-    } catch {
-    }
-    throw error;
-  }
-  return {
-    receiptPath: path43.join(finalDir, names.receipt),
-    transcriptPath: path43.join(finalDir, names.transcript),
-    workerPath: path43.join(finalDir, names.worker)
-  };
 }
 function groupedHex(value) {
   return value.match(/.{1,8}/g)?.join("-") ?? value;
@@ -36460,575 +35931,6 @@ function readRegularNoFollow(target, label) {
     if (descriptor !== null) fs27.closeSync(descriptor);
   }
 }
-function readPrivateRegularNoFollow(target, label) {
-  let descriptor = null;
-  try {
-    descriptor = fs27.openSync(target, fs27.constants.O_RDONLY | fs27.constants.O_NOFOLLOW);
-    const stats = fs27.fstatSync(descriptor);
-    if (!stats.isFile()) throw new Error("not a regular file");
-    if (typeof process.getuid === "function" && stats.uid !== process.getuid()) throw new Error("not owned by the current user");
-    if ((stats.mode & 63) !== 0) throw new Error("group/world permissions are not private");
-    return fs27.readFileSync(descriptor);
-  } catch (error) {
-    throw new Error(`${label} is unreadable or unsafe: ${error instanceof Error ? error.message : String(error)}`);
-  } finally {
-    if (descriptor !== null) fs27.closeSync(descriptor);
-  }
-}
-var HOST_ENVIRONMENT_KEYS = Object.freeze([
-  "PATH",
-  "HOME",
-  "LANG",
-  "LC_ALL",
-  "TMPDIR",
-  "TMP",
-  "TEMP",
-  "TERM",
-  "SHELL",
-  "USER",
-  "LOGNAME",
-  "ANTHROPIC_API_KEY",
-  "CLAUDE_CODE_OAUTH_TOKEN",
-  "OPENAI_API_KEY"
-]);
-function hostEnvironment(overrides = {}, source = process.env) {
-  const env = {};
-  for (const key of HOST_ENVIRONMENT_KEYS) if (source[key] !== void 0) env[key] = source[key];
-  return { ...env, ...overrides };
-}
-function claudeEnvironment(release, source = process.env) {
-  return hostEnvironment(expectedActivationChannel(release).channel === "beta" ? { GUILD_ACTIVATION_CHANNEL: "beta" } : {}, source);
-}
-function isolatedCodexEnvironment(stageRoot, codexHome, installedRoot, source = process.env) {
-  const isolatedHome = path43.join(stageRoot, "isolated-home");
-  const xdgRoot = path43.join(stageRoot, "xdg");
-  const roots = {
-    HOME: isolatedHome,
-    CODEX_HOME: codexHome,
-    XDG_CONFIG_HOME: path43.join(xdgRoot, "config"),
-    XDG_DATA_HOME: path43.join(xdgRoot, "data"),
-    XDG_STATE_HOME: path43.join(xdgRoot, "state"),
-    XDG_CACHE_HOME: path43.join(xdgRoot, "cache"),
-    GUILD_PLUGIN_ROOT: installedRoot
-  };
-  for (const directory of [isolatedHome, ...Object.values(roots).filter((value) => value.startsWith(xdgRoot))]) {
-    fs27.mkdirSync(directory, { recursive: true, mode: 448 });
-  }
-  return hostEnvironment(roots, source);
-}
-function secretValues(environment) {
-  return ["ANTHROPIC_API_KEY", "CLAUDE_CODE_OAUTH_TOKEN", "OPENAI_API_KEY"].map((key) => environment[key]).filter((value) => typeof value === "string" && value.length >= 8);
-}
-function sensitiveJsonValues(bytes) {
-  let parsed;
-  try {
-    parsed = JSON.parse(bytes.toString("utf8"));
-  } catch {
-    throw new Error("Codex auth material is not valid JSON");
-  }
-  const found = /* @__PURE__ */ new Set();
-  const sensitiveKey = /(?:token|secret|password|credential|authorization|api[_-]?key|private[_-]?key)/i;
-  const visit = (value, inheritedSensitive) => {
-    if (typeof value === "string") {
-      if (inheritedSensitive && value.length >= 8) found.add(value);
-      return;
-    }
-    if (Array.isArray(value)) {
-      for (const entry of value) visit(entry, inheritedSensitive);
-      return;
-    }
-    if (!isRecord7(value)) return;
-    for (const [key, entry] of Object.entries(value)) visit(entry, inheritedSensitive || sensitiveKey.test(key));
-  };
-  visit(parsed, false);
-  return [...found];
-}
-function containsSensitiveOutput(text, environment, additionalSecrets = []) {
-  return [...secretValues(environment), ...additionalSecrets].some((value) => value.length >= 8 && text.includes(value));
-}
-function snapshotSensitiveFileIdentity(target) {
-  let descriptor = null;
-  try {
-    descriptor = fs27.openSync(target, fs27.constants.O_RDONLY | fs27.constants.O_NOFOLLOW);
-    const stats = fs27.fstatSync(descriptor, { bigint: true });
-    if (!stats.isFile()) throw new Error("not a regular file");
-    if (typeof process.getuid === "function" && stats.uid !== BigInt(process.getuid())) throw new Error("not owned by the current user");
-    if ((stats.mode & 0o77n) !== 0n) throw new Error("group/world permissions are not private");
-    const bytes = fs27.readFileSync(descriptor);
-    return Object.freeze({
-      device: stats.dev.toString(),
-      inode: stats.ino.toString(),
-      size: stats.size.toString(),
-      ctime_ns: stats.ctimeNs.toString(),
-      mtime_ns: stats.mtimeNs.toString(),
-      sha256: sha256Hex4(bytes)
-    });
-  } catch (error) {
-    throw new Error(`Codex auth material is unreadable or unsafe: ${error instanceof Error ? error.message : String(error)}`);
-  } finally {
-    if (descriptor !== null) fs27.closeSync(descriptor);
-  }
-}
-function assertSensitiveFileUnchanged(target, expected, label) {
-  if (canonical2(snapshotSensitiveFileIdentity(target)) !== canonical2(expected)) throw new Error(`Codex auth material changed during ${label}`);
-}
-function refreshSensitiveJsonValues(target, prior) {
-  if (target === null) return prior;
-  for (const value of sensitiveJsonValues(readPrivateRegularNoFollow(target, "refreshed Codex auth material"))) {
-    if (!prior.includes(value)) prior.push(value);
-  }
-  return prior;
-}
-function runJsonCommand(hostExecutable, args, environment, label, additionalSecrets = [], sensitivePath = null) {
-  const sensitiveBefore = sensitivePath === null ? null : snapshotSensitiveFileIdentity(sensitivePath);
-  const result2 = spawnOpenExecutable("codex-cli", hostExecutable, args, { timeout: 12e4, env: environment });
-  if (sensitivePath !== null && sensitiveBefore !== null) assertSensitiveFileUnchanged(sensitivePath, sensitiveBefore, label);
-  const liveSecrets = refreshSensitiveJsonValues(sensitivePath, additionalSecrets);
-  if (containsSensitiveOutput(result2.stdout, environment, liveSecrets) || containsSensitiveOutput(result2.stderr, environment, liveSecrets)) {
-    throw new Error(`${label} output was withheld because it contained authentication material`);
-  }
-  if (result2.status !== 0) {
-    const detail = result2.stderr.trim().slice(0, 500);
-    throw new Error(`${label} failed with status ${String(result2.status)}${detail ? `: ${detail}` : ""}`);
-  }
-  const parsed = JSON.parse(result2.stdout);
-  if (!isRecord7(parsed)) throw new Error(`${label} returned a non-object JSON result`);
-  return parsed;
-}
-function prepareCodexActivation(stageRoot, stagedPlugin, expectedPackage, release, hostExecutable) {
-  const codexHome = path43.join(stageRoot, "codex-home");
-  const marketplaceRoot = path43.join(stageRoot, "codex-marketplace");
-  fs27.mkdirSync(path43.join(marketplaceRoot, ".agents", "plugins"), { recursive: true });
-  copyPackageTree(stagedPlugin, path43.join(marketplaceRoot, "plugins", "guild"));
-  const sourceAuth = path43.join(process.env.CODEX_HOME ?? path43.join(os6.homedir(), ".codex"), "auth.json");
-  fs27.mkdirSync(codexHome, { recursive: true });
-  const authBytes = readPrivateRegularNoFollow(sourceAuth, "Codex auth material");
-  const authSensitiveValues = sensitiveJsonValues(authBytes);
-  const copiedAuth = path43.join(codexHome, "auth.json");
-  writeExclusive2(copiedAuth, authBytes, 384);
-  const marketplaceName = "guild-activated-capture";
-  writeExclusive2(path43.join(marketplaceRoot, ".agents", "plugins", "marketplace.json"), `${JSON.stringify({
-    name: marketplaceName,
-    plugins: [{
-      name: "guild",
-      source: { source: "local", path: "./plugins/guild" },
-      policy: { installation: "AVAILABLE", authentication: "ON_INSTALL" },
-      category: "Developer Tools"
-    }]
-  }, null, 2)}
-`, 384);
-  const environment = isolatedCodexEnvironment(stageRoot, codexHome, stagedPlugin);
-  const marketplace = runJsonCommand(hostExecutable, ["plugin", "marketplace", "add", marketplaceRoot, "--json"], environment, "Codex marketplace activation", authSensitiveValues, copiedAuth);
-  const installed = runJsonCommand(hostExecutable, ["plugin", "add", `guild@${marketplaceName}`, "--json"], environment, "Codex plugin activation", authSensitiveValues, copiedAuth);
-  const listed = runJsonCommand(hostExecutable, ["plugin", "list", "--json"], environment, "Codex plugin listing", authSensitiveValues, copiedAuth);
-  const expectedPluginId = `guild@${marketplaceName}`;
-  if (marketplace.marketplaceName !== marketplaceName) throw new Error("Codex marketplace activation returned the wrong marketplace identity");
-  if (installed.pluginId !== expectedPluginId || installed.version !== release || typeof installed.installedPath !== "string" || !path43.isAbsolute(installed.installedPath)) throw new Error("Codex plugin activation did not return the expected plugin/release/path");
-  const installedRoot = fs27.realpathSync(installed.installedPath);
-  verifyAttestedGeneratedRuntimePackage(installedRoot, expectedPackage);
-  if (!Array.isArray(listed.installed)) throw new Error("Codex plugin listing has no installed set");
-  const listEntry = listed.installed.find((entry) => isRecord7(entry) && entry.pluginId === expectedPluginId);
-  if (!isRecord7(listEntry) || listEntry.version !== release || listEntry.installed !== true || listEntry.enabled !== true) throw new Error("Codex plugin listing does not prove the exact enabled Guild release");
-  const activation = {
-    type: "guild.codex_plugin_activation",
-    schema_version: "guild.codex_plugin_activation.v1",
-    marketplace: { marketplaceName },
-    installed: { pluginId: expectedPluginId, version: release, installedPath: installedRoot },
-    list_entry: { pluginId: expectedPluginId, version: release, installed: true, enabled: true },
-    activated_package_path: installedRoot,
-    runtime_package: bindingOf(expectedPackage)
-  };
-  return {
-    packageRoot: installedRoot,
-    environment: isolatedCodexEnvironment(stageRoot, codexHome, installedRoot),
-    transcriptPrefix: `${JSON.stringify(activation)}
-`,
-    sensitiveValues: authSensitiveValues,
-    sensitivePath: copiedAuth,
-    sensitiveIdentity: snapshotSensitiveFileIdentity(copiedAuth)
-  };
-}
-function captureActivatedHostConformance(options) {
-  const challenge = options.challenge ?? (0, import_node_crypto4.randomBytes)(32).toString("hex");
-  const failed2 = (code, detail, verification = null) => ({ ok: false, code, detail, receiptPath: null, transcriptPath: null, workerPath: null, verification });
-  if (!HOSTS.includes(options.hostId) || options.expectedPackage.host_id !== options.hostId) return failed2("host_identity_mismatch", "capture host/package mismatch");
-  if (!SHA2562.test(challenge) || !COMMIT2.test(options.sourceCommit) || !isCanonicalUtcInstant(options.capturedAt)) return failed2("capture_identity_invalid", "capture challenge, source commit, or instant is malformed");
-  const stageRoot = fs27.mkdtempSync(path43.join(os6.tmpdir(), "guild-activated-host-stage-"));
-  let openedHostExecutable = null;
-  try {
-    try {
-      verifyAttestedGeneratedRuntimePackage(options.packageRoot, options.expectedPackage);
-    } catch (error) {
-      return failed2("runtime_package_mismatch", error instanceof Error ? error.message : String(error));
-    }
-    openedHostExecutable = openHostExecutable(options.hostId, process.env, stageRoot);
-    const hostExecutable = openedHostExecutable.identity;
-    const hostVersion = probeHostVersion(options.hostId, openedHostExecutable);
-    const stagedPlugin = path43.join(stageRoot, "activated-package");
-    const boundaryWorkspace = path43.join(stageRoot, "boundary");
-    fs27.mkdirSync(boundaryWorkspace, { recursive: true, mode: 448 });
-    const stagedWebsite = path43.join(boundaryWorkspace, "website");
-    const stagedBenchmark = path43.join(boundaryWorkspace, "benchmark");
-    copyPackageTree(fs27.realpathSync(options.packageRoot), stagedPlugin);
-    const stagedPluginSource = path43.join(boundaryWorkspace, "plugin");
-    const moduleBoundaryIdentity = snapshotOfficialPluginSourceGitTree(options.sourceRoot, stagedPluginSource, options.sourceCommit);
-    const consumerIdentities = Object.freeze({
-      website: snapshotOfficialConsumerGitTree("website", options.consumerRoots.website, stagedWebsite),
-      benchmark: snapshotOfficialConsumerGitTree("benchmark", options.consumerRoots.benchmark, stagedBenchmark)
-    });
-    try {
-      verifyAttestedGeneratedRuntimePackage(stagedPlugin, options.expectedPackage);
-    } catch (error) {
-      return failed2("staged_package_mismatch", error instanceof Error ? error.message : String(error));
-    }
-    const prepared = options.hostId === "codex-cli" ? prepareCodexActivation(stageRoot, stagedPlugin, options.expectedPackage, options.release, openedHostExecutable) : { packageRoot: fs27.realpathSync(stagedPlugin), environment: claudeEnvironment(options.release), transcriptPrefix: "", sensitiveValues: [], sensitivePath: null, sensitiveIdentity: null };
-    const liveSensitiveValues = () => refreshSensitiveJsonValues(prepared.sensitivePath, prepared.sensitiveValues);
-    try {
-      verifyAttestedGeneratedRuntimePackage(prepared.packageRoot, options.expectedPackage);
-    } catch (error) {
-      return failed2("activated_package_mismatch", error instanceof Error ? error.message : String(error));
-    }
-    const { website: activatedWebsite, benchmark: activatedBenchmark } = activatedConsumerRoots(
-      options.hostId,
-      stageRoot,
-      prepared.packageRoot,
-      stagedWebsite,
-      stagedBenchmark
-    );
-    assertConsumerTreeMatches(activatedWebsite, consumerIdentities.website);
-    assertConsumerTreeMatches(activatedBenchmark, consumerIdentities.benchmark);
-    const sealedRuntime = sealActivatedWorkerRuntime(stageRoot, prepared.packageRoot, options.expectedPackage);
-    const workerOutPath = path43.join(stageRoot, "worker-result.json");
-    const consumerIdentitiesPath = path43.join(stageRoot, "consumer-identities.json");
-    writeExclusive2(consumerIdentitiesPath, `${JSON.stringify(consumerIdentities, null, 2)}
-`, 256);
-    const moduleBoundaryIdentityPath = path43.join(stageRoot, "module-boundary-identity.json");
-    const moduleBoundaryIdentityBytes = `${JSON.stringify(moduleBoundaryIdentity, null, 2)}
-`;
-    writeExclusive2(moduleBoundaryIdentityPath, moduleBoundaryIdentityBytes, 256);
-    const workerCommand = [
-      `${safeToken(sealedRuntime.nodePath, "sealed node executable")} ${safeToken(sealedRuntime.workerPath, "sealed worker bundle")} worker`,
-      `--host ${safeToken(options.hostId, "host")}`,
-      `--challenge ${challenge}`,
-      `--source-commit ${options.sourceCommit}`,
-      `--package-hash ${options.expectedPackage.tree_sha256}`,
-      `--install-surface-hash ${options.expectedPackage.install_surface_sha256}`,
-      `--runtime-version ${safeToken(`guild-${options.release}`, "runtime version")}`,
-      `--host-version ${safeToken(hostVersion, "host version")}`,
-      `--platform ${safeToken(options.platform, "platform")}`,
-      `--release ${safeToken(options.release, "release")}`,
-      `--captured-at ${safeToken(options.capturedAt, "captured_at")}`,
-      `--plugin-root ${safeToken(prepared.packageRoot, "activated plugin root")}`,
-      `--module-boundary-root ${safeToken(stagedPluginSource, "module-boundary source root")}`,
-      `--module-boundary-identity ${safeToken(moduleBoundaryIdentityPath, "module-boundary identity")}`,
-      `--module-boundary-identity-sha256 ${sha256Hex4(moduleBoundaryIdentityBytes)}`,
-      `--consumer-root website=${safeToken(activatedWebsite, "activated website root")}`,
-      `--consumer-root benchmark=${safeToken(activatedBenchmark, "activated benchmark root")}`,
-      `--consumer-identities ${safeToken(consumerIdentitiesPath, "consumer identities")}`,
-      `--out ${safeToken(workerOutPath, "worker output")}`
-    ].join(" ");
-    const marker = markerFor(challenge);
-    const launch = defaultHostRunner({
-      hostId: options.hostId,
-      packageRoot: prepared.packageRoot,
-      stageRoot,
-      workerOutPath,
-      workerCommand,
-      marker,
-      environment: prepared.environment,
-      hostExecutable: openedHostExecutable
-    });
-    if (prepared.sensitivePath !== null && prepared.sensitiveIdentity !== null) assertSensitiveFileUnchanged(prepared.sensitivePath, prepared.sensitiveIdentity, "activated Codex host execution");
-    const transcript = `${prepared.transcriptPrefix}${launch.stdout}`;
-    if (containsSensitiveOutput(transcript, prepared.environment, liveSensitiveValues()) || containsSensitiveOutput(launch.stderr, prepared.environment, liveSensitiveValues())) return failed2("secret_leak_refused", "host output contained authentication material and was not persisted");
-    if (launch.status !== 0) {
-      const safeStderr = containsSensitiveOutput(launch.stderr, prepared.environment, liveSensitiveValues()) ? "stderr withheld because it contained authentication material" : launch.stderr.trim().slice(0, 500);
-      return failed2("host_process_failed", `host exited ${String(launch.status)}${safeStderr ? `: ${safeStderr}` : ""}`);
-    }
-    let workerBytes;
-    let worker;
-    try {
-      workerBytes = readRegularNoFollow(workerOutPath, "worker result");
-      worker = JSON.parse(workerBytes.toString("utf8"));
-    } catch (error) {
-      const diagnostic = containsSensitiveOutput(transcript, prepared.environment, liveSensitiveValues()) ? "transcript withheld" : transcript.slice(-1e3);
-      return failed2("worker_output_missing", `${error instanceof Error ? error.message : String(error)}${diagnostic ? `; transcript tail: ${diagnostic}` : ""}`);
-    }
-    if (!isRecord7(worker) || !exactKeys2(worker, ["schema_version", "ok", "code", "detail", "marker", "challenge", "host_id", "evidence", "package_snapshot", "host_activation", "consumer_trees", "module_boundary_source"]) || worker.schema_version !== ACTIVATED_HOST_WORKER_SCHEMA || worker.ok !== true || worker.code !== "evaluated" || worker.marker !== marker || worker.challenge !== challenge || worker.host_id !== options.hostId || !isRecord7(worker.evidence) || !isRecord7(worker.package_snapshot) || !validConsumerTreeSet(worker.consumer_trees) || canonical2(worker.consumer_trees) !== canonical2(consumerIdentities) || canonical2(worker.module_boundary_source) !== canonical2(moduleBoundaryIdentity) || (options.hostId === "claude-code-cli" ? !isRecord7(worker.host_activation) : worker.host_activation !== null)) return failed2("worker_output_invalid", "worker output is incomplete, mismatched, or overclaims");
-    const boundaryAfterLaunch = snapshotPluginSourceContentTree(stagedPluginSource);
-    if (boundaryAfterLaunch.content_tree_sha256 !== moduleBoundaryIdentity.content_tree_sha256 || boundaryAfterLaunch.file_count !== moduleBoundaryIdentity.file_count) {
-      return failed2("module_boundary_source_drift", "staged module-boundary source twin changed during host execution");
-    }
-    if (canonical2(worker.package_snapshot) !== canonical2(bindingOf(options.expectedPackage))) return failed2("runtime_package_mismatch", "worker did not self-snapshot the exact attested package");
-    const hostActivation = options.hostId === "codex-cli" ? codexSkillActivation(options.expectedPackage, prepared.packageRoot) : worker.host_activation;
-    const activationCheck = validateHostActivation(hostActivation, options.hostId, options.release, options.capturedAt, options.expectedPackage, prepared.packageRoot);
-    if (!activationCheck.ok) return failed2(activationCheck.code, activationCheck.detail, activationCheck);
-    const workerResultSha256 = sha256Hex4(workerBytes);
-    const sessionId = sessionIdFromTranscript(options.hostId, transcript);
-    if (sessionId === null) return failed2("transcript_malformed", "host transcript carries no session/thread id");
-    try {
-      verifyAttestedGeneratedRuntimePackage(prepared.packageRoot, options.expectedPackage);
-    } catch (error) {
-      return failed2("activated_package_drift", error instanceof Error ? error.message : String(error));
-    }
-    const withoutId = {
-      schema_version: ACTIVATED_HOST_CONFORMANCE_SCHEMA,
-      host_id: options.hostId,
-      source_commit: options.sourceCommit,
-      release: options.release,
-      runtime_package: bindingOf(options.expectedPackage),
-      host_version: hostVersion,
-      host_executable: hostExecutable,
-      platform: options.platform,
-      runtime_version: `guild-${options.release}`,
-      adapter_version: "guild.host_adapter.v1.0.0",
-      contract_version: NEUTRAL_CONTRACT_VERSION,
-      scenario_suite_id: NEUTRAL_SCENARIO_SUITE_ID,
-      scenario_suite_version: NEUTRAL_SCENARIO_SUITE_VERSION,
-      challenge,
-      activated_package_path: prepared.packageRoot,
-      worker_command_sha256: sha256Hex4(workerCommand),
-      worker_result_sha256: workerResultSha256,
-      transcript_sha256: sha256Hex4(transcript),
-      session_id: sessionId,
-      captured_at: options.capturedAt,
-      evidence: worker.evidence,
-      activated_package_snapshot: worker.package_snapshot,
-      host_activation: hostActivation,
-      consumer_trees: consumerIdentities,
-      module_boundary_source: moduleBoundaryIdentity,
-      external_attestation_verified: false,
-      authorizes_promotion: false
-    };
-    const receipt = { capture_id: activatedHostCaptureId(withoutId), ...withoutId };
-    const verification = verifyActivatedHostConformanceReceipt({
-      receipt,
-      transcript,
-      workerResult: workerBytes.toString("utf8"),
-      packageRoot: options.packageRoot,
-      expectedPackage: options.expectedPackage,
-      expectedSourceCommit: options.sourceCommit,
-      expectedRelease: options.release
-    });
-    if (!verification.ok) {
-      const diagnostic = containsSensitiveOutput(transcript, prepared.environment, liveSensitiveValues()) ? "transcript withheld" : JSON.stringify((parseJsonl(transcript) ?? []).filter((row) => row.type === "assistant" || row.type === "user" || row.type === "result").map((row) => ({ type: row.type, subtype: row.subtype, result: row.result, content: isRecord7(row.message) ? row.message.content : void 0 }))).slice(-4e3);
-      return failed2(verification.code, `${verification.detail}${diagnostic ? `; transcript tail: ${diagnostic}` : ""}`, verification);
-    }
-    const receiptBytes = `${JSON.stringify(receipt, null, 2)}
-`;
-    if ([transcript, workerBytes.toString("utf8"), receiptBytes].some((value) => containsSensitiveOutput(value, prepared.environment, liveSensitiveValues()))) {
-      return failed2("secret_leak_refused", "final evidence contained authentication material and was not persisted");
-    }
-    const { receiptPath, transcriptPath, workerPath } = publishActivatedHostEvidence(
-      options.outDir,
-      options.hostId,
-      receipt.capture_id,
-      transcript,
-      workerBytes,
-      receiptBytes,
-      liveSensitiveValues()
-    );
-    return { ok: true, code: "captured", detail: verification.detail, receiptPath, transcriptPath, workerPath, verification };
-  } catch (error) {
-    return failed2("capture_error", error instanceof Error ? error.message : String(error));
-  } finally {
-    if (openedHostExecutable !== null) fs27.closeSync(openedHostExecutable.descriptor);
-    fs27.rmSync(stageRoot, { recursive: true, force: true });
-  }
-}
-function workerReceiptRefs(challenge) {
-  const refs = {};
-  for (let index = 0; index < NEUTRAL_REQUIRED_SUITE_SCENARIO_IDS.length; index += 1) {
-    const sequence = index + 1;
-    const commitment = sha256Hex4(`${challenge}|${NEUTRAL_REQUIRED_SUITE_SCENARIO_IDS[index]}|${sequence}`).slice(0, 16);
-    refs[NEUTRAL_REQUIRED_SUITE_SCENARIO_IDS[index]] = `guild.receipt_ref.v1:activated-${challenge.slice(0, 12)}#${sequence}@nec1:${commitment}`;
-  }
-  return refs;
-}
-function workerJournalId(challenge) {
-  return `activated-${challenge.slice(0, 12)}`;
-}
-function journalBoundReceiptRefs(challenge, identity, results) {
-  const authorityBase = {
-    schema_version: NEUTRAL_CONFORMANCE_AUTHORITY_SCHEMA,
-    identity,
-    receipt_journal_id: workerJournalId(challenge),
-    receipt_sequence_range: { first: 1, last: results.length }
-  };
-  const refs = {};
-  let previous = neutralJournalGenesis(authorityBase);
-  results.forEach((result2, index) => {
-    const partial = {
-      sequence: index + 1,
-      scenario_id: result2.stable_id,
-      outcome_type: result2.outcome_type,
-      disposition: result2.disposition,
-      reason_code: result2.reason_code ?? null
-    };
-    const commitment = neutralJournalEntryCommitment(authorityBase, previous, partial);
-    const entry = { ...partial, previous_commitment: previous, entry_commitment: commitment };
-    refs[String(result2.stable_id)] = neutralReceiptReference(authorityBase, entry);
-    previous = commitment;
-  });
-  return refs;
-}
-function runActivatedConformanceWorker(options) {
-  const marker = markerFor(options.challenge);
-  const failed2 = (code, detail) => ({
-    ok: false,
-    code,
-    detail,
-    marker,
-    evidence: null,
-    packageSnapshot: null,
-    hostActivation: null,
-    consumerTrees: null,
-    moduleBoundarySource: null
-  });
-  if (!HOSTS.includes(options.hostId)) return failed2("host_identity_invalid", "worker host is not supported");
-  if (!SHA2562.test(options.challenge) || !SHA2562.test(options.packageHash) || !SHA2562.test(options.installSurfaceHash) || !COMMIT2.test(options.sourceCommit)) return failed2("worker_identity_invalid", "worker challenge, package hashes, or source commit is malformed");
-  if (!validConsumerTreeSet(options.consumerIdentities)) return failed2("consumer_identity_invalid", "worker consumer identities are missing or malformed");
-  const temporaryRoot = fs27.mkdtempSync(path43.join(os6.tmpdir(), "guild-activated-conformance-worker-"));
-  try {
-    const receiptPath = path43.join(options.pluginRoot, "guild-install-receipt.json");
-    const hostActivation = options.hostId === "claude-code-cli" ? consumeHostActivationReceipt(options.pluginRoot, options.hostId, options.release, options.capturedAt ?? "") : hasPathEntryNoFollow(receiptPath) ? (consumeHostActivationReceipt(options.pluginRoot, options.hostId, options.release, options.capturedAt ?? ""), null) : null;
-    const packageBefore = snapshotMigrationRuntimePackage(options.pluginRoot, options.hostId);
-    if (packageBefore.tree_sha256 !== options.packageHash) {
-      return failed2("runtime_package_mismatch", "worker self-snapshot does not match the expected package hash");
-    }
-    const boundaryIdentity = options.moduleBoundaryIdentity;
-    if (!validPluginSourceIdentity(boundaryIdentity)) {
-      return failed2("module_boundary_identity_invalid", "MH-07 source twin identity is missing or malformed");
-    }
-    if (boundaryIdentity.source_commit !== options.sourceCommit) {
-      return failed2("module_boundary_identity_invalid", "MH-07 source twin is not bound to the attested source commit");
-    }
-    const boundarySourceBefore = snapshotPluginSourceContentTree(options.moduleBoundaryRoot);
-    if (boundarySourceBefore.content_tree_sha256 !== boundaryIdentity.content_tree_sha256 || boundarySourceBefore.file_count !== boundaryIdentity.file_count) {
-      return failed2("module_boundary_source_mismatch", "MH-07 source twin bytes do not match their Git-bound identity");
-    }
-    for (const name of CONSUMER_NAMES) {
-      const root = options.consumerRoots[name];
-      if (typeof root !== "string") return failed2("consumer_identity_invalid", `worker has no ${name} consumer root`);
-      try {
-        assertConsumerTreeMatches(root, options.consumerIdentities[name]);
-      } catch (error) {
-        return failed2("consumer_identity_invalid", error instanceof Error ? error.message : String(error));
-      }
-    }
-    options.testOnlyAfterInitialConsumerSnapshot?.();
-    options.testOnlyAfterInitialPackageSnapshot?.();
-    options.testOnlyAfterInitialBoundarySnapshot?.();
-    const journalRoot = path43.join(temporaryRoot, "receipt-journal");
-    const migrationJournalRoot = path43.join(temporaryRoot, "migration-journal");
-    fs27.mkdirSync(journalRoot, { recursive: true });
-    fs27.mkdirSync(migrationJournalRoot, { recursive: true });
-    const freshness = {};
-    for (const stableId2 of NEUTRAL_REQUIRED_SUITE_SCENARIO_IDS) freshness[stableId2] = "fresh";
-    const identity = {
-      source_commit: options.sourceCommit,
-      package_hash: `sha256:${options.packageHash}`,
-      runtime_version: options.runtimeVersion,
-      adapter_version: "guild.host_adapter.v1.0.0",
-      host_id: options.hostId,
-      host_version: options.hostVersion,
-      platform: options.platform,
-      contract_version: NEUTRAL_CONTRACT_VERSION,
-      scenario_suite_id: NEUTRAL_SCENARIO_SUITE_ID,
-      scenario_suite_version: NEUTRAL_SCENARIO_SUITE_VERSION,
-      release_id: releaseId(options.release, (options.capturedAt ?? "2026-08-21T00:00:00.000Z").slice(0, 10))
-    };
-    const requestFor = (receiptRefs) => neutralCanonicalJson({
-      claim: { claimant_id: "guild.activated-host-capture", activated_runtime: identity },
-      owner_inputs: {
-        run_id: `run-activated-${options.hostId}-${options.challenge.slice(0, 16)}`,
-        receipt_refs: receiptRefs,
-        evidence_freshness: freshness,
-        journal_root: journalRoot,
-        migration_journal_root: migrationJournalRoot,
-        migration_scenario_evidence: {},
-        plugin_root: fs27.realpathSync(options.moduleBoundaryRoot),
-        consumer_roots: Object.fromEntries(
-          Object.entries(options.consumerRoots).map(([name, root]) => [name, fs27.realpathSync(root)])
-        ),
-        release_mode: "production",
-        release_scenario_evidence: {}
-      }
-    });
-    const integrationFailure = (result3) => failed2(
-      "owner_evaluation_refused",
-      `production integration refused: ${String(result3.outcome.reason_code ?? "unnamed")} (control=${String(result3.outcome.facts?.refusal_control ?? "unnamed")}, owner=${String(result3.outcome.facts?.owner_key ?? "unnamed")}, detail=${String(result3.outcome.facts?.owner_detail ?? "unnamed")})`
-    );
-    const firstPass = runNeutralConformanceReleaseIntegration(requestFor(workerReceiptRefs(options.challenge)));
-    if (firstPass.evidence === null || firstPass.packets === null || firstPass.outcome.disposition !== "succeeded") {
-      return integrationFailure(firstPass);
-    }
-    const firstResults = firstPass.evidence.results;
-    const boundRefs = journalBoundReceiptRefs(
-      options.challenge,
-      identity,
-      firstResults
-    );
-    const result2 = runNeutralConformanceReleaseIntegration(requestFor(boundRefs));
-    if (result2.evidence === null || result2.packets === null || result2.outcome.disposition !== "succeeded") {
-      return integrationFailure(result2);
-    }
-    const outcomeOnly = (results) => canonical2(
-      results.map((row) => ({
-        stable_id: row.stable_id,
-        outcome_type: row.outcome_type,
-        disposition: row.disposition,
-        reason_code: row.reason_code ?? null,
-        evidence_freshness: row.evidence_freshness
-      }))
-    );
-    const secondResults = result2.evidence.results;
-    if (outcomeOnly(secondResults) !== outcomeOnly(firstResults)) {
-      return failed2(
-        "owner_evaluation_nondeterministic",
-        "the journal-binding re-evaluation observed different outcomes than the pass it records; the capture cannot honestly cite its own journal"
-      );
-    }
-    for (const row of secondResults) {
-      if (row.receipt_ref !== boundRefs[String(row.stable_id)]) {
-        return failed2(
-          "receipt_binding_unbound",
-          `scenario ${String(row.stable_id)} does not cite its own journal entry commitment`
-        );
-      }
-    }
-    const packageAfter = snapshotMigrationRuntimePackage(options.pluginRoot, options.hostId);
-    if (canonical2(packageAfter) !== canonical2(packageBefore)) {
-      return failed2("runtime_package_drift", "worker package self-snapshot changed during owner evaluation");
-    }
-    const boundarySourceAfter = snapshotPluginSourceContentTree(options.moduleBoundaryRoot);
-    if (canonical2(boundarySourceAfter) !== canonical2(boundarySourceBefore)) {
-      return failed2("module_boundary_source_drift", "MH-07 source twin changed during owner evaluation");
-    }
-    for (const name of CONSUMER_NAMES) {
-      try {
-        assertConsumerTreeMatches(options.consumerRoots[name], options.consumerIdentities[name]);
-      } catch (error) {
-        return failed2("consumer_tree_drift", error instanceof Error ? error.message : String(error));
-      }
-    }
-    return {
-      ok: true,
-      code: "evaluated",
-      detail: "six production owner evaluators assembled the canonical 31-scenario evidence",
-      marker,
-      evidence: result2.evidence,
-      packageSnapshot: Object.freeze({ ...bindingOf(packageBefore), install_surface_sha256: options.installSurfaceHash }),
-      hostActivation,
-      consumerTrees: options.consumerIdentities,
-      moduleBoundarySource: boundaryIdentity
-    };
-  } catch (error) {
-    return failed2("owner_evaluation_error", error instanceof Error ? error.message : String(error));
-  } finally {
-    fs27.rmSync(temporaryRoot, { recursive: true, force: true });
-  }
-}
 function verifyClaudeTranscript(rows, receipt, expectedRelease) {
   const sessionId = receipt.session_id;
   const successLine = `${markerFor(receipt.challenge)}:RESULT_SHA256:${String(receipt.worker_result_sha256)}`;
@@ -37252,6 +36154,1093 @@ function verifyActivatedHostConformanceReceipt(options) {
   if (transported.stage !== "decision") return refusal2("scenario_coverage_incomplete", `production re-assembly refused at ${transported.stage}: ${transported.detail}`);
   return Object.freeze({ ok: true, code: "verified", detail: "exact package, activated host transcript, and canonical 31-scenario evidence verify" });
 }
+
+// activated-host-conformance.ts
+bindHostRuntimePorts();
+var CONSUMER_EXCLUDED_DIRECTORIES = Object.freeze([".git", ".guild", "node_modules", "dist", ".astro", ".next", "coverage"]);
+function executableName(hostId) {
+  return hostId === "claude-code-cli" ? "claude" : "codex";
+}
+function resolveHostExecutable(hostId, environment) {
+  const name = executableName(hostId);
+  const search = (environment.PATH ?? "").split(path44.delimiter).filter((entry) => entry.length > 0);
+  let resolved = null;
+  for (const directory of search) {
+    const candidate = path44.join(directory, name);
+    try {
+      fs28.accessSync(candidate, fs28.constants.X_OK);
+      resolved = fs28.realpathSync(candidate);
+      break;
+    } catch {
+    }
+  }
+  if (resolved === null) throw new Error(`${name} executable is not resolvable from PATH`);
+  return resolved;
+}
+function identityFromOpenExecutable(descriptor, resolved) {
+  const stats = fs28.fstatSync(descriptor);
+  if (!stats.isFile()) throw new Error("resolved executable is not a regular file");
+  const bytes = readOpenFileBytes(descriptor, stats.size);
+  return Object.freeze({
+    path: resolved,
+    sha256: sha256Hex4(bytes),
+    device: stats.dev,
+    inode: stats.ino,
+    size: stats.size
+  });
+}
+function hostExecutableCompanions(hostId, resolved) {
+  const names = hostId === "codex-cli" ? ["codex-code-mode-host"] : [];
+  const companions = [];
+  for (const name of names) {
+    const source = path44.join(path44.dirname(resolved), name);
+    if (!hasPathEntryNoFollow(source)) continue;
+    const bytes = readRegularNoFollow(source, `${name} host companion`);
+    companions.push(Object.freeze({ name, sha256: sha256Hex4(bytes), size: bytes.length }));
+  }
+  return Object.freeze(companions);
+}
+function readOpenFileBytes(descriptor, size) {
+  const bytes = Buffer.alloc(size);
+  let offset = 0;
+  while (offset < bytes.length) {
+    const read = fs28.readSync(descriptor, bytes, offset, bytes.length - offset, offset);
+    if (read === 0) throw new Error("resolved executable changed size while it was read");
+    offset += read;
+  }
+  return bytes;
+}
+function openHostExecutable(hostId, environment, sealRoot) {
+  const resolved = resolveHostExecutable(hostId, environment);
+  const descriptor = fs28.openSync(resolved, fs28.constants.O_RDONLY | fs28.constants.O_NOFOLLOW);
+  try {
+    const identity = Object.freeze({ ...identityFromOpenExecutable(descriptor, resolved), companions: hostExecutableCompanions(hostId, resolved) });
+    const sealedPath = path44.join(sealRoot, `sealed-host-${executableName(hostId)}`);
+    writeExclusive2(sealedPath, readOpenFileBytes(descriptor, identity.size), 320);
+    if (sha256Hex4(readRegularNoFollow(sealedPath, `sealed ${executableName(hostId)} executable`)) !== identity.sha256) {
+      throw new Error(`${executableName(hostId)} sealed executable bytes differ from the verified source`);
+    }
+    for (const companion of identity.companions) {
+      const bytes = readRegularNoFollow(path44.join(path44.dirname(resolved), companion.name), `${companion.name} host companion`);
+      writeExclusive2(path44.join(sealRoot, companion.name), bytes, 320);
+      if (sha256Hex4(readRegularNoFollow(path44.join(sealRoot, companion.name), `sealed ${companion.name} host companion`)) !== companion.sha256) {
+        throw new Error(`${companion.name} sealed host companion bytes differ from the verified source`);
+      }
+    }
+    fsyncDirectory(sealRoot);
+    return Object.freeze({
+      descriptor,
+      identity,
+      launchPath: sealedPath
+    });
+  } catch (error) {
+    fs28.closeSync(descriptor);
+    throw error;
+  }
+}
+function snapshotHostExecutable(hostId, environment = process.env) {
+  const resolved = resolveHostExecutable(hostId, environment);
+  const descriptor = fs28.openSync(resolved, fs28.constants.O_RDONLY | fs28.constants.O_NOFOLLOW);
+  try {
+    return Object.freeze({ ...identityFromOpenExecutable(descriptor, resolved), companions: hostExecutableCompanions(hostId, resolved) });
+  } finally {
+    fs28.closeSync(descriptor);
+  }
+}
+function assertOpenHostExecutable(expected, hostId) {
+  const actual = identityFromOpenExecutable(expected.descriptor, expected.identity.path);
+  if (canonical2({ ...actual, companions: expected.identity.companions }) !== canonical2(expected.identity)) throw new Error(`${executableName(hostId)} open executable identity changed during capture`);
+  if (sha256Hex4(readRegularNoFollow(expected.launchPath, `sealed ${executableName(hostId)} executable`)) !== expected.identity.sha256) {
+    throw new Error(`${executableName(hostId)} sealed executable identity changed during capture`);
+  }
+  for (const companion of expected.identity.companions) {
+    const sealedCompanion = path44.join(path44.dirname(expected.launchPath), companion.name);
+    if (sha256Hex4(readRegularNoFollow(sealedCompanion, `sealed ${companion.name} host companion`)) !== companion.sha256) {
+      throw new Error(`${companion.name} sealed host companion identity changed during capture`);
+    }
+  }
+}
+function spawnOpenExecutable(hostId, opened, args, options) {
+  assertOpenHostExecutable(opened, hostId);
+  const result2 = (0, import_node_child_process4.spawnSync)(opened.launchPath, [...args], {
+    ...options,
+    encoding: "utf8"
+  });
+  assertOpenHostExecutable(opened, hostId);
+  return { status: result2.status, stdout: result2.stdout ?? "", stderr: result2.stderr ?? "" };
+}
+function consumeHostActivationReceipt(pluginRoot, hostId, release, capturedAt) {
+  const receiptPath = path44.join(pluginRoot, "guild-install-receipt.json");
+  let descriptor = null;
+  try {
+    const deadline = Date.now() + 5e3;
+    while (descriptor === null) {
+      try {
+        descriptor = fs28.openSync(receiptPath, fs28.constants.O_RDONLY | fs28.constants.O_NOFOLLOW);
+      } catch (error) {
+        const code = isRecord7(error) && typeof error.code === "string" ? error.code : null;
+        if (code !== "ENOENT" || Date.now() >= deadline) throw error;
+        Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 50);
+      }
+    }
+    const opened = fs28.fstatSync(descriptor);
+    if (!opened.isFile()) throw new Error("SessionStart receipt is not a regular file");
+    const bytes = fs28.readFileSync(descriptor);
+    const parsed = JSON.parse(bytes.toString("utf8"));
+    const activation = Object.freeze({ path: "guild-install-receipt.json", sha256: sha256Hex4(bytes), receipt: parsed });
+    const validation = validateInstallReceiptActivation(activation, hostId, release, capturedAt);
+    if (!validation.ok) throw new Error(`${validation.code}: ${validation.detail}`);
+    const current = fs28.lstatSync(receiptPath);
+    if (!current.isFile() || current.dev !== opened.dev || current.ino !== opened.ino) {
+      throw new Error("SessionStart receipt changed before consumption");
+    }
+    fs28.unlinkSync(receiptPath);
+    return activation;
+  } catch (error) {
+    throw new Error(`host-native activation receipt is missing or unsafe: ${error instanceof Error ? error.message : String(error)}`);
+  } finally {
+    if (descriptor !== null) fs28.closeSync(descriptor);
+  }
+}
+function copyPackageTree(source, destination) {
+  fs28.cpSync(source, destination, { recursive: true, dereference: false });
+}
+function gitText(root, args) {
+  return (0, import_node_child_process4.execFileSync)("git", ["-C", root, ...args], { encoding: "utf8", maxBuffer: 256 * 1024 * 1024, stdio: ["ignore", "pipe", "pipe"] }).trim();
+}
+function normalizedGitHubRepository(value) {
+  let normalized = value.trim();
+  const scpPrefix = "git@github.com:";
+  const sshPrefix = "ssh://git@github.com/";
+  if (normalized.startsWith(scpPrefix)) normalized = `https://github.com/${normalized.slice(scpPrefix.length)}`;
+  if (normalized.startsWith(sshPrefix)) normalized = `https://github.com/${normalized.slice(sshPrefix.length)}`;
+  normalized = normalized.replace(/\.git$/, "");
+  const webPrefix = "https://github.com/";
+  if (!normalized.startsWith(webPrefix)) return null;
+  const match = /^([^/]+)\/([^/]+)$/.exec(normalized.slice(webPrefix.length));
+  return match === null ? null : `github.com/${match[1]}/${match[2]}`;
+}
+function excludedConsumerPath(relative14) {
+  return relative14.split("/").some((segment) => CONSUMER_EXCLUDED_DIRECTORIES.includes(segment));
+}
+function consumerContentEntries(root) {
+  const physicalRoot2 = fs28.realpathSync(root);
+  const entries = [];
+  const visit = (directory, prefix) => {
+    for (const entry of fs28.readdirSync(directory, { withFileTypes: true }).sort((left, right) => left.name.localeCompare(right.name))) {
+      const relative14 = prefix.length === 0 ? entry.name : `${prefix}/${entry.name}`;
+      if (excludedConsumerPath(relative14)) continue;
+      const absolute = path44.join(directory, entry.name);
+      if (entry.isSymbolicLink()) throw new Error(`consumer tree contains a symlink: ${relative14}`);
+      if (entry.isDirectory()) visit(absolute, relative14);
+      else if (entry.isFile()) entries.push({ path: relative14, sha256: sha256Hex4(readRegularNoFollow(absolute, `consumer file ${relative14}`)) });
+      else throw new Error(`consumer tree contains a non-regular entry: ${relative14}`);
+      if (entries.length > 1e5) throw new Error("consumer tree exceeds the bounded file count");
+    }
+  };
+  visit(physicalRoot2, "");
+  if (entries.length === 0) throw new Error("consumer tree is empty");
+  entries.sort((left, right) => left.path.localeCompare(right.path));
+  return Object.freeze(entries.map((entry) => Object.freeze(entry)));
+}
+function snapshotConsumerContentTree(root) {
+  const entries = consumerContentEntries(root);
+  return Object.freeze({ content_tree_sha256: sha256Hex4(canonical2(entries)), file_count: entries.length });
+}
+function gitBlobOid(bytes, algorithm) {
+  return (0, import_node_crypto5.createHash)(algorithm).update(`blob ${bytes.length}\0`).update(bytes).digest("hex");
+}
+function snapshotOfficialConsumerGitTree(name, sourceRoot, destination) {
+  const root = fs28.realpathSync(sourceRoot);
+  let top;
+  let repository;
+  let sourceCommit;
+  let sourceTree;
+  let objectFormat;
+  let rows;
+  try {
+    top = fs28.realpathSync(gitText(root, ["rev-parse", "--show-toplevel"]));
+    repository = normalizedGitHubRepository(gitText(root, ["remote", "get-url", "origin"]));
+    sourceCommit = gitText(root, ["rev-parse", "HEAD"]);
+    sourceTree = gitText(root, ["rev-parse", "HEAD^{tree}"]);
+    objectFormat = gitText(root, ["rev-parse", "--show-object-format"]);
+    rows = (0, import_node_child_process4.execFileSync)("git", ["-C", root, "ls-tree", "-r", "-z", "--full-tree", sourceCommit], { maxBuffer: 256 * 1024 * 1024, stdio: ["ignore", "pipe", "pipe"] }).toString("utf8").split("\0").filter(Boolean);
+  } catch (error) {
+    throw new Error(`${name} consumer must be an official Git worktree: ${error instanceof Error ? error.message : String(error)}`);
+  }
+  if (top !== root) throw new Error(`${name} consumer root must be the Git worktree root`);
+  if (repository !== CONSUMER_REPOSITORIES[name]) throw new Error(`${name} consumer origin is not ${CONSUMER_REPOSITORIES[name]}`);
+  if (!COMMIT2.test(sourceCommit) || !COMMIT2.test(sourceTree) || objectFormat !== "sha1" && objectFormat !== "sha256") throw new Error(`${name} consumer Git identity is malformed`);
+  if (hasPathEntryNoFollow(destination)) throw new Error(`${name} consumer staging destination already exists`);
+  fs28.mkdirSync(destination, { recursive: true, mode: 448 });
+  const contentEntries = [];
+  for (const row of rows) {
+    const match = /^(\d{6}) (\S+) ([0-9a-f]+)\t(.+)$/.exec(row);
+    if (match === null) throw new Error(`${name} consumer Git tree entry is malformed`);
+    const [, mode, type, oid, relative14] = match;
+    if (excludedConsumerPath(relative14)) continue;
+    if (type !== "blob" || mode !== "100644" && mode !== "100755") throw new Error(`${name} consumer Git tree contains an unsupported entry: ${relative14}`);
+    let bytes;
+    try {
+      bytes = readRegularNoFollow(path44.join(root, relative14), `${name} worktree file ${relative14}`);
+      if (gitBlobOid(bytes, objectFormat) !== oid) throw new Error("worktree differs from HEAD");
+    } catch {
+      bytes = (0, import_node_child_process4.execFileSync)("git", ["-C", root, "show", `${sourceCommit}:${relative14}`], { maxBuffer: 256 * 1024 * 1024 });
+    }
+    if (gitBlobOid(bytes, objectFormat) !== oid) throw new Error(`${name} consumer Git object bytes do not match ${relative14}`);
+    const target = path44.join(destination, ...relative14.split("/"));
+    fs28.mkdirSync(path44.dirname(target), { recursive: true, mode: 448 });
+    fs28.writeFileSync(target, bytes, { flag: "wx", mode: mode === "100755" ? 320 : 256 });
+    contentEntries.push({ path: relative14, sha256: sha256Hex4(bytes) });
+  }
+  if (contentEntries.length === 0) throw new Error(`${name} consumer Git tree has no in-scope files`);
+  contentEntries.sort((left, right) => left.path.localeCompare(right.path));
+  const content = snapshotConsumerContentTree(destination);
+  const expectedHash = sha256Hex4(canonical2(contentEntries));
+  if (content.content_tree_sha256 !== expectedHash || content.file_count !== contentEntries.length) throw new Error(`${name} staged consumer bytes differ from Git HEAD`);
+  return Object.freeze({
+    schema_version: "guild.consumer_tree_identity.v1",
+    name,
+    repository,
+    source_commit: sourceCommit,
+    source_tree: sourceTree,
+    content_tree_sha256: expectedHash,
+    file_count: contentEntries.length
+  });
+}
+function snapshotPluginSourceContentTree(root) {
+  const physicalRoot2 = fs28.realpathSync(root);
+  const entries = [];
+  const visit = (directory, prefix) => {
+    for (const entry of fs28.readdirSync(directory, { withFileTypes: true }).sort((left, right) => left.name.localeCompare(right.name))) {
+      const relative14 = prefix.length === 0 ? entry.name : `${prefix}/${entry.name}`;
+      const absolute = path44.join(directory, entry.name);
+      if (entry.isSymbolicLink()) throw new Error(`source twin contains a symlink: ${relative14}`);
+      if (entry.isDirectory()) visit(absolute, relative14);
+      else if (entry.isFile()) entries.push({ path: relative14, sha256: sha256Hex4(readRegularNoFollow(absolute, `source twin file ${relative14}`)) });
+      else throw new Error(`source twin contains a non-regular entry: ${relative14}`);
+      if (entries.length > 1e5) throw new Error("source twin exceeds the bounded file count");
+    }
+  };
+  visit(physicalRoot2, "");
+  if (entries.length === 0) throw new Error("source twin is empty");
+  entries.sort((left, right) => left.path.localeCompare(right.path));
+  return Object.freeze({ content_tree_sha256: sha256Hex4(canonical2(entries)), file_count: entries.length });
+}
+function snapshotOfficialPluginSourceGitTree(sourceRoot, destination, expectedCommit) {
+  const root = fs28.realpathSync(sourceRoot);
+  let top;
+  let repository;
+  let headCommit;
+  let sourceTree;
+  let objectFormat;
+  let rows;
+  try {
+    top = fs28.realpathSync(gitText(root, ["--no-replace-objects", "rev-parse", "--show-toplevel"]));
+    repository = normalizedGitHubRepository(gitText(root, ["--no-replace-objects", "remote", "get-url", "origin"]));
+    headCommit = gitText(root, ["--no-replace-objects", "rev-parse", `${expectedCommit}^{commit}`]);
+    sourceTree = gitText(root, ["--no-replace-objects", "rev-parse", `${expectedCommit}^{tree}`]);
+    objectFormat = gitText(root, ["--no-replace-objects", "rev-parse", "--show-object-format"]);
+    rows = (0, import_node_child_process4.execFileSync)("git", ["-C", root, "--no-replace-objects", "ls-tree", "-r", "-z", "--full-tree", expectedCommit, "--", "src"], { maxBuffer: 256 * 1024 * 1024, stdio: ["ignore", "pipe", "pipe"] }).toString("utf8").split("\0").filter(Boolean);
+  } catch (error) {
+    throw new Error(`plugin source must be an official Git worktree holding the attested commit: ${error instanceof Error ? error.message : String(error)}`);
+  }
+  if (top !== root) throw new Error("plugin source root must be the Git worktree root");
+  if (repository !== PLUGIN_SOURCE_REPOSITORY) throw new Error(`plugin source origin is not ${PLUGIN_SOURCE_REPOSITORY}`);
+  if (headCommit !== expectedCommit || !COMMIT2.test(headCommit) || !COMMIT2.test(sourceTree) || objectFormat !== "sha1" && objectFormat !== "sha256") {
+    throw new Error("plugin source Git identity does not resolve the attested source commit");
+  }
+  if (hasPathEntryNoFollow(destination)) throw new Error("plugin source staging destination already exists");
+  fs28.mkdirSync(destination, { recursive: true, mode: 448 });
+  const contentEntries = [];
+  for (const row of rows) {
+    const match = /^(\d{6}) (\S+) ([0-9a-f]+)\t(.+)$/.exec(row);
+    if (match === null) throw new Error("plugin source Git tree entry is malformed");
+    const [, mode, type, oid, relative14] = match;
+    if (type !== "blob" || mode !== "100644" && mode !== "100755") throw new Error(`plugin source Git tree contains an unsupported entry: ${relative14}`);
+    const bytes = (0, import_node_child_process4.execFileSync)("git", ["-C", root, "--no-replace-objects", "show", `${expectedCommit}:${relative14}`], { maxBuffer: 256 * 1024 * 1024 });
+    if (gitBlobOid(bytes, objectFormat) !== oid) throw new Error(`plugin source Git object bytes do not match ${relative14}`);
+    const target = path44.join(destination, ...relative14.split("/"));
+    fs28.mkdirSync(path44.dirname(target), { recursive: true, mode: 448 });
+    fs28.writeFileSync(target, bytes, { flag: "wx", mode: mode === "100755" ? 320 : 256 });
+    contentEntries.push({ path: relative14, sha256: sha256Hex4(bytes) });
+  }
+  if (contentEntries.length === 0) throw new Error("plugin source Git tree has no in-scope files");
+  contentEntries.sort((left, right) => left.path.localeCompare(right.path));
+  const content = snapshotPluginSourceContentTree(destination);
+  const expectedHash = sha256Hex4(canonical2(contentEntries));
+  if (content.content_tree_sha256 !== expectedHash || content.file_count !== contentEntries.length) throw new Error("staged plugin source bytes differ from Git");
+  return Object.freeze({
+    schema_version: "guild.plugin_source_identity.v1",
+    repository: PLUGIN_SOURCE_REPOSITORY,
+    source_commit: expectedCommit,
+    source_tree: sourceTree,
+    content_tree_sha256: expectedHash,
+    file_count: contentEntries.length
+  });
+}
+function assertConsumerTreeMatches(root, identity) {
+  const content = snapshotConsumerContentTree(root);
+  if (content.content_tree_sha256 !== identity.content_tree_sha256 || content.file_count !== identity.file_count) {
+    throw new Error(`${identity.name} consumer bytes do not match their bound Git identity`);
+  }
+}
+function physicallyContains(parent, child) {
+  const relative14 = path44.relative(fs28.realpathSync(parent), fs28.realpathSync(child));
+  return relative14 === "" || !relative14.startsWith("..") && !path44.isAbsolute(relative14);
+}
+function activatedConsumerRoots(hostId, stageRoot, packageRoot, stagedWebsite, stagedBenchmark) {
+  const roots = Object.freeze({ website: fs28.realpathSync(stagedWebsite), benchmark: fs28.realpathSync(stagedBenchmark) });
+  for (const [name, root] of Object.entries(roots)) {
+    if (!physicallyContains(stageRoot, root)) throw new Error(`${name} consumer root escapes the private capture stage`);
+    if (hostId === "codex-cli" && physicallyContains(path44.dirname(packageRoot), root)) {
+      throw new Error(`${name} consumer root must stay outside the Codex plugin version cache`);
+    }
+  }
+  return roots;
+}
+function safeToken(value, label) {
+  const allowed = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_./:@+-";
+  if (value.length === 0 || [...value].some((character) => !allowed.includes(character))) {
+    throw new Error(`${label} contains shell-unsafe characters`);
+  }
+  return value;
+}
+function codexExecutionWorkspace(stageRoot, packageRoot) {
+  const workspace = path44.join(stageRoot, "codex-empty-workspace");
+  fs28.mkdirSync(workspace, { recursive: false, mode: 448 });
+  const physicalWorkspace = fs28.realpathSync(workspace);
+  const physicalPackage = fs28.realpathSync(packageRoot);
+  const relative14 = path44.relative(physicalPackage, physicalWorkspace);
+  if (relative14 === "" || !relative14.startsWith("..") && !path44.isAbsolute(relative14)) throw new Error("Codex execution workspace must be outside the installed plugin tree");
+  if (fs28.readdirSync(physicalWorkspace).length !== 0) throw new Error("Codex execution workspace must start empty");
+  return physicalWorkspace;
+}
+function defaultHostRunner(request) {
+  const prompt = [
+    "This is a narrow conformance worker invocation.",
+    ...request.hostId === "codex-cli" ? [
+      `Before using any tool, find the model-visible plugin skill named ${CODEX_PROBE_SKILL_NAME}.`,
+      "Reply with one line containing GUILD_CODEX_SKILL_VISIBLE: followed immediately by the first twelve whitespace-delimited words of that skill's description.",
+      "Do not inspect any file or run any command to obtain those words. If that skill is not model-visible, do not execute the command."
+    ] : [],
+    "Execute exactly the command below once with the shell. Do not run any other command.",
+    `After it succeeds, reply with exactly the single ${request.marker}:RESULT_SHA256:<digest> line printed by the command.`,
+    request.workerCommand
+  ].join("\n");
+  if (request.hostId === "claude-code-cli") {
+    const emptyMcpPath = path44.join(request.stageRoot, "empty-mcp.json");
+    fs28.writeFileSync(emptyMcpPath, '{"mcpServers":{}}\n', { flag: "wx", mode: 384 });
+    return spawnOpenExecutable(
+      request.hostId,
+      request.hostExecutable,
+      [
+        "-p",
+        "--plugin-dir",
+        request.packageRoot,
+        "--setting-sources",
+        "",
+        "--strict-mcp-config",
+        "--mcp-config",
+        emptyMcpPath,
+        "--output-format",
+        "stream-json",
+        "--verbose",
+        "--tools",
+        "Bash",
+        "--allowedTools",
+        "Bash",
+        "--permission-mode",
+        "acceptEdits",
+        prompt
+      ],
+      { cwd: request.packageRoot, timeout: 9e5, env: request.environment }
+    );
+  }
+  const executionWorkspace = codexExecutionWorkspace(request.stageRoot, request.packageRoot);
+  return spawnOpenExecutable(
+    request.hostId,
+    request.hostExecutable,
+    [
+      "--dangerously-bypass-hook-trust",
+      "-a",
+      "never",
+      "-s",
+      "workspace-write",
+      "-C",
+      executionWorkspace,
+      "exec",
+      "--ignore-rules",
+      "--ephemeral",
+      "--skip-git-repo-check",
+      "--add-dir",
+      request.stageRoot,
+      "--json",
+      prompt
+    ],
+    {
+      cwd: executionWorkspace,
+      timeout: 9e5,
+      env: request.environment
+    }
+  );
+}
+function sessionIdFromTranscript(host, transcript) {
+  const rows = parseJsonl(transcript);
+  if (rows === null) return null;
+  for (const row of rows) {
+    if (host === "claude-code-cli" && row.type === "system" && row.subtype === "init" && typeof row.session_id === "string") return row.session_id;
+    if (host === "codex-cli" && row.type === "thread.started" && typeof row.thread_id === "string") return row.thread_id;
+  }
+  return null;
+}
+function sealActivatedWorkerRuntime(stageRoot, packageRoot, expectedPackage, nodeExecutable = process.execPath) {
+  const workerRelative = "scripts/dist/activated-host-conformance.js";
+  const expectedWorker = expectedPackage.files.find((entry) => entry.path === workerRelative);
+  if (expectedWorker === void 0) throw new Error(`attested package has no ${workerRelative}`);
+  const workerBytes = readRegularNoFollow(path44.join(packageRoot, workerRelative), "activated-host worker bundle");
+  if (sha256Hex4(workerBytes) !== expectedWorker.sha256) throw new Error("activated-host worker bundle differs from the attested package");
+  const nodeBytes = readRegularNoFollow(nodeExecutable, "Node executable");
+  const runtimeRoot = path44.join(stageRoot, "sealed-worker-runtime");
+  const binRoot = path44.join(runtimeRoot, "bin");
+  const libRoot = path44.join(runtimeRoot, "lib");
+  fs28.mkdirSync(binRoot, { recursive: true, mode: 448 });
+  fs28.mkdirSync(libRoot, { recursive: true, mode: 448 });
+  const sealedNode = path44.join(binRoot, "node");
+  const sealedWorker = path44.join(runtimeRoot, "activated-host-worker.js");
+  writeExclusive2(sealedNode, nodeBytes, 320);
+  writeExclusive2(sealedWorker, workerBytes, 256);
+  if (process.platform === "darwin") {
+    const sourceLibRoot = path44.join(path44.dirname(path44.dirname(fs28.realpathSync(nodeExecutable))), "lib");
+    if (fs28.existsSync(sourceLibRoot)) {
+      for (const name of fs28.readdirSync(sourceLibRoot).filter((entry) => /^libnode\.[0-9]+\.dylib$/.test(entry))) {
+        const dependencyBytes = readRegularNoFollow(path44.join(sourceLibRoot, name), `Node runtime dependency ${name}`);
+        writeExclusive2(path44.join(libRoot, name), dependencyBytes, 256);
+        if (sha256Hex4(readRegularNoFollow(path44.join(libRoot, name), `sealed Node runtime dependency ${name}`)) !== sha256Hex4(dependencyBytes)) {
+          throw new Error(`sealed Node runtime dependency ${name} differs from its verified source`);
+        }
+      }
+    }
+  }
+  if (sha256Hex4(readRegularNoFollow(sealedNode, "sealed Node executable")) !== sha256Hex4(nodeBytes) || sha256Hex4(readRegularNoFollow(sealedWorker, "sealed activated-host worker")) !== expectedWorker.sha256) {
+    throw new Error("sealed activated-host runtime did not preserve verified bytes");
+  }
+  fsyncDirectory(binRoot);
+  fsyncDirectory(libRoot);
+  fsyncDirectory(runtimeRoot);
+  fsyncDirectory(stageRoot);
+  return Object.freeze({ nodePath: sealedNode, workerPath: sealedWorker });
+}
+function publishActivatedHostEvidence(outDir, hostId, captureId, transcript, workerBytes, receiptBytes, sensitiveValues) {
+  if (!HOSTS.includes(hostId) || !captureId.startsWith("ahc1:") || !SHA2562.test(captureId.slice(5))) throw new Error("evidence publication identity is invalid");
+  if (!hasPathEntryNoFollow(outDir)) throw new Error("evidence output root must already exist as a durable physical directory");
+  const outStats = fs28.lstatSync(outDir);
+  if (!outStats.isDirectory() || outStats.isSymbolicLink()) throw new Error("evidence output root must be a physical directory");
+  const physicalOut = fs28.realpathSync(outDir);
+  const finalDir = path44.join(physicalOut, `capture-${captureId.slice(5)}`);
+  if (hasPathEntryNoFollow(finalDir)) throw new Error(`evidence capture already exists: ${captureId}`);
+  const names = {
+    transcript: `${hostId}.transcript.jsonl`,
+    worker: `${hostId}.worker.json`,
+    receipt: `${hostId}.receipt.json`
+  };
+  if ([transcript, workerBytes.toString("utf8"), receiptBytes].some((value) => containsSensitiveOutput(value, {}, sensitiveValues))) {
+    throw new Error("evidence publication refused because an artifact contained authentication material");
+  }
+  const stagingDir = fs28.mkdtempSync(path44.join(physicalOut, ".activated-host-stage-"));
+  fs28.chmodSync(stagingDir, 448);
+  let renamed = false;
+  try {
+    writeExclusive2(path44.join(stagingDir, names.transcript), transcript, 384);
+    writeExclusive2(path44.join(stagingDir, names.worker), workerBytes, 384);
+    writeExclusive2(path44.join(stagingDir, names.receipt), receiptBytes, 420);
+    fsyncDirectory(stagingDir);
+    fs28.renameSync(stagingDir, finalDir);
+    renamed = true;
+    fsyncDirectory(physicalOut);
+  } catch (error) {
+    fs28.rmSync(renamed ? finalDir : stagingDir, { recursive: true, force: true });
+    try {
+      fsyncDirectory(physicalOut);
+    } catch {
+    }
+    throw error;
+  }
+  return {
+    receiptPath: path44.join(finalDir, names.receipt),
+    transcriptPath: path44.join(finalDir, names.transcript),
+    workerPath: path44.join(finalDir, names.worker)
+  };
+}
+function readPrivateRegularNoFollow(target, label) {
+  let descriptor = null;
+  try {
+    descriptor = fs28.openSync(target, fs28.constants.O_RDONLY | fs28.constants.O_NOFOLLOW);
+    const stats = fs28.fstatSync(descriptor);
+    if (!stats.isFile()) throw new Error("not a regular file");
+    if (typeof process.getuid === "function" && stats.uid !== process.getuid()) throw new Error("not owned by the current user");
+    if ((stats.mode & 63) !== 0) throw new Error("group/world permissions are not private");
+    return fs28.readFileSync(descriptor);
+  } catch (error) {
+    throw new Error(`${label} is unreadable or unsafe: ${error instanceof Error ? error.message : String(error)}`);
+  } finally {
+    if (descriptor !== null) fs28.closeSync(descriptor);
+  }
+}
+var HOST_ENVIRONMENT_KEYS = Object.freeze([
+  "PATH",
+  "HOME",
+  "LANG",
+  "LC_ALL",
+  "TMPDIR",
+  "TMP",
+  "TEMP",
+  "TERM",
+  "SHELL",
+  "USER",
+  "LOGNAME",
+  "ANTHROPIC_API_KEY",
+  "CLAUDE_CODE_OAUTH_TOKEN",
+  "OPENAI_API_KEY"
+]);
+function hostEnvironment(overrides = {}, source = process.env) {
+  const env = {};
+  for (const key of HOST_ENVIRONMENT_KEYS) if (source[key] !== void 0) env[key] = source[key];
+  return { ...env, ...overrides };
+}
+function claudeEnvironment(release, source = process.env) {
+  return hostEnvironment(expectedActivationChannel(release).channel === "beta" ? { GUILD_ACTIVATION_CHANNEL: "beta" } : {}, source);
+}
+function isolatedCodexEnvironment(stageRoot, codexHome, installedRoot, source = process.env) {
+  const isolatedHome = path44.join(stageRoot, "isolated-home");
+  const xdgRoot = path44.join(stageRoot, "xdg");
+  const roots = {
+    HOME: isolatedHome,
+    CODEX_HOME: codexHome,
+    XDG_CONFIG_HOME: path44.join(xdgRoot, "config"),
+    XDG_DATA_HOME: path44.join(xdgRoot, "data"),
+    XDG_STATE_HOME: path44.join(xdgRoot, "state"),
+    XDG_CACHE_HOME: path44.join(xdgRoot, "cache"),
+    GUILD_PLUGIN_ROOT: installedRoot
+  };
+  for (const directory of [isolatedHome, ...Object.values(roots).filter((value) => value.startsWith(xdgRoot))]) {
+    fs28.mkdirSync(directory, { recursive: true, mode: 448 });
+  }
+  return hostEnvironment(roots, source);
+}
+function secretValues(environment) {
+  return ["ANTHROPIC_API_KEY", "CLAUDE_CODE_OAUTH_TOKEN", "OPENAI_API_KEY"].map((key) => environment[key]).filter((value) => typeof value === "string" && value.length >= 8);
+}
+function sensitiveJsonValues(bytes) {
+  let parsed;
+  try {
+    parsed = JSON.parse(bytes.toString("utf8"));
+  } catch {
+    throw new Error("Codex auth material is not valid JSON");
+  }
+  const found = /* @__PURE__ */ new Set();
+  const sensitiveKey = /(?:token|secret|password|credential|authorization|api[_-]?key|private[_-]?key)/i;
+  const visit = (value, inheritedSensitive) => {
+    if (typeof value === "string") {
+      if (inheritedSensitive && value.length >= 8) found.add(value);
+      return;
+    }
+    if (Array.isArray(value)) {
+      for (const entry of value) visit(entry, inheritedSensitive);
+      return;
+    }
+    if (!isRecord7(value)) return;
+    for (const [key, entry] of Object.entries(value)) visit(entry, inheritedSensitive || sensitiveKey.test(key));
+  };
+  visit(parsed, false);
+  return [...found];
+}
+function containsSensitiveOutput(text, environment, additionalSecrets = []) {
+  return [...secretValues(environment), ...additionalSecrets].some((value) => value.length >= 8 && text.includes(value));
+}
+function snapshotSensitiveFileIdentity(target) {
+  let descriptor = null;
+  try {
+    descriptor = fs28.openSync(target, fs28.constants.O_RDONLY | fs28.constants.O_NOFOLLOW);
+    const stats = fs28.fstatSync(descriptor, { bigint: true });
+    if (!stats.isFile()) throw new Error("not a regular file");
+    if (typeof process.getuid === "function" && stats.uid !== BigInt(process.getuid())) throw new Error("not owned by the current user");
+    if ((stats.mode & 0o77n) !== 0n) throw new Error("group/world permissions are not private");
+    const bytes = fs28.readFileSync(descriptor);
+    return Object.freeze({
+      device: stats.dev.toString(),
+      inode: stats.ino.toString(),
+      size: stats.size.toString(),
+      ctime_ns: stats.ctimeNs.toString(),
+      mtime_ns: stats.mtimeNs.toString(),
+      sha256: sha256Hex4(bytes)
+    });
+  } catch (error) {
+    throw new Error(`Codex auth material is unreadable or unsafe: ${error instanceof Error ? error.message : String(error)}`);
+  } finally {
+    if (descriptor !== null) fs28.closeSync(descriptor);
+  }
+}
+function assertSensitiveFileUnchanged(target, expected, label) {
+  if (canonical2(snapshotSensitiveFileIdentity(target)) !== canonical2(expected)) throw new Error(`Codex auth material changed during ${label}`);
+}
+function refreshSensitiveJsonValues(target, prior) {
+  if (target === null) return prior;
+  for (const value of sensitiveJsonValues(readPrivateRegularNoFollow(target, "refreshed Codex auth material"))) {
+    if (!prior.includes(value)) prior.push(value);
+  }
+  return prior;
+}
+function runJsonCommand(hostExecutable, args, environment, label, additionalSecrets = [], sensitivePath = null) {
+  const sensitiveBefore = sensitivePath === null ? null : snapshotSensitiveFileIdentity(sensitivePath);
+  const result2 = spawnOpenExecutable("codex-cli", hostExecutable, args, { timeout: 12e4, env: environment });
+  if (sensitivePath !== null && sensitiveBefore !== null) assertSensitiveFileUnchanged(sensitivePath, sensitiveBefore, label);
+  const liveSecrets = refreshSensitiveJsonValues(sensitivePath, additionalSecrets);
+  if (containsSensitiveOutput(result2.stdout, environment, liveSecrets) || containsSensitiveOutput(result2.stderr, environment, liveSecrets)) {
+    throw new Error(`${label} output was withheld because it contained authentication material`);
+  }
+  if (result2.status !== 0) {
+    const detail = result2.stderr.trim().slice(0, 500);
+    throw new Error(`${label} failed with status ${String(result2.status)}${detail ? `: ${detail}` : ""}`);
+  }
+  const parsed = JSON.parse(result2.stdout);
+  if (!isRecord7(parsed)) throw new Error(`${label} returned a non-object JSON result`);
+  return parsed;
+}
+function prepareCodexActivation(stageRoot, stagedPlugin, expectedPackage, release, hostExecutable) {
+  const codexHome = path44.join(stageRoot, "codex-home");
+  const marketplaceRoot = path44.join(stageRoot, "codex-marketplace");
+  fs28.mkdirSync(path44.join(marketplaceRoot, ".agents", "plugins"), { recursive: true });
+  copyPackageTree(stagedPlugin, path44.join(marketplaceRoot, "plugins", "guild"));
+  const sourceAuth = path44.join(process.env.CODEX_HOME ?? path44.join(os6.homedir(), ".codex"), "auth.json");
+  fs28.mkdirSync(codexHome, { recursive: true });
+  const authBytes = readPrivateRegularNoFollow(sourceAuth, "Codex auth material");
+  const authSensitiveValues = sensitiveJsonValues(authBytes);
+  const copiedAuth = path44.join(codexHome, "auth.json");
+  writeExclusive2(copiedAuth, authBytes, 384);
+  const marketplaceName = "guild-activated-capture";
+  writeExclusive2(path44.join(marketplaceRoot, ".agents", "plugins", "marketplace.json"), `${JSON.stringify({
+    name: marketplaceName,
+    plugins: [{
+      name: "guild",
+      source: { source: "local", path: "./plugins/guild" },
+      policy: { installation: "AVAILABLE", authentication: "ON_INSTALL" },
+      category: "Developer Tools"
+    }]
+  }, null, 2)}
+`, 384);
+  const environment = isolatedCodexEnvironment(stageRoot, codexHome, stagedPlugin);
+  const marketplace = runJsonCommand(hostExecutable, ["plugin", "marketplace", "add", marketplaceRoot, "--json"], environment, "Codex marketplace activation", authSensitiveValues, copiedAuth);
+  const installed = runJsonCommand(hostExecutable, ["plugin", "add", `guild@${marketplaceName}`, "--json"], environment, "Codex plugin activation", authSensitiveValues, copiedAuth);
+  const listed = runJsonCommand(hostExecutable, ["plugin", "list", "--json"], environment, "Codex plugin listing", authSensitiveValues, copiedAuth);
+  const expectedPluginId = `guild@${marketplaceName}`;
+  if (marketplace.marketplaceName !== marketplaceName) throw new Error("Codex marketplace activation returned the wrong marketplace identity");
+  if (installed.pluginId !== expectedPluginId || installed.version !== release || typeof installed.installedPath !== "string" || !path44.isAbsolute(installed.installedPath)) throw new Error("Codex plugin activation did not return the expected plugin/release/path");
+  const installedRoot = fs28.realpathSync(installed.installedPath);
+  verifyAttestedGeneratedRuntimePackage(installedRoot, expectedPackage);
+  if (!Array.isArray(listed.installed)) throw new Error("Codex plugin listing has no installed set");
+  const listEntry = listed.installed.find((entry) => isRecord7(entry) && entry.pluginId === expectedPluginId);
+  if (!isRecord7(listEntry) || listEntry.version !== release || listEntry.installed !== true || listEntry.enabled !== true) throw new Error("Codex plugin listing does not prove the exact enabled Guild release");
+  const activation = {
+    type: "guild.codex_plugin_activation",
+    schema_version: "guild.codex_plugin_activation.v1",
+    marketplace: { marketplaceName },
+    installed: { pluginId: expectedPluginId, version: release, installedPath: installedRoot },
+    list_entry: { pluginId: expectedPluginId, version: release, installed: true, enabled: true },
+    activated_package_path: installedRoot,
+    runtime_package: bindingOf(expectedPackage)
+  };
+  return {
+    packageRoot: installedRoot,
+    environment: isolatedCodexEnvironment(stageRoot, codexHome, installedRoot),
+    transcriptPrefix: `${JSON.stringify(activation)}
+`,
+    sensitiveValues: authSensitiveValues,
+    sensitivePath: copiedAuth,
+    sensitiveIdentity: snapshotSensitiveFileIdentity(copiedAuth)
+  };
+}
+function captureActivatedHostConformance(options) {
+  const challenge = options.challenge ?? (0, import_node_crypto5.randomBytes)(32).toString("hex");
+  const failed2 = (code, detail, verification = null) => ({ ok: false, code, detail, receiptPath: null, transcriptPath: null, workerPath: null, verification });
+  if (!HOSTS.includes(options.hostId) || options.expectedPackage.host_id !== options.hostId) return failed2("host_identity_mismatch", "capture host/package mismatch");
+  if (!SHA2562.test(challenge) || !COMMIT2.test(options.sourceCommit) || !isCanonicalUtcInstant(options.capturedAt)) return failed2("capture_identity_invalid", "capture challenge, source commit, or instant is malformed");
+  const stageRoot = fs28.mkdtempSync(path44.join(os6.tmpdir(), "guild-activated-host-stage-"));
+  let openedHostExecutable = null;
+  try {
+    try {
+      verifyAttestedGeneratedRuntimePackage(options.packageRoot, options.expectedPackage);
+    } catch (error) {
+      return failed2("runtime_package_mismatch", error instanceof Error ? error.message : String(error));
+    }
+    openedHostExecutable = openHostExecutable(options.hostId, process.env, stageRoot);
+    const hostExecutable = openedHostExecutable.identity;
+    const hostVersion = probeHostVersion(options.hostId, openedHostExecutable);
+    const stagedPlugin = path44.join(stageRoot, "activated-package");
+    const boundaryWorkspace = path44.join(stageRoot, "boundary");
+    fs28.mkdirSync(boundaryWorkspace, { recursive: true, mode: 448 });
+    const stagedWebsite = path44.join(boundaryWorkspace, "website");
+    const stagedBenchmark = path44.join(boundaryWorkspace, "benchmark");
+    copyPackageTree(fs28.realpathSync(options.packageRoot), stagedPlugin);
+    const stagedPluginSource = path44.join(boundaryWorkspace, "plugin");
+    const moduleBoundaryIdentity = snapshotOfficialPluginSourceGitTree(options.sourceRoot, stagedPluginSource, options.sourceCommit);
+    const consumerIdentities = Object.freeze({
+      website: snapshotOfficialConsumerGitTree("website", options.consumerRoots.website, stagedWebsite),
+      benchmark: snapshotOfficialConsumerGitTree("benchmark", options.consumerRoots.benchmark, stagedBenchmark)
+    });
+    try {
+      verifyAttestedGeneratedRuntimePackage(stagedPlugin, options.expectedPackage);
+    } catch (error) {
+      return failed2("staged_package_mismatch", error instanceof Error ? error.message : String(error));
+    }
+    const prepared = options.hostId === "codex-cli" ? prepareCodexActivation(stageRoot, stagedPlugin, options.expectedPackage, options.release, openedHostExecutable) : { packageRoot: fs28.realpathSync(stagedPlugin), environment: claudeEnvironment(options.release), transcriptPrefix: "", sensitiveValues: [], sensitivePath: null, sensitiveIdentity: null };
+    const liveSensitiveValues = () => refreshSensitiveJsonValues(prepared.sensitivePath, prepared.sensitiveValues);
+    try {
+      verifyAttestedGeneratedRuntimePackage(prepared.packageRoot, options.expectedPackage);
+    } catch (error) {
+      return failed2("activated_package_mismatch", error instanceof Error ? error.message : String(error));
+    }
+    const { website: activatedWebsite, benchmark: activatedBenchmark } = activatedConsumerRoots(
+      options.hostId,
+      stageRoot,
+      prepared.packageRoot,
+      stagedWebsite,
+      stagedBenchmark
+    );
+    assertConsumerTreeMatches(activatedWebsite, consumerIdentities.website);
+    assertConsumerTreeMatches(activatedBenchmark, consumerIdentities.benchmark);
+    const sealedRuntime = sealActivatedWorkerRuntime(stageRoot, prepared.packageRoot, options.expectedPackage);
+    const workerOutPath = path44.join(stageRoot, "worker-result.json");
+    const consumerIdentitiesPath = path44.join(stageRoot, "consumer-identities.json");
+    writeExclusive2(consumerIdentitiesPath, `${JSON.stringify(consumerIdentities, null, 2)}
+`, 256);
+    const moduleBoundaryIdentityPath = path44.join(stageRoot, "module-boundary-identity.json");
+    const moduleBoundaryIdentityBytes = `${JSON.stringify(moduleBoundaryIdentity, null, 2)}
+`;
+    writeExclusive2(moduleBoundaryIdentityPath, moduleBoundaryIdentityBytes, 256);
+    const workerCommand = [
+      `${safeToken(sealedRuntime.nodePath, "sealed node executable")} ${safeToken(sealedRuntime.workerPath, "sealed worker bundle")} worker`,
+      `--host ${safeToken(options.hostId, "host")}`,
+      `--challenge ${challenge}`,
+      `--source-commit ${options.sourceCommit}`,
+      `--package-hash ${options.expectedPackage.tree_sha256}`,
+      `--install-surface-hash ${options.expectedPackage.install_surface_sha256}`,
+      `--runtime-version ${safeToken(`guild-${options.release}`, "runtime version")}`,
+      `--host-version ${safeToken(hostVersion, "host version")}`,
+      `--platform ${safeToken(options.platform, "platform")}`,
+      `--release ${safeToken(options.release, "release")}`,
+      `--captured-at ${safeToken(options.capturedAt, "captured_at")}`,
+      `--plugin-root ${safeToken(prepared.packageRoot, "activated plugin root")}`,
+      `--module-boundary-root ${safeToken(stagedPluginSource, "module-boundary source root")}`,
+      `--module-boundary-identity ${safeToken(moduleBoundaryIdentityPath, "module-boundary identity")}`,
+      `--module-boundary-identity-sha256 ${sha256Hex4(moduleBoundaryIdentityBytes)}`,
+      `--consumer-root website=${safeToken(activatedWebsite, "activated website root")}`,
+      `--consumer-root benchmark=${safeToken(activatedBenchmark, "activated benchmark root")}`,
+      `--consumer-identities ${safeToken(consumerIdentitiesPath, "consumer identities")}`,
+      `--out ${safeToken(workerOutPath, "worker output")}`
+    ].join(" ");
+    const marker = markerFor(challenge);
+    const launch = defaultHostRunner({
+      hostId: options.hostId,
+      packageRoot: prepared.packageRoot,
+      stageRoot,
+      workerOutPath,
+      workerCommand,
+      marker,
+      environment: prepared.environment,
+      hostExecutable: openedHostExecutable
+    });
+    if (prepared.sensitivePath !== null && prepared.sensitiveIdentity !== null) assertSensitiveFileUnchanged(prepared.sensitivePath, prepared.sensitiveIdentity, "activated Codex host execution");
+    const transcript = `${prepared.transcriptPrefix}${launch.stdout}`;
+    if (containsSensitiveOutput(transcript, prepared.environment, liveSensitiveValues()) || containsSensitiveOutput(launch.stderr, prepared.environment, liveSensitiveValues())) return failed2("secret_leak_refused", "host output contained authentication material and was not persisted");
+    if (launch.status !== 0) {
+      const safeStderr = containsSensitiveOutput(launch.stderr, prepared.environment, liveSensitiveValues()) ? "stderr withheld because it contained authentication material" : launch.stderr.trim().slice(0, 500);
+      return failed2("host_process_failed", `host exited ${String(launch.status)}${safeStderr ? `: ${safeStderr}` : ""}`);
+    }
+    let workerBytes;
+    let worker;
+    try {
+      workerBytes = readRegularNoFollow(workerOutPath, "worker result");
+      worker = JSON.parse(workerBytes.toString("utf8"));
+    } catch (error) {
+      const diagnostic = containsSensitiveOutput(transcript, prepared.environment, liveSensitiveValues()) ? "transcript withheld" : transcript.slice(-1e3);
+      return failed2("worker_output_missing", `${error instanceof Error ? error.message : String(error)}${diagnostic ? `; transcript tail: ${diagnostic}` : ""}`);
+    }
+    if (!isRecord7(worker) || !exactKeys2(worker, ["schema_version", "ok", "code", "detail", "marker", "challenge", "host_id", "evidence", "package_snapshot", "host_activation", "consumer_trees", "module_boundary_source"]) || worker.schema_version !== ACTIVATED_HOST_WORKER_SCHEMA || worker.ok !== true || worker.code !== "evaluated" || worker.marker !== marker || worker.challenge !== challenge || worker.host_id !== options.hostId || !isRecord7(worker.evidence) || !isRecord7(worker.package_snapshot) || !validConsumerTreeSet(worker.consumer_trees) || canonical2(worker.consumer_trees) !== canonical2(consumerIdentities) || canonical2(worker.module_boundary_source) !== canonical2(moduleBoundaryIdentity) || (options.hostId === "claude-code-cli" ? !isRecord7(worker.host_activation) : worker.host_activation !== null)) return failed2("worker_output_invalid", "worker output is incomplete, mismatched, or overclaims");
+    const boundaryAfterLaunch = snapshotPluginSourceContentTree(stagedPluginSource);
+    if (boundaryAfterLaunch.content_tree_sha256 !== moduleBoundaryIdentity.content_tree_sha256 || boundaryAfterLaunch.file_count !== moduleBoundaryIdentity.file_count) {
+      return failed2("module_boundary_source_drift", "staged module-boundary source twin changed during host execution");
+    }
+    if (canonical2(worker.package_snapshot) !== canonical2(bindingOf(options.expectedPackage))) return failed2("runtime_package_mismatch", "worker did not self-snapshot the exact attested package");
+    const hostActivation = options.hostId === "codex-cli" ? codexSkillActivation(options.expectedPackage, prepared.packageRoot) : worker.host_activation;
+    const activationCheck = validateHostActivation(hostActivation, options.hostId, options.release, options.capturedAt, options.expectedPackage, prepared.packageRoot);
+    if (!activationCheck.ok) return failed2(activationCheck.code, activationCheck.detail, activationCheck);
+    const workerResultSha256 = sha256Hex4(workerBytes);
+    const sessionId = sessionIdFromTranscript(options.hostId, transcript);
+    if (sessionId === null) return failed2("transcript_malformed", "host transcript carries no session/thread id");
+    try {
+      verifyAttestedGeneratedRuntimePackage(prepared.packageRoot, options.expectedPackage);
+    } catch (error) {
+      return failed2("activated_package_drift", error instanceof Error ? error.message : String(error));
+    }
+    const withoutId = {
+      schema_version: ACTIVATED_HOST_CONFORMANCE_SCHEMA,
+      host_id: options.hostId,
+      source_commit: options.sourceCommit,
+      release: options.release,
+      runtime_package: bindingOf(options.expectedPackage),
+      host_version: hostVersion,
+      host_executable: hostExecutable,
+      platform: options.platform,
+      runtime_version: `guild-${options.release}`,
+      adapter_version: "guild.host_adapter.v1.0.0",
+      contract_version: NEUTRAL_CONTRACT_VERSION,
+      scenario_suite_id: NEUTRAL_SCENARIO_SUITE_ID,
+      scenario_suite_version: NEUTRAL_SCENARIO_SUITE_VERSION,
+      challenge,
+      activated_package_path: prepared.packageRoot,
+      worker_command_sha256: sha256Hex4(workerCommand),
+      worker_result_sha256: workerResultSha256,
+      transcript_sha256: sha256Hex4(transcript),
+      session_id: sessionId,
+      captured_at: options.capturedAt,
+      evidence: worker.evidence,
+      activated_package_snapshot: worker.package_snapshot,
+      host_activation: hostActivation,
+      consumer_trees: consumerIdentities,
+      module_boundary_source: moduleBoundaryIdentity,
+      external_attestation_verified: false,
+      authorizes_promotion: false
+    };
+    const receipt = { capture_id: activatedHostCaptureId(withoutId), ...withoutId };
+    const verification = verifyActivatedHostConformanceReceipt({
+      receipt,
+      transcript,
+      workerResult: workerBytes.toString("utf8"),
+      packageRoot: options.packageRoot,
+      expectedPackage: options.expectedPackage,
+      expectedSourceCommit: options.sourceCommit,
+      expectedRelease: options.release
+    });
+    if (!verification.ok) {
+      const diagnostic = containsSensitiveOutput(transcript, prepared.environment, liveSensitiveValues()) ? "transcript withheld" : JSON.stringify((parseJsonl(transcript) ?? []).filter((row) => row.type === "assistant" || row.type === "user" || row.type === "result").map((row) => ({ type: row.type, subtype: row.subtype, result: row.result, content: isRecord7(row.message) ? row.message.content : void 0 }))).slice(-4e3);
+      return failed2(verification.code, `${verification.detail}${diagnostic ? `; transcript tail: ${diagnostic}` : ""}`, verification);
+    }
+    const receiptBytes = `${JSON.stringify(receipt, null, 2)}
+`;
+    if ([transcript, workerBytes.toString("utf8"), receiptBytes].some((value) => containsSensitiveOutput(value, prepared.environment, liveSensitiveValues()))) {
+      return failed2("secret_leak_refused", "final evidence contained authentication material and was not persisted");
+    }
+    const { receiptPath, transcriptPath, workerPath } = publishActivatedHostEvidence(
+      options.outDir,
+      options.hostId,
+      receipt.capture_id,
+      transcript,
+      workerBytes,
+      receiptBytes,
+      liveSensitiveValues()
+    );
+    return { ok: true, code: "captured", detail: verification.detail, receiptPath, transcriptPath, workerPath, verification };
+  } catch (error) {
+    return failed2("capture_error", error instanceof Error ? error.message : String(error));
+  } finally {
+    if (openedHostExecutable !== null) fs28.closeSync(openedHostExecutable.descriptor);
+    fs28.rmSync(stageRoot, { recursive: true, force: true });
+  }
+}
+function workerReceiptRefs(challenge) {
+  const refs = {};
+  for (let index = 0; index < NEUTRAL_REQUIRED_SUITE_SCENARIO_IDS.length; index += 1) {
+    const sequence = index + 1;
+    const commitment = sha256Hex4(`${challenge}|${NEUTRAL_REQUIRED_SUITE_SCENARIO_IDS[index]}|${sequence}`).slice(0, 16);
+    refs[NEUTRAL_REQUIRED_SUITE_SCENARIO_IDS[index]] = `guild.receipt_ref.v1:activated-${challenge.slice(0, 12)}#${sequence}@nec1:${commitment}`;
+  }
+  return refs;
+}
+function workerJournalId(challenge) {
+  return `activated-${challenge.slice(0, 12)}`;
+}
+function journalBoundReceiptRefs(challenge, identity, results) {
+  const authorityBase = {
+    schema_version: NEUTRAL_CONFORMANCE_AUTHORITY_SCHEMA,
+    identity,
+    receipt_journal_id: workerJournalId(challenge),
+    receipt_sequence_range: { first: 1, last: results.length }
+  };
+  const refs = {};
+  let previous = neutralJournalGenesis(authorityBase);
+  results.forEach((result2, index) => {
+    const partial = {
+      sequence: index + 1,
+      scenario_id: result2.stable_id,
+      outcome_type: result2.outcome_type,
+      disposition: result2.disposition,
+      reason_code: result2.reason_code ?? null
+    };
+    const commitment = neutralJournalEntryCommitment(authorityBase, previous, partial);
+    const entry = { ...partial, previous_commitment: previous, entry_commitment: commitment };
+    refs[String(result2.stable_id)] = neutralReceiptReference(authorityBase, entry);
+    previous = commitment;
+  });
+  return refs;
+}
+function runActivatedConformanceWorker(options) {
+  const marker = markerFor(options.challenge);
+  const failed2 = (code, detail) => ({
+    ok: false,
+    code,
+    detail,
+    marker,
+    evidence: null,
+    packageSnapshot: null,
+    hostActivation: null,
+    consumerTrees: null,
+    moduleBoundarySource: null
+  });
+  if (!HOSTS.includes(options.hostId)) return failed2("host_identity_invalid", "worker host is not supported");
+  if (!SHA2562.test(options.challenge) || !SHA2562.test(options.packageHash) || !SHA2562.test(options.installSurfaceHash) || !COMMIT2.test(options.sourceCommit)) return failed2("worker_identity_invalid", "worker challenge, package hashes, or source commit is malformed");
+  if (!validConsumerTreeSet(options.consumerIdentities)) return failed2("consumer_identity_invalid", "worker consumer identities are missing or malformed");
+  const temporaryRoot = fs28.mkdtempSync(path44.join(os6.tmpdir(), "guild-activated-conformance-worker-"));
+  try {
+    const receiptPath = path44.join(options.pluginRoot, "guild-install-receipt.json");
+    const hostActivation = options.hostId === "claude-code-cli" ? consumeHostActivationReceipt(options.pluginRoot, options.hostId, options.release, options.capturedAt ?? "") : hasPathEntryNoFollow(receiptPath) ? (consumeHostActivationReceipt(options.pluginRoot, options.hostId, options.release, options.capturedAt ?? ""), null) : null;
+    const packageBefore = snapshotMigrationRuntimePackage(options.pluginRoot, options.hostId);
+    if (packageBefore.tree_sha256 !== options.packageHash) {
+      return failed2("runtime_package_mismatch", "worker self-snapshot does not match the expected package hash");
+    }
+    const boundaryIdentity = options.moduleBoundaryIdentity;
+    if (!validPluginSourceIdentity(boundaryIdentity)) {
+      return failed2("module_boundary_identity_invalid", "MH-07 source twin identity is missing or malformed");
+    }
+    if (boundaryIdentity.source_commit !== options.sourceCommit) {
+      return failed2("module_boundary_identity_invalid", "MH-07 source twin is not bound to the attested source commit");
+    }
+    const boundarySourceBefore = snapshotPluginSourceContentTree(options.moduleBoundaryRoot);
+    if (boundarySourceBefore.content_tree_sha256 !== boundaryIdentity.content_tree_sha256 || boundarySourceBefore.file_count !== boundaryIdentity.file_count) {
+      return failed2("module_boundary_source_mismatch", "MH-07 source twin bytes do not match their Git-bound identity");
+    }
+    for (const name of CONSUMER_NAMES) {
+      const root = options.consumerRoots[name];
+      if (typeof root !== "string") return failed2("consumer_identity_invalid", `worker has no ${name} consumer root`);
+      try {
+        assertConsumerTreeMatches(root, options.consumerIdentities[name]);
+      } catch (error) {
+        return failed2("consumer_identity_invalid", error instanceof Error ? error.message : String(error));
+      }
+    }
+    options.testOnlyAfterInitialConsumerSnapshot?.();
+    options.testOnlyAfterInitialPackageSnapshot?.();
+    options.testOnlyAfterInitialBoundarySnapshot?.();
+    const journalRoot = path44.join(temporaryRoot, "receipt-journal");
+    const migrationJournalRoot = path44.join(temporaryRoot, "migration-journal");
+    fs28.mkdirSync(journalRoot, { recursive: true });
+    fs28.mkdirSync(migrationJournalRoot, { recursive: true });
+    const freshness = {};
+    for (const stableId2 of NEUTRAL_REQUIRED_SUITE_SCENARIO_IDS) freshness[stableId2] = "fresh";
+    const identity = {
+      source_commit: options.sourceCommit,
+      package_hash: `sha256:${options.packageHash}`,
+      runtime_version: options.runtimeVersion,
+      adapter_version: "guild.host_adapter.v1.0.0",
+      host_id: options.hostId,
+      host_version: options.hostVersion,
+      platform: options.platform,
+      contract_version: NEUTRAL_CONTRACT_VERSION,
+      scenario_suite_id: NEUTRAL_SCENARIO_SUITE_ID,
+      scenario_suite_version: NEUTRAL_SCENARIO_SUITE_VERSION,
+      release_id: releaseId(options.release, (options.capturedAt ?? "2026-08-21T00:00:00.000Z").slice(0, 10))
+    };
+    const requestFor = (receiptRefs) => neutralCanonicalJson({
+      claim: { claimant_id: "guild.activated-host-capture", activated_runtime: identity },
+      owner_inputs: {
+        run_id: `run-activated-${options.hostId}-${options.challenge.slice(0, 16)}`,
+        receipt_refs: receiptRefs,
+        evidence_freshness: freshness,
+        journal_root: journalRoot,
+        migration_journal_root: migrationJournalRoot,
+        migration_scenario_evidence: {},
+        plugin_root: fs28.realpathSync(options.moduleBoundaryRoot),
+        consumer_roots: Object.fromEntries(
+          Object.entries(options.consumerRoots).map(([name, root]) => [name, fs28.realpathSync(root)])
+        ),
+        release_mode: "production",
+        release_scenario_evidence: {}
+      }
+    });
+    const integrationFailure = (result3) => failed2(
+      "owner_evaluation_refused",
+      `production integration refused: ${String(result3.outcome.reason_code ?? "unnamed")} (control=${String(result3.outcome.facts?.refusal_control ?? "unnamed")}, owner=${String(result3.outcome.facts?.owner_key ?? "unnamed")}, detail=${String(result3.outcome.facts?.owner_detail ?? "unnamed")})`
+    );
+    const firstPass = runNeutralConformanceReleaseIntegration(requestFor(workerReceiptRefs(options.challenge)));
+    if (firstPass.evidence === null || firstPass.packets === null || firstPass.outcome.disposition !== "succeeded") {
+      return integrationFailure(firstPass);
+    }
+    const firstResults = firstPass.evidence.results;
+    const boundRefs = journalBoundReceiptRefs(
+      options.challenge,
+      identity,
+      firstResults
+    );
+    const result2 = runNeutralConformanceReleaseIntegration(requestFor(boundRefs));
+    if (result2.evidence === null || result2.packets === null || result2.outcome.disposition !== "succeeded") {
+      return integrationFailure(result2);
+    }
+    const outcomeOnly = (results) => canonical2(
+      results.map((row) => ({
+        stable_id: row.stable_id,
+        outcome_type: row.outcome_type,
+        disposition: row.disposition,
+        reason_code: row.reason_code ?? null,
+        evidence_freshness: row.evidence_freshness
+      }))
+    );
+    const secondResults = result2.evidence.results;
+    if (outcomeOnly(secondResults) !== outcomeOnly(firstResults)) {
+      return failed2(
+        "owner_evaluation_nondeterministic",
+        "the journal-binding re-evaluation observed different outcomes than the pass it records; the capture cannot honestly cite its own journal"
+      );
+    }
+    for (const row of secondResults) {
+      if (row.receipt_ref !== boundRefs[String(row.stable_id)]) {
+        return failed2(
+          "receipt_binding_unbound",
+          `scenario ${String(row.stable_id)} does not cite its own journal entry commitment`
+        );
+      }
+    }
+    const packageAfter = snapshotMigrationRuntimePackage(options.pluginRoot, options.hostId);
+    if (canonical2(packageAfter) !== canonical2(packageBefore)) {
+      return failed2("runtime_package_drift", "worker package self-snapshot changed during owner evaluation");
+    }
+    const boundarySourceAfter = snapshotPluginSourceContentTree(options.moduleBoundaryRoot);
+    if (canonical2(boundarySourceAfter) !== canonical2(boundarySourceBefore)) {
+      return failed2("module_boundary_source_drift", "MH-07 source twin changed during owner evaluation");
+    }
+    for (const name of CONSUMER_NAMES) {
+      try {
+        assertConsumerTreeMatches(options.consumerRoots[name], options.consumerIdentities[name]);
+      } catch (error) {
+        return failed2("consumer_tree_drift", error instanceof Error ? error.message : String(error));
+      }
+    }
+    return {
+      ok: true,
+      code: "evaluated",
+      detail: "six production owner evaluators assembled the canonical 31-scenario evidence",
+      marker,
+      evidence: result2.evidence,
+      packageSnapshot: Object.freeze({ ...bindingOf(packageBefore), install_surface_sha256: options.installSurfaceHash }),
+      hostActivation,
+      consumerTrees: options.consumerIdentities,
+      moduleBoundarySource: boundaryIdentity
+    };
+  } catch (error) {
+    return failed2("owner_evaluation_error", error instanceof Error ? error.message : String(error));
+  } finally {
+    fs28.rmSync(temporaryRoot, { recursive: true, force: true });
+  }
+}
 function cliValues(argv, flag) {
   const values = [];
   for (let index = 0; index < argv.length; index += 1) {
@@ -37275,7 +37264,7 @@ function parseConsumerRoots(values) {
     if (separator <= 0) throw new Error("--consumer-root uses name=/absolute/path");
     const name = value.slice(0, separator);
     const root = value.slice(separator + 1);
-    if (name !== "website" && name !== "benchmark" || roots[name] !== void 0 || !path43.isAbsolute(root)) throw new Error("--consumer-root must name distinct absolute website and benchmark roots");
+    if (name !== "website" && name !== "benchmark" || roots[name] !== void 0 || !path44.isAbsolute(root)) throw new Error("--consumer-root must name distinct absolute website and benchmark roots");
     roots[name] = root;
   }
   if (roots.website === void 0 || roots.benchmark === void 0) throw new Error("--consumer-root must include website and benchmark");
@@ -37299,26 +37288,26 @@ function runCaptureCli(argv) {
   assertCliPairs(argv, /* @__PURE__ */ new Set(["--host", "--boundary", "--package-root", "--source-root", "--consumer-root", "--out-dir"]), "capture");
   const hostId = cliValue(argv, "--host");
   if (!HOSTS.includes(hostId)) throw new Error("--host must be claude-code-cli or codex-cli");
-  const boundary = loadAttestedMigrationBoundary(path43.resolve(cliValue(argv, "--boundary"))).boundary;
-  const packageRoot = fs27.realpathSync(path43.resolve(cliValue(argv, "--package-root")));
+  const boundary = loadAttestedMigrationBoundary(path44.resolve(cliValue(argv, "--boundary"))).boundary;
+  const packageRoot = fs28.realpathSync(path44.resolve(cliValue(argv, "--package-root")));
   const expectedPackage = boundary.packages[hostId];
   verifyAttestedGeneratedRuntimePackage(packageRoot, expectedPackage);
   const consumers = parseConsumerRoots(cliValues(argv, "--consumer-root"));
-  const sourceRootArg = argv.includes("--source-root") ? cliValue(argv, "--source-root") : path43.resolve(__dirname, "..");
+  const sourceRootArg = argv.includes("--source-root") ? cliValue(argv, "--source-root") : path44.resolve(__dirname, "..");
   const result2 = captureActivatedHostConformance({
     hostId,
     packageRoot,
-    sourceRoot: fs27.realpathSync(path43.resolve(sourceRootArg)),
+    sourceRoot: fs28.realpathSync(path44.resolve(sourceRootArg)),
     expectedPackage,
     sourceCommit: boundary.source_commit,
     release: boundary.release,
     platform: `${process.platform}-${process.arch}`,
     capturedAt: (/* @__PURE__ */ new Date()).toISOString(),
     consumerRoots: {
-      website: fs27.realpathSync(consumers.website),
-      benchmark: fs27.realpathSync(consumers.benchmark)
+      website: fs28.realpathSync(consumers.website),
+      benchmark: fs28.realpathSync(consumers.benchmark)
     },
-    outDir: path43.resolve(cliValue(argv, "--out-dir"))
+    outDir: path44.resolve(cliValue(argv, "--out-dir"))
   });
   process.stdout.write(`${JSON.stringify(result2, null, 2)}
 `);
@@ -37328,11 +37317,11 @@ function runVerifyCli(argv) {
   assertCliPairs(argv, /* @__PURE__ */ new Set(["--host", "--boundary", "--package-root", "--receipt", "--transcript", "--worker-result"]), "verify");
   const hostId = cliValue(argv, "--host");
   if (!HOSTS.includes(hostId)) throw new Error("--host must be claude-code-cli or codex-cli");
-  const boundary = loadAttestedMigrationBoundary(path43.resolve(cliValue(argv, "--boundary"))).boundary;
-  const packageRoot = fs27.realpathSync(path43.resolve(cliValue(argv, "--package-root")));
-  const receipt = JSON.parse(readRegularNoFollow(path43.resolve(cliValue(argv, "--receipt")), "activated-host receipt").toString("utf8"));
-  const transcript = readRegularNoFollow(path43.resolve(cliValue(argv, "--transcript")), "activated-host transcript").toString("utf8");
-  const workerResult = readRegularNoFollow(path43.resolve(cliValue(argv, "--worker-result")), "activated-host worker result").toString("utf8");
+  const boundary = loadAttestedMigrationBoundary(path44.resolve(cliValue(argv, "--boundary"))).boundary;
+  const packageRoot = fs28.realpathSync(path44.resolve(cliValue(argv, "--package-root")));
+  const receipt = JSON.parse(readRegularNoFollow(path44.resolve(cliValue(argv, "--receipt")), "activated-host receipt").toString("utf8"));
+  const transcript = readRegularNoFollow(path44.resolve(cliValue(argv, "--transcript")), "activated-host transcript").toString("utf8");
+  const workerResult = readRegularNoFollow(path44.resolve(cliValue(argv, "--worker-result")), "activated-host worker result").toString("utf8");
   const result2 = verifyActivatedHostConformanceReceipt({
     receipt,
     transcript,
@@ -37350,12 +37339,12 @@ function runPublicProjectCli(argv) {
   assertCliPairs(argv, /* @__PURE__ */ new Set(["--host", "--boundary", "--package-root", "--receipt", "--transcript", "--worker-result", "--out-dir"]), "public-project");
   const hostId = cliValue(argv, "--host");
   if (!HOSTS.includes(hostId)) throw new Error("--host must be claude-code-cli or codex-cli");
-  const boundary = loadAttestedMigrationBoundary(path43.resolve(cliValue(argv, "--boundary"))).boundary;
-  const packageRoot = fs27.realpathSync(path43.resolve(cliValue(argv, "--package-root")));
-  const receipt = JSON.parse(readRegularNoFollow(path43.resolve(cliValue(argv, "--receipt")), "activated-host receipt").toString("utf8"));
-  const transcript = readRegularNoFollow(path43.resolve(cliValue(argv, "--transcript")), "activated-host transcript").toString("utf8");
-  const workerResult = readRegularNoFollow(path43.resolve(cliValue(argv, "--worker-result")), "activated-host worker result").toString("utf8");
-  const publication = publishActivatedHostPublicEvidence(path43.resolve(cliValue(argv, "--out-dir")), {
+  const boundary = loadAttestedMigrationBoundary(path44.resolve(cliValue(argv, "--boundary"))).boundary;
+  const packageRoot = fs28.realpathSync(path44.resolve(cliValue(argv, "--package-root")));
+  const receipt = JSON.parse(readRegularNoFollow(path44.resolve(cliValue(argv, "--receipt")), "activated-host receipt").toString("utf8"));
+  const transcript = readRegularNoFollow(path44.resolve(cliValue(argv, "--transcript")), "activated-host transcript").toString("utf8");
+  const workerResult = readRegularNoFollow(path44.resolve(cliValue(argv, "--worker-result")), "activated-host worker result").toString("utf8");
+  const publication = publishActivatedHostPublicEvidence(path44.resolve(cliValue(argv, "--out-dir")), {
     receipt,
     transcript,
     workerResult,
@@ -37392,9 +37381,9 @@ function runWorkerCli(argv) {
   const hostId = cliValue(argv, "--host");
   const challenge = cliValue(argv, "--challenge");
   const capturedAt = cliValue(argv, "--captured-at");
-  const consumerIdentities = JSON.parse(readRegularNoFollow(path43.resolve(cliValue(argv, "--consumer-identities")), "consumer identities").toString("utf8"));
+  const consumerIdentities = JSON.parse(readRegularNoFollow(path44.resolve(cliValue(argv, "--consumer-identities")), "consumer identities").toString("utf8"));
   if (!validConsumerTreeSet(consumerIdentities)) throw new Error("--consumer-identities must bind the official website and benchmark trees");
-  const moduleBoundaryIdentityBytes = readRegularNoFollow(path43.resolve(cliValue(argv, "--module-boundary-identity")), "module-boundary identity");
+  const moduleBoundaryIdentityBytes = readRegularNoFollow(path44.resolve(cliValue(argv, "--module-boundary-identity")), "module-boundary identity");
   if (argv.includes("--module-boundary-identity-sha256") && sha256Hex4(moduleBoundaryIdentityBytes) !== cliValue(argv, "--module-boundary-identity-sha256")) {
     throw new Error("--module-boundary-identity bytes do not hash to the command-bound digest");
   }
@@ -37437,7 +37426,7 @@ function runWorkerCli(argv) {
   };
   const bytes = `${JSON.stringify(payload, null, 2)}
 `;
-  writeExclusive2(path43.resolve(cliValue(argv, "--out")), bytes, 384);
+  writeExclusive2(path44.resolve(cliValue(argv, "--out")), bytes, 384);
   process.stdout.write(`${result2.marker}:RESULT_SHA256:${sha256Hex4(bytes)}
 `);
   return 0;
@@ -37475,39 +37464,23 @@ function main() {
 if (require.main === module) main();
 // Annotate the CommonJS export names for ESM import in node:
 0 && (module.exports = {
-  ACTIVATED_HOST_CONFORMANCE_SCHEMA,
-  ACTIVATED_HOST_PUBLIC_EVIDENCE_SCHEMA,
-  ACTIVATED_HOST_PUBLIC_MANIFEST_SCHEMA,
-  ACTIVATED_HOST_WORKER_SCHEMA,
-  CODEX_PROBE_SKILL_NAME,
-  CODEX_PROBE_SKILL_PATH,
-  PLUGIN_SOURCE_REPOSITORY,
   activatedConsumerRoots,
-  activatedHostCaptureId,
   captureActivatedHostConformance,
   claudeEnvironment,
   codexExecutionWorkspace,
   containsSensitiveOutput,
   isolatedCodexEnvironment,
   openHostExecutable,
-  projectActivatedHostPublicEvidence,
   publishActivatedHostEvidence,
-  publishActivatedHostPublicEvidence,
   refreshSensitiveJsonValues,
-  releaseId,
   runActivatedConformanceWorker,
   runJsonCommand,
   sealActivatedWorkerRuntime,
   sensitiveJsonValues,
-  sha256Hex,
   snapshotConsumerContentTree,
   snapshotHostExecutable,
   snapshotOfficialConsumerGitTree,
   snapshotOfficialPluginSourceGitTree,
   snapshotPluginSourceContentTree,
-  spawnOpenExecutable,
-  validPluginSourceIdentity,
-  verifyActivatedHostConformanceReceipt,
-  verifyActivatedHostPublicEvidence,
-  verifyAttestedGeneratedRuntimePackage
+  spawnOpenExecutable
 });

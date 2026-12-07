@@ -61,8 +61,8 @@ that the gate evaluates — never a clean pass).
 
 Before resolving author/reviewer hosts, the broker takes a **provider-resolver
 input** computed from the run's resolved settings (the `review` projection of
-`.guild/settings.json`, produced by the settings resolver — `scripts/lib/settings-resolver.ts`).
-The detection + ranking is a pure library, `scripts/lib/provider-detect.ts`,
+`.guild/settings.json`, produced by the settings resolver — `src/domains/config/settings/settings-resolver.ts`).
+The detection + ranking is a pure library, `src/domains/config/models/provider-detect.ts`,
 which picks **WHO** reviews — never **HOW** they communicate. The packet/result/
 trail contract below is unchanged by provider choice (see
 [Communication contract is provider-invariant](#communication-contract-is-provider-invariant)).
@@ -92,7 +92,7 @@ re-implement detection in a prompt):
 
 The reviewer host the broker selects **is the run's resolved `adversarial` role**
 — `snapshot.roles.adversarial.substrate` (`RoleResolutionSet`, computed by
-`runStartPreflight` / `resolveRolesForRun`, `scripts/lib/role-resolver.ts`). This
+`runStartPreflight` / `resolveRolesForRun`, `src/domains/config/models/role-resolver.ts`). This
 is the capability-matrix-driven, different-family-for-`strong` resolution that the
 STRONG-independence rule below requires, decided **once at preflight** rather than
 re-guessed per gate. The DEFAULT Claude+Codex box resolves `adversarial = codex`
@@ -245,7 +245,7 @@ Unit 4:
 - result: `.guild/runs/<run-id>/review/<gate>/result-<round>.json` (`review_result.v1`)
 - trail: `.guild/runs/<run-id>/review/<gate>/trail.md`
 
-`scripts/lib/provider-detect.ts` deliberately returns only `{ provider, status,
+`src/domains/config/models/provider-detect.ts` deliberately returns only `{ provider, status,
 reason }` — it carries **no** transport/comms field. The broker remains the
 single owner of the packet/result/trail contract; host chat, `SendMessage`, or
 pane text stay optional decoration. Do not add a per-provider communication path.

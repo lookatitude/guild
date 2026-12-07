@@ -119,8 +119,9 @@ import { PHASE_TOKEN_TO_CHECKPOINT, writeCheckpoint } from "../../domains/evolve
 // already-written artifacts and run the pure 12-target classifier, so the checkpoint
 // carries a REAL verdict (not all-none) WITHOUT depending on the model running a CLI.
 import { classifyPhase, type ArtifactSet, type HandoffV2Block } from "../../domains/evolve/index.js";
-import { extractHandoffEnvelope } from "../../domains/review/index.js";
+import { extractHandoffEnvelope } from "../../domains/lifecycle/index.js";
 import { durableGuildDir } from "../../domains/state";
+import { GUILD_DIR_NAME } from "../../domains/state";
 
 function captureCapabilityBaseline(root: string, runId: string) {
   const hashes = snapshotTreeHashes(root);
@@ -1000,7 +1001,7 @@ function emitPhaseCheckpoint(root: string, runId: string, phase: string): void {
     writeCheckpoint({
       runId,
       phase: checkpointPhase,
-      evidenceRef: `.guild/runs/${runId}/run.yaml#phases_log`,
+      evidenceRef: `${GUILD_DIR_NAME}/runs/${runId}/run.yaml#phases_log`,
       guildRoot: root,
       decisions: decisions as never,
     });
@@ -1200,5 +1201,5 @@ export function writeSkippedFiles(
 
 /** The .guild-relative pointer for provenance.coverage.skipped_files_ref. */
 export function skippedFilesRef(runId: string): string {
-  return `.guild/runs/${runId}/learn/skipped-files.json`;
+  return `${GUILD_DIR_NAME}/runs/${runId}/learn/skipped-files.json`;
 }

@@ -147,6 +147,7 @@ import { writeTeamResult } from "../../domains/dispatch";
 import { type TeamYaml, sealTerminalAttemptWithSubstantiveEvidence, reconcileTerminalSubstantiveOperations, parseArgs, parseYaml, resolveOrchestratorHostKind, buildManifest, writeManifest, makeLaneModelPlanner, sha256Prefixed, emitTaskCellsV2, settleFailedCmuxTaskCells, ownedTmuxLanes, settleOwnedTmuxLanes, runCarriersAgreeOnPane, reapTmuxOrphanByCarrier, reportTmuxSettlement, recordTmuxLaunchCarriers, settleFailedTmuxLaunch, safeSegment, writeLaunchTeamResult, buildLaunchTeamResult, resolveLaunchBindingRef, resolveLifecycleRunId, loadHostManifests, loadCrossHostConfig, crossHostEnabled, applyStatuslineEnv, inProcessTransportPort } from "./agent-team-launcher-support";
 import { remoteTransportPort, tmuxTransportPort, cmuxTransportPort, resolveDispatchPort, readFrozenDispatchResolution, resolvedModeFromFrozen, scopedDirectRoles, writeScopedDirectRefusal, resolveAgentMode } from "./agent-team-launcher-lanes";
 import { runReapMode, runDismissCompletedMode } from "./agent-team-launcher-modes";
+import { GUILD_DIR_NAME } from "../../domains/state";
 
 export { type TerminalSubstantiveReconciliation, type AtomicTerminalSubstantiveResult, type OwnedTmuxLane, type TmuxSettlement, sealTerminalAttemptWithSubstantiveEvidence, reconcileTerminalSubstantiveOperations, parseYaml, emitTaskCellsV2, settleFailedCmuxTaskCells, ownedTmuxLanes, settleOwnedTmuxLanes, runCarriersAgreeOnPane, reapTmuxOrphanByCarrier, recordTmuxLaunchCarriers } from "./agent-team-launcher-support";
 
@@ -680,7 +681,7 @@ async function main(): Promise<void> {
         );
         process.stderr.write(
           `[agent-team-launcher] emitted ${written} in-process guild.task_assignment.v2 cell(s) → ` +
-            `.guild/runs/${runId}/task-cells/\n`,
+            `${GUILD_DIR_NAME}/runs/${runId}/task-cells/\n`,
         );
       }
       const runtime = createHostExecutionRuntime({
@@ -1136,7 +1137,7 @@ async function main(): Promise<void> {
             process.stderr.write(
               `[agent-team-launcher] ERROR: ${noEndpoint.length} specialist(s) route to a REMOTE host ` +
                 `with no SSH endpoint in defaults.cross_host.hosts:\n${lines}\n` +
-                `  Add defaults.cross_host.hosts["<host_id>"].address to .guild/settings.json\n` +
+                `  Add defaults.cross_host.hosts["<host_id>"].address to ${GUILD_DIR_NAME}/settings.json\n` +
                 `  or drop \`host:\` from team.yaml to keep those specialists local.\n`
             );
             process.exit(1);
@@ -1169,7 +1170,7 @@ async function main(): Promise<void> {
           if (!args.dryRun) {
             process.stdout.write(
               `[agent-team-launcher] emitted ${remoteCellsWritten} remote guild.task_assignment.v2 cell(s) → ` +
-                `.guild/runs/${runId}/task-cells/\n`,
+                `${GUILD_DIR_NAME}/runs/${runId}/task-cells/\n`,
             );
           }
 
@@ -1364,7 +1365,7 @@ async function main(): Promise<void> {
             if (emittedRemote > 0) {
               process.stdout.write(
                 `[agent-team-launcher] recorded ${emittedRemote} remote dispatch(es) → ` +
-                  `.guild/runs/${runId}/logs/v1.4-events.jsonl\n`,
+                  `${GUILD_DIR_NAME}/runs/${runId}/logs/v1.4-events.jsonl\n`,
               );
             }
             if (emittedRemote < remoteLaunchLanes.length) {
@@ -1579,7 +1580,7 @@ async function main(): Promise<void> {
     if (!args.dryRun) {
       process.stdout.write(
         `[agent-team-launcher] emitted ${localCellsWritten} tmux guild.task_assignment.v2 cell(s) → ` +
-          `.guild/runs/${runId}/task-cells/\n`,
+          `${GUILD_DIR_NAME}/runs/${runId}/task-cells/\n`,
       );
     }
   }
@@ -1758,7 +1759,7 @@ async function main(): Promise<void> {
     if (emitted > 0) {
       process.stdout.write(
         `[agent-team-launcher] recorded ${emitted} pane dispatch(es) → ` +
-          `.guild/runs/${runId}/logs/v1.4-events.jsonl\n`,
+          `${GUILD_DIR_NAME}/runs/${runId}/logs/v1.4-events.jsonl\n`,
       );
     }
     // The count sums emitTraceEvent's own per-write verdicts, so a shortfall is

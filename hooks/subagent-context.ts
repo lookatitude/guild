@@ -13,7 +13,7 @@
  * Exit:    Always 0 — a missing context never blocks a worker from starting.
  */
 
-import { defineHook, hookExit, kernelStdin } from "./lib/hook-io.js";
+import { defineHook, hookExit, kernelStdin } from "../src/runtime/hooks/hook-io.js";
 import { resolveGuildRoot } from "../src/domains/state/index.js";
 import { buildAdditionalContextEnvelope } from "../src/runtime/hooks/reanchor.js";
 import { takeLaneDelivery } from "../src/domains/lifecycle";

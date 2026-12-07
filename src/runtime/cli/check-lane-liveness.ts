@@ -21,10 +21,11 @@ export {
   type ReceiptEvidence,
   type LivenessReport,
 } from "../../domains/dispatch";
+import { GUILD_DIR_NAME } from "../../domains/state";
 
 // ── CLI entry ────────────────────────────────────────────────────────────────
 
-const USAGE = "usage: check-lane-liveness.ts --run-dir <abs .guild/runs/<id>>";
+const USAGE = `usage: check-lane-liveness.ts --run-dir <abs ${GUILD_DIR_NAME}/runs/<id>>`;
 
 export function runCheckLaneLivenessCli(argv: string[] = process.argv.slice(2)): number {
   let runDir: string | undefined;

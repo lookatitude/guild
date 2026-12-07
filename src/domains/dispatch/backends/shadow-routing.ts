@@ -46,9 +46,7 @@ import {
 import {
   assertWritableBinding,
 } from "../../lifecycle";
-import {
-  selfReferentialHash,
-} from "../../teams";
+import { selfReferentialHash } from "../../kernel";
 import { durableGuildDir, guardRunWrite } from "../../state";
 
 /**

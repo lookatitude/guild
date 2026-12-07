@@ -686,7 +686,7 @@ var init_deep_import_allowlist = __esm({
         // distribution move: the distribution barrel carries the release-conformance
         // evaluators, which must stay out of these bundles.
         ["hooks/update-check.ts", ["distribution/package/update-check"]],
-        ["hooks/lib/compatibility-skill-guard.ts", ["distribution/capability/compatibility-loader"]],
+        ["src/runtime/hooks/compatibility-skill-guard.ts", ["distribution/capability/compatibility-loader"]],
         ["src/runtime/cli/guild-run.ts", ["distribution/package/self-update", "distribution/package/update-check", "adapters/core/host-adapter-factory", "adapters/core/host-run-envelope"]],
         // The adapters barrel keeps the concrete per-host adapters out of every registry
         // consumer's bundle; only these launch-path CLIs reach the factory and contracts.
@@ -15419,7 +15419,7 @@ var init_config_defaults = __esm({
         // internal runtime imports so core settings code can load it before the
         // host-runtime layer). The literal key set below IS the full 16-id HOST_IDS
         // roster (host-registry-schema.ts) enumerated by hand; a test
-        // (scripts/lib/config-defaults-tiers-host-ids.test.ts) asserts the two
+        // (src/domains/config/settings/config-defaults-tiers-host-ids.test.ts) asserts the two
         // stay in sync so this can never silently drift again the way it had (7 of
         // 16 hosts were missing a slot before this fix). Only claude-code-cli has a
         // non-null model — every other host's registry row carries `models.<tier>.model:
@@ -20840,66 +20840,6 @@ var init_adoption_manifest = __esm({
   }
 });
 
-// src/domains/config/capability/project-capability-profile.ts
-var RESOLVER_MODES, RESOLVER_MODE_SET2, CONFIDENCE_GRADES, CONFIDENCE_SET, CANDIDATE_ACTIONS, CANDIDATE_ACTION_SET, CANDIDATE_KINDS, CANDIDATE_KIND_SET, EVIDENCE_SOURCES, EVIDENCE_SOURCE_SET, MUTATION_WINDOWS, MUTATION_WINDOW_SET, HISTORICAL_EVIDENCE_SOURCES, HISTORICAL_SOURCE_SET, MAX_PROFILE_BYTES;
-var init_project_capability_profile = __esm({
-  "src/domains/config/capability/project-capability-profile.ts"() {
-    init_config2();
-    RESOLVER_MODES = Object.freeze(["legacy", "observe", "shadow", "project-local", "strict"]);
-    RESOLVER_MODE_SET2 = new Set(RESOLVER_MODES);
-    CONFIDENCE_GRADES = Object.freeze(["high", "medium", "low"]);
-    CONFIDENCE_SET = new Set(CONFIDENCE_GRADES);
-    CANDIDATE_ACTIONS = Object.freeze(["propose", "observe", "defer"]);
-    CANDIDATE_ACTION_SET = new Set(CANDIDATE_ACTIONS);
-    CANDIDATE_KINDS = Object.freeze(["agent", "skill"]);
-    CANDIDATE_KIND_SET = new Set(CANDIDATE_KINDS);
-    EVIDENCE_SOURCES = Object.freeze([
-      "codebase_map",
-      "knowledge_graph",
-      "run",
-      "reflection",
-      "roster"
-    ]);
-    EVIDENCE_SOURCE_SET = new Set(EVIDENCE_SOURCES);
-    MUTATION_WINDOWS = Object.freeze(["run", "emission"]);
-    MUTATION_WINDOW_SET = new Set(MUTATION_WINDOWS);
-    HISTORICAL_EVIDENCE_SOURCES = Object.freeze(["run", "reflection"]);
-    HISTORICAL_SOURCE_SET = new Set(HISTORICAL_EVIDENCE_SOURCES);
-    MAX_PROFILE_BYTES = 256 * 1024;
-  }
-});
-
-// src/domains/config/capability/candidate-surface.ts
-var path47, RUNS_DIR, PROFILE_LEAF, PROFILE_MAX_BYTES, EMPTY_REASONS, EMPTY_TEXT;
-var init_candidate_surface = __esm({
-  "src/domains/config/capability/candidate-surface.ts"() {
-    init_state();
-    path47 = __toESM(require("path"));
-    init_project_capability_profile();
-    RUNS_DIR = `${GUILD_DIR_NAME}/runs`;
-    PROFILE_LEAF = path47.join("capability", "profile.json");
-    PROFILE_MAX_BYTES = 256 * 1024;
-    EMPTY_REASONS = Object.freeze([
-      "no_runs_directory",
-      "no_profile_found",
-      "profile_invalid",
-      "profile_too_large",
-      "invalid_options",
-      "profile_has_no_candidates",
-      "all_candidates_satisfied"
-    ]);
-    EMPTY_TEXT = Object.freeze({
-      no_runs_directory: "no runs yet \u2014 capability profiling has not run",
-      no_profile_found: "no capability profile emitted yet (run /guild:learn)",
-      profile_invalid: "the newest capability profile FAILED validation \u2014 treat it as absent",
-      profile_too_large: "the newest capability profile exceeds the size bound \u2014 not read",
-      invalid_options: "the surfacing options were malformed \u2014 nothing was read",
-      profile_has_no_candidates: "profiled, no candidates proposed",
-      all_candidates_satisfied: "all proposed candidates already exist in the roster"
-    });
-  }
-});
-
 // src/domains/config/capability/context-manager-contract.ts
 var CONTEXT_MANAGER_TOOLS, CONTEXT_MANAGER_WITHHELD_TOOLS, CONTEXT_MANAGER_CAPABILITY_SCOPE, CAPABILITY_SCOPE_SET, CONTEXT_MANAGER_FORBIDDEN_OPERATIONS, FORBIDDEN_OPERATION_SET, CONTEXT_MANAGER_WRITE_ROOTS, CONTEXT_MANAGER_FORBIDDEN_WRITE_ROOTS, CONTEXT_MANAGER_READ_ROOTS, CONTEXT_MANAGER_DENY_REASONS;
 var init_context_manager_contract = __esm({
@@ -20981,6 +20921,66 @@ var init_context_manager_contract = __esm({
 var init_federation_definition_manifest_ref = __esm({
   "src/domains/config/capability/federation-definition-manifest-ref.ts"() {
     init_state();
+  }
+});
+
+// src/domains/config/capability/project-capability-profile.ts
+var RESOLVER_MODES, RESOLVER_MODE_SET2, CONFIDENCE_GRADES, CONFIDENCE_SET, CANDIDATE_ACTIONS, CANDIDATE_ACTION_SET, CANDIDATE_KINDS, CANDIDATE_KIND_SET, EVIDENCE_SOURCES, EVIDENCE_SOURCE_SET, MUTATION_WINDOWS, MUTATION_WINDOW_SET, HISTORICAL_EVIDENCE_SOURCES, HISTORICAL_SOURCE_SET, MAX_PROFILE_BYTES;
+var init_project_capability_profile = __esm({
+  "src/domains/config/capability/project-capability-profile.ts"() {
+    init_config2();
+    RESOLVER_MODES = Object.freeze(["legacy", "observe", "shadow", "project-local", "strict"]);
+    RESOLVER_MODE_SET2 = new Set(RESOLVER_MODES);
+    CONFIDENCE_GRADES = Object.freeze(["high", "medium", "low"]);
+    CONFIDENCE_SET = new Set(CONFIDENCE_GRADES);
+    CANDIDATE_ACTIONS = Object.freeze(["propose", "observe", "defer"]);
+    CANDIDATE_ACTION_SET = new Set(CANDIDATE_ACTIONS);
+    CANDIDATE_KINDS = Object.freeze(["agent", "skill"]);
+    CANDIDATE_KIND_SET = new Set(CANDIDATE_KINDS);
+    EVIDENCE_SOURCES = Object.freeze([
+      "codebase_map",
+      "knowledge_graph",
+      "run",
+      "reflection",
+      "roster"
+    ]);
+    EVIDENCE_SOURCE_SET = new Set(EVIDENCE_SOURCES);
+    MUTATION_WINDOWS = Object.freeze(["run", "emission"]);
+    MUTATION_WINDOW_SET = new Set(MUTATION_WINDOWS);
+    HISTORICAL_EVIDENCE_SOURCES = Object.freeze(["run", "reflection"]);
+    HISTORICAL_SOURCE_SET = new Set(HISTORICAL_EVIDENCE_SOURCES);
+    MAX_PROFILE_BYTES = 256 * 1024;
+  }
+});
+
+// src/domains/config/capability/candidate-surface.ts
+var path47, RUNS_DIR, PROFILE_LEAF, PROFILE_MAX_BYTES, EMPTY_REASONS, EMPTY_TEXT;
+var init_candidate_surface = __esm({
+  "src/domains/config/capability/candidate-surface.ts"() {
+    init_state();
+    path47 = __toESM(require("path"));
+    init_project_capability_profile();
+    RUNS_DIR = `${GUILD_DIR_NAME}/runs`;
+    PROFILE_LEAF = path47.join("capability", "profile.json");
+    PROFILE_MAX_BYTES = 256 * 1024;
+    EMPTY_REASONS = Object.freeze([
+      "no_runs_directory",
+      "no_profile_found",
+      "profile_invalid",
+      "profile_too_large",
+      "invalid_options",
+      "profile_has_no_candidates",
+      "all_candidates_satisfied"
+    ]);
+    EMPTY_TEXT = Object.freeze({
+      no_runs_directory: "no runs yet \u2014 capability profiling has not run",
+      no_profile_found: "no capability profile emitted yet (run /guild:learn)",
+      profile_invalid: "the newest capability profile FAILED validation \u2014 treat it as absent",
+      profile_too_large: "the newest capability profile exceeds the size bound \u2014 not read",
+      invalid_options: "the surfacing options were malformed \u2014 nothing was read",
+      profile_has_no_candidates: "profiled, no candidates proposed",
+      all_candidates_satisfied: "all proposed candidates already exist in the roster"
+    });
   }
 });
 
@@ -21663,7 +21663,6 @@ var init_config2 = __esm({
     init_launch_mode();
     init_permission_policy();
     init_adoption_manifest();
-    init_candidate_surface();
     init_context_manager_contract();
     init_federation_definition_manifest_ref();
     init_profile_emit();
@@ -23409,7 +23408,7 @@ function applyNeutralLifecycleEvent(state, event) {
   }
 }
 
-// src/domains/lifecycle/neutral-conformance-core.ts
+// src/domains/lifecycle/neutral-conformance-scenarios.ts
 var NEUTRAL_SCENARIO_SUITE_ID = "guild.conformance_scenarios.v1";
 var NEUTRAL_SCENARIO_SUITE_VERSION = "1.0.0";
 var NEUTRAL_CORE_WAVE_OWNER = neutralFreeze({
@@ -23850,6 +23849,8 @@ function neutralFullSuiteExpectedDisposition(stableId2) {
   const at = NEUTRAL_FULL_SUITE_SCENARIO_IDS.indexOf(stableId2);
   return at === -1 ? null : NEUTRAL_FULL_SUITE_EXPECTED_DISPOSITIONS[at];
 }
+
+// src/domains/lifecycle/neutral-conformance-core.ts
 if (NEUTRAL_FULL_SUITE_SCENARIO_IDS.length !== NEUTRAL_FULL_SUITE_EXPECTED_OUTCOME_TYPES.length || NEUTRAL_FULL_SUITE_SCENARIO_IDS.length !== NEUTRAL_FULL_SUITE_EXPECTED_DISPOSITIONS.length) {
   throw new Error("neutral-conformance-core: the full-suite id, type, and disposition tables disagree in length");
 }
@@ -24895,64 +24896,7 @@ function evaluateNeutralConformanceDecision(evidence3, authority2) {
   });
 }
 
-// src/domains/lifecycle/neutral-core-boundary.ts
-var NEUTRAL_CORE_MEMBERS = Object.freeze([
-  "neutral-runtime-contracts.ts",
-  "neutral-gate-policy.ts",
-  "neutral-lifecycle-machine.ts",
-  "neutral-conformance-core.ts",
-  "neutral-conformance-assembly.ts",
-  "neutral-core-boundary.ts"
-]);
-var NEUTRAL_FORBIDDEN_BOUNDARY_MATCHERS = neutralFreeze([
-  {
-    id: "host_adapter",
-    boundary: "host-adapters",
-    pattern: new RegExp("(^|/)(host-runtime|host-adapter|host-adapters|[a-z0-9-]+-host-adapter)(/|$)")
-  },
-  {
-    id: "hook_implementation",
-    boundary: "compatibility-shims",
-    pattern: new RegExp("(^|/)hooks(/|$)")
-  },
-  {
-    id: "wrapper_or_launcher",
-    boundary: "execution-transports",
-    pattern: new RegExp("(launcher|wrapper|guild-run|agent-team|agent-bus)")
-  },
-  {
-    id: "execution_transport",
-    boundary: "execution-transports",
-    pattern: new RegExp("(pane-adapter|pane|tmux|remote-exec|process-exec|transport|dispatch)")
-  },
-  {
-    id: "benchmark_internals",
-    boundary: "benchmark-internals",
-    pattern: new RegExp("(^|/)(benchmark|benchmarks|evals)(/|$)")
-  },
-  {
-    id: "website_internals",
-    boundary: "website-internals",
-    pattern: new RegExp("(^|/)(website|site|docs-site)(/|$)")
-  },
-  {
-    id: "generated_mirror",
-    boundary: "generated-projections",
-    pattern: new RegExp("(^|/)(resources|dist)(/|$)")
-  },
-  {
-    id: "compatibility_shim",
-    boundary: "compatibility-shims",
-    pattern: new RegExp("(^|/)(scripts|shim|shims|compat)(/|$)")
-  },
-  {
-    id: "node_io_builtin",
-    boundary: "node-runtime",
-    pattern: new RegExp(
-      "^(node:)?(fs|path|os|child_process|crypto|net|http|https|process|worker_threads|readline|tty|zlib|stream|url|util|module|vm|dns|cluster)$"
-    )
-  }
-]);
+// src/domains/lifecycle/neutral-source-reader.ts
 function isIdentStart(ch) {
   return ch >= "a" && ch <= "z" || ch >= "A" && ch <= "Z" || ch === "_" || ch === "$";
 }
@@ -25332,6 +25276,67 @@ function extractNeutralImportEdges(source) {
   }
   return edges;
 }
+
+// src/domains/lifecycle/neutral-core-boundary.ts
+var NEUTRAL_CORE_MEMBERS = Object.freeze([
+  "neutral-runtime-contracts.ts",
+  "neutral-gate-policy.ts",
+  "neutral-lifecycle-machine.ts",
+  "neutral-conformance-scenarios.ts",
+  "neutral-conformance-core.ts",
+  "neutral-conformance-assembly.ts",
+  "neutral-source-reader.ts",
+  "neutral-core-boundary.ts"
+]);
+var NEUTRAL_FORBIDDEN_BOUNDARY_MATCHERS = neutralFreeze([
+  {
+    id: "host_adapter",
+    boundary: "host-adapters",
+    pattern: new RegExp("(^|/)(host-runtime|host-adapter|host-adapters|[a-z0-9-]+-host-adapter)(/|$)")
+  },
+  {
+    id: "hook_implementation",
+    boundary: "compatibility-shims",
+    pattern: new RegExp("(^|/)hooks(/|$)")
+  },
+  {
+    id: "wrapper_or_launcher",
+    boundary: "execution-transports",
+    pattern: new RegExp("(launcher|wrapper|guild-run|agent-team|agent-bus)")
+  },
+  {
+    id: "execution_transport",
+    boundary: "execution-transports",
+    pattern: new RegExp("(pane-adapter|pane|tmux|remote-exec|process-exec|transport|dispatch)")
+  },
+  {
+    id: "benchmark_internals",
+    boundary: "benchmark-internals",
+    pattern: new RegExp("(^|/)(benchmark|benchmarks|evals)(/|$)")
+  },
+  {
+    id: "website_internals",
+    boundary: "website-internals",
+    pattern: new RegExp("(^|/)(website|site|docs-site)(/|$)")
+  },
+  {
+    id: "generated_mirror",
+    boundary: "generated-projections",
+    pattern: new RegExp("(^|/)(resources|dist)(/|$)")
+  },
+  {
+    id: "compatibility_shim",
+    boundary: "compatibility-shims",
+    pattern: new RegExp("(^|/)(scripts|shim|shims|compat)(/|$)")
+  },
+  {
+    id: "node_io_builtin",
+    boundary: "node-runtime",
+    pattern: new RegExp(
+      "^(node:)?(fs|path|os|child_process|crypto|net|http|https|process|worker_threads|readline|tty|zlib|stream|url|util|module|vm|dns|cluster)$"
+    )
+  }
+]);
 var NEUTRAL_PURE_INTRINSIC_ROOTS = neutralFreeze([
   "Object",
   "Array",
@@ -29174,9 +29179,6 @@ init_security();
 var QA_POLICY_KINDS = Object.freeze(["security", "adversarial_security", "ui", "ux", "quality", "project_specific"]);
 var MAX_INPUT_FILE_BYTES = 1024 * 1024;
 
-// src/domains/lifecycle/index.ts
-init_state();
-
 // src/domains/lifecycle/loops/learning-checkpoint-5.ts
 var CHECKPOINT_VERDICTS = Object.freeze([
   "decision",
@@ -29347,9 +29349,6 @@ var REPORT_GATES = Object.freeze({
   "verify-done": "verify-done",
   "product.qa": "quality"
 });
-
-// src/domains/lifecycle/index.ts
-init_telemetry();
 
 // src/domains/lifecycle/documents/document-safe.ts
 var DOCUMENTS_ERROR_NAMESPACE = "guild.documents";
@@ -30904,6 +30903,7 @@ init_state();
 init_telemetry();
 
 // src/domains/lifecycle/loops/loop-events.ts
+init_telemetry();
 var LOOP_EVENT_KINDS = Object.freeze([
   "harvest_event",
   "redirect_event",
@@ -35504,13 +35504,138 @@ var RemoteTeamBackend = class {
 };
 
 // src/domains/dispatch/backends/shadow-routing.ts
-var fs58 = __toESM(require("fs"));
-var path71 = __toESM(require("path"));
+var fs54 = __toESM(require("fs"));
+var path67 = __toESM(require("path"));
 init_config2();
 init_config2();
-
-// src/domains/teams/index.ts
 init_kernel();
+init_state();
+var SHADOW_COMPARISON_SCHEMA = "guild.shadow_comparison.v1";
+function runShadowResolution(input) {
+  if (input.flags["model_routing.shadow"] !== "on") {
+    return { ran: false, reason: "model_routing.shadow is off (M1 not graduated for this scope)" };
+  }
+  const receipt = resolve25(input.resolveInputs);
+  const failedClosed = typeof receipt["failed_closed"] === "string" ? receipt["failed_closed"] : null;
+  const selection2 = receipt.selection;
+  const shadowModel = !failedClosed && selection2 && typeof selection2["model"] === "string" ? selection2["model"] : null;
+  const comparison = {
+    schema_version: SHADOW_COMPARISON_SCHEMA,
+    run_id: String(receipt.run_id ?? "unbound"),
+    dispatch_id: String(receipt.dispatch_id ?? "unbound"),
+    shadow: {
+      model: shadowModel,
+      effort: !failedClosed && selection2 && typeof selection2["effort"] === "string" ? selection2["effort"] : null,
+      resolution_core_hash: typeof receipt.resolution_core_hash === "string" ? receipt.resolution_core_hash : null,
+      failed_closed: failedClosed
+    },
+    legacy: { model: input.legacy.model, source: input.legacy.source ?? "legacy" },
+    match: shadowModel !== null && shadowModel === input.legacy.model,
+    comparable: shadowModel !== null
+  };
+  const comparison_hash = selfReferentialHash(
+    { ...comparison, comparison_hash: "" },
+    "comparison_hash"
+  );
+  return {
+    ran: true,
+    reason: "shadow resolution recorded (no dispatch effect)",
+    receipt,
+    comparison: { ...comparison, comparison_hash }
+  };
+}
+function persistShadowArtifacts(root, result2, binding) {
+  if (!result2.ran || !result2.receipt || !result2.comparison) {
+    return { receiptPath: null, comparisonPath: null };
+  }
+  if (result2.receipt.run_id !== binding.run_id || result2.comparison.run_id !== binding.run_id) {
+    throw new Error(
+      `run_binding_mismatch: shadow artifacts for run "${String(result2.receipt.run_id)}" cannot be written under binding for run "${binding.run_id}" \u2014 refusing`
+    );
+  }
+  const verified = assertWritableBinding({
+    root,
+    run_id: binding.run_id,
+    binding_ref: binding.binding_ref
+  });
+  const dispatchId = String(result2.receipt.dispatch_id);
+  const dir = path67.join(durableGuildDir(root), "runs", verified.run_id, "shadow");
+  const writeAtomic = (target, body) => {
+    const tmp = `${target}.tmp-${process.pid}`;
+    guardRunWrite(target, () => {
+      fs54.mkdirSync(dir, { recursive: true });
+      fs54.writeFileSync(tmp, body, "utf8");
+      fs54.renameSync(tmp, target);
+    });
+  };
+  const receiptPath = path67.join(dir, `${dispatchId}.shadow-receipt.json`);
+  const comparisonPath = path67.join(dir, `${dispatchId}.shadow-comparison.json`);
+  writeAtomic(receiptPath, JSON.stringify(result2.receipt, null, 2) + "\n");
+  writeAtomic(comparisonPath, JSON.stringify(result2.comparison, null, 2) + "\n");
+  return { receiptPath, comparisonPath };
+}
+function selectDispatchModel(input) {
+  const gate = gateM2(input.flags, input.m2Evidence);
+  const legacyOut = {
+    source: "legacy",
+    model: input.legacy.model,
+    effort: null,
+    reason: ""
+  };
+  if (!gate.active) {
+    return { ...legacyOut, reason: `v2 routing inactive: ${gate.reason}` };
+  }
+  const receipt = resolve25(input.resolveInputs);
+  const failedClosed = typeof receipt["failed_closed"] === "string" ? receipt["failed_closed"] : null;
+  const selection2 = receipt.selection;
+  if (failedClosed || !selection2 || typeof selection2["model"] !== "string") {
+    return {
+      ...legacyOut,
+      reason: `v2 resolver fail-closed (${failedClosed ?? "no selection"}) \u2014 legacy selection retained, nothing substituted silently`
+    };
+  }
+  return {
+    source: "v2",
+    model: selection2["model"],
+    effort: typeof selection2["effort"] === "string" ? selection2["effort"] : null,
+    dispatch_id: String(receipt.dispatch_id),
+    resolution_core_hash: typeof receipt.resolution_core_hash === "string" ? receipt.resolution_core_hash : void 0,
+    receipt,
+    reason: gate.reason
+  };
+}
+function planDispatchModel(input) {
+  const gate = gateM2(input.flags, input.m2Evidence);
+  const shadow = runShadowResolution({
+    flags: input.flags,
+    resolveInputs: input.resolveInputs,
+    legacy: input.legacy
+  });
+  const selection2 = selectDispatchModel({
+    flags: input.flags,
+    m2Evidence: input.m2Evidence,
+    resolveInputs: input.resolveInputs,
+    legacy: input.legacy
+  });
+  return { selection: selection2, shadow, gate };
+}
+function confirmationKeyForReceipt(receipt) {
+  const refs = receipt.refs ?? {};
+  const selection2 = receipt.selection;
+  const request = receipt.request;
+  return {
+    run_id: String(receipt.run_id ?? ""),
+    purpose: typeof request?.["purpose"] === "string" ? request["purpose"] : "",
+    target_id: typeof selection2?.["target_id"] === "string" ? selection2["target_id"] : "",
+    policy_hash: refs["policy"]?.sha256 ?? "",
+    catalog_hash: refs["catalog_snapshot"]?.sha256 ?? "",
+    fallback_hash: typeof receipt.fallback_hash === "string" ? receipt.fallback_hash : ""
+  };
+}
+
+// src/domains/dispatch/backends/specialist-identity.ts
+var crypto17 = __toESM(require("crypto"));
+var import_util6 = require("util");
 
 // src/domains/teams/roster/roster.ts
 init_kernel();
@@ -35882,8 +36007,8 @@ function validateTeamResultV1Inner(obj) {
 }
 
 // src/domains/teams/compose/station-signals.ts
-var fs54 = __toESM(require("fs"));
-var path67 = __toESM(require("path"));
+var fs55 = __toESM(require("fs"));
+var path68 = __toESM(require("path"));
 init_state();
 init_kernel();
 var STATION_SIGNAL_KEYS = Object.freeze([
@@ -35908,9 +36033,9 @@ function teamArtifactPath(cwd, runId, kind, station, guildDir = GUILD_DIR_NAME) 
   if (!isStation(station)) {
     throw new Error(`unknown station "${station}" \u2014 cannot emit a team artifact for it`);
   }
-  const runDir5 = path67.join(cwd, guildDir, "runs", runId);
-  const p = path67.join(runDir5, kind, `${station}.json`);
-  if (!isWithin(path67.resolve(p), path67.resolve(runDir5))) {
+  const runDir5 = path68.join(cwd, guildDir, "runs", runId);
+  const p = path68.join(runDir5, kind, `${station}.json`);
+  if (!isWithin(path68.resolve(p), path68.resolve(runDir5))) {
     throw new Error(`refusing ${kind}/${station}.json \u2014 path escapes the run tree`);
   }
   return p;
@@ -35920,12 +36045,12 @@ function prepareEmitDir(cwd, runId, filePath, guildDir, label) {
   if (isRefused(prepared)) {
     throw new Error(`${label}: refusing to write outside the run tree [${prepared.code}]`);
   }
-  const rel3 = path67.relative(path67.join(prepared.realRoot, guildDir, "runs"), prepared.realDir);
-  if (rel3 === "" || rel3.startsWith("..") || path67.isAbsolute(rel3) || rel3.split(path67.sep)[0] !== runId) {
+  const rel3 = path68.relative(path68.join(prepared.realRoot, guildDir, "runs"), prepared.realDir);
+  if (rel3 === "" || rel3.startsWith("..") || path68.isAbsolute(rel3) || rel3.split(path68.sep)[0] !== runId) {
     throw new Error(`${label}: refusing to write outside the run tree (symlinked path)`);
   }
   try {
-    if (fs54.lstatSync(filePath).isSymbolicLink()) {
+    if (fs55.lstatSync(filePath).isSymbolicLink()) {
       throw new Error(`${label}: refusing \u2014 symlinked run path segment: ${filePath}`);
     }
   } catch (err) {
@@ -35936,17 +36061,17 @@ function writeTeamArtifactBytes(cwd, runId, kind, station, bytes, opts, label) {
   const guildDir = opts.guildDir ?? GUILD_DIR_NAME;
   const p = teamArtifactPath(cwd, runId, kind, station, guildDir);
   prepareEmitDir(cwd, runId, p, guildDir, label);
-  fs54.writeFileSync(p, bytes);
+  fs55.writeFileSync(p, bytes);
   return p;
 }
 
 // src/domains/teams/compose/team-file.ts
-var fs55 = __toESM(require("fs"));
-var path68 = __toESM(require("path"));
+var fs56 = __toESM(require("fs"));
+var path69 = __toESM(require("path"));
 init_state();
 init_state();
 function slugFromTeamPath(teamPath) {
-  const base = path68.basename(teamPath);
+  const base = path69.basename(teamPath);
   const noYaml = base.replace(/\.ya?ml$/i, "");
   const lastDot = noYaml.lastIndexOf(".");
   if (lastDot > 0 && isCanonicalPhase(noYaml.slice(lastDot + 1))) {
@@ -35955,7 +36080,7 @@ function slugFromTeamPath(teamPath) {
   return noYaml;
 }
 function phaseFromTeamPath(teamPath) {
-  const noYaml = path68.basename(teamPath).replace(/\.ya?ml$/i, "");
+  const noYaml = path69.basename(teamPath).replace(/\.ya?ml$/i, "");
   const lastDot = noYaml.lastIndexOf(".");
   if (lastDot > 0) {
     const candidate = noYaml.slice(lastDot + 1);
@@ -35968,10 +36093,10 @@ function readActivePhase(cwd, runId) {
     const guildRoot = resolveGuildRoot(cwd);
     const id3 = runId;
     if (!id3) return null;
-    const runYaml = path68.join(durableGuildDir(guildRoot), "runs", id3, "run.yaml");
+    const runYaml = path69.join(durableGuildDir(guildRoot), "runs", id3, "run.yaml");
     let raw;
     try {
-      raw = fs55.readFileSync(runYaml, "utf8");
+      raw = fs56.readFileSync(runYaml, "utf8");
     } catch {
       return null;
     }
@@ -36442,8 +36567,8 @@ function dispatchGate(proposal, decision) {
 provideTeamApprovalPort({ validateProposal, dispatchGate: (proposal, decision) => dispatchGate(proposal, decision) });
 
 // src/domains/teams/compose/team-decision-surface.ts
-var fs56 = __toESM(require("fs"));
-var path69 = __toESM(require("path"));
+var fs57 = __toESM(require("fs"));
+var path70 = __toESM(require("path"));
 init_state();
 init_kernel();
 
@@ -36461,12 +36586,12 @@ var DECISION_VOCABULARY = Object.freeze([
 ]);
 function realTrailFs() {
   return {
-    readdir: (dir) => fs56.existsSync(dir) ? fs56.readdirSync(dir).sort() : [],
-    readFile: (p) => fs56.existsSync(p) ? fs56.readFileSync(p, "utf8") : null
+    readdir: (dir) => fs57.existsSync(dir) ? fs57.readdirSync(dir).sort() : [],
+    readFile: (p) => fs57.existsSync(p) ? fs57.readFileSync(p, "utf8") : null
   };
 }
 function teamPlanDir(cwd, runId, guildDir = GUILD_DIR_NAME) {
-  return path69.join(cwd, guildDir, "runs", runId, "team-plan");
+  return path70.join(cwd, guildDir, "runs", runId, "team-plan");
 }
 function loadPersistedDecisions(cwd, runId, phase, opts = {}) {
   const f = opts.fs ?? realTrailFs();
@@ -36475,7 +36600,7 @@ function loadPersistedDecisions(cwd, runId, phase, opts = {}) {
   const out = [];
   for (const name of f.readdir(dir)) {
     if (!name.startsWith(prefix) || !name.endsWith(".yaml")) continue;
-    const p = path69.join(dir, name);
+    const p = path70.join(dir, name);
     const raw = f.readFile(p);
     if (raw === null) continue;
     let parsed;
@@ -36507,7 +36632,7 @@ function loadPersistedProposals(cwd, runId, phase, opts = {}) {
   const out = [];
   for (const name of f.readdir(dir)) {
     if (!name.startsWith(prefix) || !name.endsWith(".yaml")) continue;
-    const p = path69.join(dir, name);
+    const p = path70.join(dir, name);
     const raw = f.readFile(p);
     if (raw === null) continue;
     let parsed;
@@ -36667,8 +36792,8 @@ function preDispatchGate(proposal, decisions) {
 }
 
 // src/domains/teams/compose/dispatch-approval.ts
-var fs57 = __toESM(require("fs"));
-var path70 = __toESM(require("path"));
+var fs58 = __toESM(require("fs"));
+var path71 = __toESM(require("path"));
 init_state();
 var APPROVAL_OVERRIDE_ENV = "GUILD_DISPATCH_APPROVAL_OVERRIDE";
 var OVERRIDE_AUDIT_FILE = "dispatch-approval-overrides.jsonl";
@@ -36688,8 +36813,8 @@ var OVERRIDE_RECORD_KIND = "guild.dispatch_approval_override.v1";
 function recordApprovalOverride(input) {
   const guildDir = input.guildDir ?? GUILD_DIR_NAME;
   const hasRun = input.runId.trim().length > 0;
-  const dir = hasRun ? path70.join(input.cwd, guildDir, "runs", input.runId) : path70.join(input.cwd, guildDir, "artifacts", "audits");
-  const target = path70.join(dir, OVERRIDE_AUDIT_FILE);
+  const dir = hasRun ? path71.join(input.cwd, guildDir, "runs", input.runId) : path71.join(input.cwd, guildDir, "artifacts", "audits");
+  const target = path71.join(dir, OVERRIDE_AUDIT_FILE);
   const record = {};
   record["schema_version"] = OVERRIDE_RECORD_KIND;
   record["recorded_at"] = input.now ?? (/* @__PURE__ */ new Date()).toISOString();
@@ -36702,8 +36827,8 @@ function recordApprovalOverride(input) {
   record["override_reason"] = input.override_reason;
   record["degradation"] = true;
   guardRunWrite(target, () => {
-    fs57.mkdirSync(dir, { recursive: true });
-    fs57.appendFileSync(target, JSON.stringify(record) + "\n", "utf8");
+    fs58.mkdirSync(dir, { recursive: true });
+    fs58.appendFileSync(target, JSON.stringify(record) + "\n", "utf8");
   });
   return target;
 }
@@ -36945,134 +37070,7 @@ var TEMPLATE_V1_EXAMPLE = deepFreeze({
   release_gates: ["all tests pass", "changelog entry written"]
 });
 
-// src/domains/dispatch/backends/shadow-routing.ts
-init_state();
-var SHADOW_COMPARISON_SCHEMA = "guild.shadow_comparison.v1";
-function runShadowResolution(input) {
-  if (input.flags["model_routing.shadow"] !== "on") {
-    return { ran: false, reason: "model_routing.shadow is off (M1 not graduated for this scope)" };
-  }
-  const receipt = resolve25(input.resolveInputs);
-  const failedClosed = typeof receipt["failed_closed"] === "string" ? receipt["failed_closed"] : null;
-  const selection2 = receipt.selection;
-  const shadowModel = !failedClosed && selection2 && typeof selection2["model"] === "string" ? selection2["model"] : null;
-  const comparison = {
-    schema_version: SHADOW_COMPARISON_SCHEMA,
-    run_id: String(receipt.run_id ?? "unbound"),
-    dispatch_id: String(receipt.dispatch_id ?? "unbound"),
-    shadow: {
-      model: shadowModel,
-      effort: !failedClosed && selection2 && typeof selection2["effort"] === "string" ? selection2["effort"] : null,
-      resolution_core_hash: typeof receipt.resolution_core_hash === "string" ? receipt.resolution_core_hash : null,
-      failed_closed: failedClosed
-    },
-    legacy: { model: input.legacy.model, source: input.legacy.source ?? "legacy" },
-    match: shadowModel !== null && shadowModel === input.legacy.model,
-    comparable: shadowModel !== null
-  };
-  const comparison_hash = selfReferentialHash(
-    { ...comparison, comparison_hash: "" },
-    "comparison_hash"
-  );
-  return {
-    ran: true,
-    reason: "shadow resolution recorded (no dispatch effect)",
-    receipt,
-    comparison: { ...comparison, comparison_hash }
-  };
-}
-function persistShadowArtifacts(root, result2, binding) {
-  if (!result2.ran || !result2.receipt || !result2.comparison) {
-    return { receiptPath: null, comparisonPath: null };
-  }
-  if (result2.receipt.run_id !== binding.run_id || result2.comparison.run_id !== binding.run_id) {
-    throw new Error(
-      `run_binding_mismatch: shadow artifacts for run "${String(result2.receipt.run_id)}" cannot be written under binding for run "${binding.run_id}" \u2014 refusing`
-    );
-  }
-  const verified = assertWritableBinding({
-    root,
-    run_id: binding.run_id,
-    binding_ref: binding.binding_ref
-  });
-  const dispatchId = String(result2.receipt.dispatch_id);
-  const dir = path71.join(durableGuildDir(root), "runs", verified.run_id, "shadow");
-  const writeAtomic = (target, body) => {
-    const tmp = `${target}.tmp-${process.pid}`;
-    guardRunWrite(target, () => {
-      fs58.mkdirSync(dir, { recursive: true });
-      fs58.writeFileSync(tmp, body, "utf8");
-      fs58.renameSync(tmp, target);
-    });
-  };
-  const receiptPath = path71.join(dir, `${dispatchId}.shadow-receipt.json`);
-  const comparisonPath = path71.join(dir, `${dispatchId}.shadow-comparison.json`);
-  writeAtomic(receiptPath, JSON.stringify(result2.receipt, null, 2) + "\n");
-  writeAtomic(comparisonPath, JSON.stringify(result2.comparison, null, 2) + "\n");
-  return { receiptPath, comparisonPath };
-}
-function selectDispatchModel(input) {
-  const gate = gateM2(input.flags, input.m2Evidence);
-  const legacyOut = {
-    source: "legacy",
-    model: input.legacy.model,
-    effort: null,
-    reason: ""
-  };
-  if (!gate.active) {
-    return { ...legacyOut, reason: `v2 routing inactive: ${gate.reason}` };
-  }
-  const receipt = resolve25(input.resolveInputs);
-  const failedClosed = typeof receipt["failed_closed"] === "string" ? receipt["failed_closed"] : null;
-  const selection2 = receipt.selection;
-  if (failedClosed || !selection2 || typeof selection2["model"] !== "string") {
-    return {
-      ...legacyOut,
-      reason: `v2 resolver fail-closed (${failedClosed ?? "no selection"}) \u2014 legacy selection retained, nothing substituted silently`
-    };
-  }
-  return {
-    source: "v2",
-    model: selection2["model"],
-    effort: typeof selection2["effort"] === "string" ? selection2["effort"] : null,
-    dispatch_id: String(receipt.dispatch_id),
-    resolution_core_hash: typeof receipt.resolution_core_hash === "string" ? receipt.resolution_core_hash : void 0,
-    receipt,
-    reason: gate.reason
-  };
-}
-function planDispatchModel(input) {
-  const gate = gateM2(input.flags, input.m2Evidence);
-  const shadow = runShadowResolution({
-    flags: input.flags,
-    resolveInputs: input.resolveInputs,
-    legacy: input.legacy
-  });
-  const selection2 = selectDispatchModel({
-    flags: input.flags,
-    m2Evidence: input.m2Evidence,
-    resolveInputs: input.resolveInputs,
-    legacy: input.legacy
-  });
-  return { selection: selection2, shadow, gate };
-}
-function confirmationKeyForReceipt(receipt) {
-  const refs = receipt.refs ?? {};
-  const selection2 = receipt.selection;
-  const request = receipt.request;
-  return {
-    run_id: String(receipt.run_id ?? ""),
-    purpose: typeof request?.["purpose"] === "string" ? request["purpose"] : "",
-    target_id: typeof selection2?.["target_id"] === "string" ? selection2["target_id"] : "",
-    policy_hash: refs["policy"]?.sha256 ?? "",
-    catalog_hash: refs["catalog_snapshot"]?.sha256 ?? "",
-    fallback_hash: typeof receipt.fallback_hash === "string" ? receipt.fallback_hash : ""
-  };
-}
-
 // src/domains/dispatch/backends/specialist-identity.ts
-var crypto17 = __toESM(require("crypto"));
-var import_util6 = require("util");
 var SPECIALIST_TYPE_SCHEMA = "guild.specialist_type.v2";
 var SPECIALIST_PROFILE_SCHEMA = "guild.specialist_profile.v1";
 var MODEL_TIERS = Object.freeze(["cheap", "mid", "powerful"]);
@@ -39244,120 +39242,6 @@ init_telemetry();
 init_config2();
 init_config2();
 init_state();
-
-// src/domains/review/receipts/advisory-record.ts
-init_config2();
-var ADVISORY_BACKENDS = Object.freeze([
-  "tmux_team",
-  "host_subagents",
-  "single_agent"
-]);
-var ADVISORY_CONFIDENCE = Object.freeze(["high", "medium", "low"]);
-var ADVISORY_PHASES = Object.freeze([
-  "init",
-  "ideation",
-  "planning",
-  "execution",
-  "review",
-  "ops",
-  "reflect"
-]);
-var BACKEND_SET = new Set(ADVISORY_BACKENDS);
-var CONFIDENCE_SET2 = new Set(ADVISORY_CONFIDENCE);
-var SUBSTRATE_SET = new Set(ADVISORY_SUBSTRATES);
-
-// src/domains/review/broker/codex-review-trail.ts
-var ALLOWED_FINAL_STATUS = Object.freeze([
-  "satisfied",
-  "skipped-codex-unavailable",
-  "cap-pushback-recorded",
-  "cap-verification-only"
-]);
-
-// src/domains/review/receipts/result-contracts.ts
-init_kernel();
-var EXISTING_CONTRACTS = deepFreeze([
-  {
-    wire_schema_version: "guild.handoff.v2",
-    status: "exists",
-    validator_kind: "strict",
-    source_path: "plugin/src/domains/lifecycle/documents/handoff-v2.ts",
-    purpose: "Specialist lane result (dispatch envelope).",
-    live_caller: { path: "src/runtime/cli/task-cell-host-conformance-cli.ts", call: "normalizeResult" }
-  },
-  {
-    wire_schema_version: "review_result.v1",
-    // NOTE: no `guild.` prefix (correction #1).
-    status: "exists",
-    validator_kind: "lenient",
-    source_path: "plugin/src/runtime/cli/verify-gate-pass.ts",
-    // correction #2.
-    purpose: "Advisory/adversarial review result (gate-pass binding).",
-    live_caller: { path: "src/domains/dispatch/communication/review-gate-pass.ts", call: "parseReviewResult" }
-  },
-  {
-    wire_schema_version: "guild.phase_result.v1",
-    status: "exists",
-    validator_kind: "strict",
-    source_path: "plugin/src/domains/review/receipts/result-contracts-v2.ts",
-    purpose: "Phase close summary and gate predicate.",
-    legacy_only: true
-  },
-  {
-    wire_schema_version: "guild.permission_receipt.v1",
-    status: "exists",
-    validator_kind: "strict",
-    source_path: "plugin/src/domains/review/receipts/result-contracts-v2.ts",
-    purpose: "Requested/selected host mode and gate policy.",
-    legacy_only: true
-  },
-  {
-    wire_schema_version: "guild.host_event.v1",
-    status: "exists",
-    validator_kind: "strict",
-    source_path: "plugin/src/domains/review/receipts/result-contracts-v2.ts",
-    purpose: "Normalized hook/tool/session event.",
-    legacy_only: true
-  },
-  {
-    wire_schema_version: "guild.qa_result.v1",
-    status: "exists",
-    validator_kind: "strict",
-    source_path: "plugin/src/domains/review/receipts/result-contracts-v2.ts",
-    purpose: "Test matrix execution, gaps, failures, release predicate.",
-    legacy_only: true
-  }
-]);
-var DEFERRED_CONTRACTS = Object.freeze([]);
-var RESULT_CONTRACTS = Object.freeze([
-  ...EXISTING_CONTRACTS,
-  ...DEFERRED_CONTRACTS
-]);
-var PHASE1_NORMALIZER_TARGETS = sealSet(
-  EXISTING_CONTRACTS.filter((c) => c.live_caller !== void 0 && c.legacy_only !== true).map((c) => c.wire_schema_version),
-  "PHASE1_NORMALIZER_TARGETS"
-);
-
-// src/domains/review/receipts/review-pairing.ts
-init_config2();
-init_config2();
-
-// src/domains/review/receipts/review-progress.ts
-var REVIEW_PROGRESS_STATES = Object.freeze([
-  "launched",
-  "running",
-  "heartbeat",
-  "activity",
-  "no_output",
-  "reviewer_error",
-  "tool_error",
-  "cancelled",
-  "skipped",
-  "succeeded"
-]);
-var STATE_SET = new Set(REVIEW_PROGRESS_STATES);
-
-// src/domains/distribution/capability/migration-evidence-support.ts
 init_kernel();
 init_state();
 init_security();
@@ -44514,6 +44398,120 @@ var RELEASE_INTEGRATION_CONTROLS = neutralFreeze(
 // src/domains/distribution/inventory/build-inventory.ts
 var path86 = __toESM(require("node:path"));
 init_state();
+
+// src/domains/review/receipts/advisory-record.ts
+init_config2();
+var ADVISORY_BACKENDS = Object.freeze([
+  "tmux_team",
+  "host_subagents",
+  "single_agent"
+]);
+var ADVISORY_CONFIDENCE = Object.freeze(["high", "medium", "low"]);
+var ADVISORY_PHASES = Object.freeze([
+  "init",
+  "ideation",
+  "planning",
+  "execution",
+  "review",
+  "ops",
+  "reflect"
+]);
+var BACKEND_SET = new Set(ADVISORY_BACKENDS);
+var CONFIDENCE_SET2 = new Set(ADVISORY_CONFIDENCE);
+var SUBSTRATE_SET = new Set(ADVISORY_SUBSTRATES);
+
+// src/domains/review/broker/codex-review-trail.ts
+var ALLOWED_FINAL_STATUS = Object.freeze([
+  "satisfied",
+  "skipped-codex-unavailable",
+  "cap-pushback-recorded",
+  "cap-verification-only"
+]);
+
+// src/domains/review/receipts/result-contracts.ts
+init_kernel();
+var EXISTING_CONTRACTS = deepFreeze([
+  {
+    wire_schema_version: "guild.handoff.v2",
+    status: "exists",
+    validator_kind: "strict",
+    source_path: "plugin/src/domains/lifecycle/documents/handoff-v2.ts",
+    purpose: "Specialist lane result (dispatch envelope).",
+    live_caller: { path: "src/runtime/cli/task-cell-host-conformance-cli.ts", call: "normalizeResult" }
+  },
+  {
+    wire_schema_version: "review_result.v1",
+    // NOTE: no `guild.` prefix (correction #1).
+    status: "exists",
+    validator_kind: "lenient",
+    source_path: "plugin/src/runtime/cli/verify-gate-pass.ts",
+    // correction #2.
+    purpose: "Advisory/adversarial review result (gate-pass binding).",
+    live_caller: { path: "src/domains/dispatch/communication/review-gate-pass.ts", call: "parseReviewResult" }
+  },
+  {
+    wire_schema_version: "guild.phase_result.v1",
+    status: "exists",
+    validator_kind: "strict",
+    source_path: "plugin/src/domains/review/receipts/result-contracts-v2.ts",
+    purpose: "Phase close summary and gate predicate.",
+    legacy_only: true
+  },
+  {
+    wire_schema_version: "guild.permission_receipt.v1",
+    status: "exists",
+    validator_kind: "strict",
+    source_path: "plugin/src/domains/review/receipts/result-contracts-v2.ts",
+    purpose: "Requested/selected host mode and gate policy.",
+    legacy_only: true
+  },
+  {
+    wire_schema_version: "guild.host_event.v1",
+    status: "exists",
+    validator_kind: "strict",
+    source_path: "plugin/src/domains/review/receipts/result-contracts-v2.ts",
+    purpose: "Normalized hook/tool/session event.",
+    legacy_only: true
+  },
+  {
+    wire_schema_version: "guild.qa_result.v1",
+    status: "exists",
+    validator_kind: "strict",
+    source_path: "plugin/src/domains/review/receipts/result-contracts-v2.ts",
+    purpose: "Test matrix execution, gaps, failures, release predicate.",
+    legacy_only: true
+  }
+]);
+var DEFERRED_CONTRACTS = Object.freeze([]);
+var RESULT_CONTRACTS = Object.freeze([
+  ...EXISTING_CONTRACTS,
+  ...DEFERRED_CONTRACTS
+]);
+var PHASE1_NORMALIZER_TARGETS = sealSet(
+  EXISTING_CONTRACTS.filter((c) => c.live_caller !== void 0 && c.legacy_only !== true).map((c) => c.wire_schema_version),
+  "PHASE1_NORMALIZER_TARGETS"
+);
+
+// src/domains/review/receipts/review-pairing.ts
+init_config2();
+init_config2();
+
+// src/domains/review/receipts/review-progress.ts
+var REVIEW_PROGRESS_STATES = Object.freeze([
+  "launched",
+  "running",
+  "heartbeat",
+  "activity",
+  "no_output",
+  "reviewer_error",
+  "tool_error",
+  "cancelled",
+  "skipped",
+  "succeeded"
+]);
+var STATE_SET = new Set(REVIEW_PROGRESS_STATES);
+
+// src/domains/distribution/inventory/build-inventory.ts
 init_kernel();
 var PLUGIN_ROOT = findPluginRoot(__dirname) ?? path86.resolve(__dirname, "../../../..");
 
@@ -49953,6 +49951,7 @@ var MANAGED_CLAUDE_PROFILE = Object.freeze({
 // src/runtime/cli/agent-team-launcher-support.ts
 init_kernel();
 init_state();
+init_state();
 function sealTerminalAttemptWithSubstantiveEvidence(input, deps = {
   withExclusion: withRunBindingExclusion,
   readBinding: readRunBindingRecord,
@@ -50638,7 +50637,7 @@ function emitTaskCellsV2(cwd, runId, slug, specialists, phaseId, substrate, bind
       }
       const assignmentWrittenAt = new Date(Math.max(Date.now(), compatibilityRecordedAtMillis + 1)).toISOString();
       const tools = s.capability_scope ?? [];
-      const contextRef = path90.join(".guild", "context", runId, `${s.name}-${logicalTaskId}.md`);
+      const contextRef = path90.join(GUILD_DIR_NAME, "context", runId, `${s.name}-${logicalTaskId}.md`);
       const cell = buildTaskCell({
         runId,
         logicalTaskId,
@@ -50890,7 +50889,7 @@ function writeLaunchTeamResult(cwd, runId, teamPath, lanes) {
 }
 function buildLaunchTeamResult(runId, teamPath, lanes) {
   const station = phaseFromTeamPath(teamPath) ?? "build";
-  const planRef = path90.join(".guild", "runs", runId, "team-plan", `${station}.json`);
+  const planRef = path90.join(GUILD_DIR_NAME, "runs", runId, "team-plan", `${station}.json`);
   return buildStationTaskCellResult(station, planRef, lanes);
 }
 function resolveLaunchBindingRef(cwd, runId) {
@@ -51607,6 +51606,7 @@ function runDismissCompletedMode(args) {
 }
 
 // src/runtime/cli/agent-team-launcher.ts
+init_state();
 async function main() {
   ensureStorageLayout(process.cwd(), { detectOnly: true });
   const args = parseArgs3(process.argv.slice(2));
@@ -52013,7 +52013,7 @@ async function main() {
           args.dryRun
         );
         process.stderr.write(
-          `[agent-team-launcher] emitted ${written} in-process guild.task_assignment.v2 cell(s) \u2192 .guild/runs/${runId2}/task-cells/
+          `[agent-team-launcher] emitted ${written} in-process guild.task_assignment.v2 cell(s) \u2192 ${GUILD_DIR_NAME}/runs/${runId2}/task-cells/
 `
         );
       }
@@ -52331,7 +52331,7 @@ ${degradedLines}
             process.stderr.write(
               `[agent-team-launcher] ERROR: ${noEndpoint.length} specialist(s) route to a REMOTE host with no SSH endpoint in defaults.cross_host.hosts:
 ${lines}
-  Add defaults.cross_host.hosts["<host_id>"].address to .guild/settings.json
+  Add defaults.cross_host.hosts["<host_id>"].address to ${GUILD_DIR_NAME}/settings.json
   or drop \`host:\` from team.yaml to keep those specialists local.
 `
             );
@@ -52361,7 +52361,7 @@ ${lines}
           );
           if (!args.dryRun) {
             process.stdout.write(
-              `[agent-team-launcher] emitted ${remoteCellsWritten} remote guild.task_assignment.v2 cell(s) \u2192 .guild/runs/${runId}/task-cells/
+              `[agent-team-launcher] emitted ${remoteCellsWritten} remote guild.task_assignment.v2 cell(s) \u2192 ${GUILD_DIR_NAME}/runs/${runId}/task-cells/
 `
             );
           }
@@ -52509,7 +52509,7 @@ ${lines}
             });
             if (emittedRemote > 0) {
               process.stdout.write(
-                `[agent-team-launcher] recorded ${emittedRemote} remote dispatch(es) \u2192 .guild/runs/${runId}/logs/v1.4-events.jsonl
+                `[agent-team-launcher] recorded ${emittedRemote} remote dispatch(es) \u2192 ${GUILD_DIR_NAME}/runs/${runId}/logs/v1.4-events.jsonl
 `
               );
             }
@@ -52671,7 +52671,7 @@ ${lines}
     );
     if (!args.dryRun) {
       process.stdout.write(
-        `[agent-team-launcher] emitted ${localCellsWritten} tmux guild.task_assignment.v2 cell(s) \u2192 .guild/runs/${runId}/task-cells/
+        `[agent-team-launcher] emitted ${localCellsWritten} tmux guild.task_assignment.v2 cell(s) \u2192 ${GUILD_DIR_NAME}/runs/${runId}/task-cells/
 `
       );
     }
@@ -52825,7 +52825,7 @@ ${lines}
     });
     if (emitted > 0) {
       process.stdout.write(
-        `[agent-team-launcher] recorded ${emitted} pane dispatch(es) \u2192 .guild/runs/${runId}/logs/v1.4-events.jsonl
+        `[agent-team-launcher] recorded ${emitted} pane dispatch(es) \u2192 ${GUILD_DIR_NAME}/runs/${runId}/logs/v1.4-events.jsonl
 `
       );
     }

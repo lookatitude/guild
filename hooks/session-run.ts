@@ -34,8 +34,8 @@
  * and nothing is written. Exit is always 0: this never blocks a prompt.
  */
 
-import { defineHook, hookExit, currentHookSessionKey } from "./lib/hook-io.js";
-import { readHookStdin } from "./lib/hook-io.js";
+import { defineHook, hookExit, currentHookSessionKey } from "../src/runtime/hooks/hook-io.js";
+import { readHookStdin } from "../src/runtime/hooks/hook-io.js";
 import { resolveGuildRoot } from "../src/domains/state/index.js";
 import { defaultResolveHost, startReservedRun } from "../src/runtime/hooks/run-trace.js";
 import {

@@ -296,4 +296,26 @@ describe("moved-domain failing mode", () => {
     expect(lint(root, "entry-code-in-runtime-only").status).toBe(1);
     expect(lint(root, "guild-paths-from-storage-only").status).toBe(1);
   });
+
+  test("a .guild path in src/runtime fails the run", () => {
+    const root = tree({ "src/runtime/cli/a.ts": 'export const a = ".guild/runs";\n' });
+    expect(lint(root, "guild-paths-from-storage-only").status).toBe(1);
+  });
+
+  test("a cycle between two domain indexes fails the run: one of its edges points up the list", () => {
+    const root = tree({
+      "src/domains/state/index.ts": 'import { k } from "../kernel";\nexport const s = k;\n',
+      "src/domains/kernel/index.ts": 'import { s } from "../state";\nexport const k = s;\n',
+    });
+    const r = lint(root, "domain-import-direction");
+    expect(r.status).toBe(1);
+    expect(r.stdout).toContain("upward import: kernel imports state");
+    expect(r.stdout).not.toContain("upward import: state imports kernel");
+  });
+
+  test("a file under scripts/lib or hooks/lib fails the run", () => {
+    expect(lint(tree({ "scripts/lib/a.ts": "export const a = 1;\n" }), "no-legacy-code-homes").status).toBe(1);
+    expect(lint(tree({ "hooks/lib/a.ts": "export const a = 1;\n" }), "no-legacy-code-homes").status).toBe(1);
+    expect(lint(tree({ "src/domains/kernel/a.ts": "export const a = 1;\n" }), "no-legacy-code-homes").status).toBe(0);
+  });
 });

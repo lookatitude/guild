@@ -97,13 +97,13 @@
  *   cat /tmp/guild-smoke/.guild/runs/test-run/events.ndjson
  */
 
-import { defineHook, hookExit } from "./lib/hook-io.js";
+import { defineHook, hookExit } from "../src/runtime/hooks/hook-io.js";
 import * as fs from "fs";
 import * as path from "path";
 import * as crypto from "crypto";
 import { resolveGuildRoot } from "../src/domains/state/index.js";
 import { emitClaudeHookEvent, type GuildHookEvent } from "../src/domains/kernel/index.js";
-import { readHookStdin } from "./lib/hook-io.js";
+import { readHookStdin } from "../src/runtime/hooks/hook-io.js";
 
 // ── v2 security ADR (D-SECRETS): scrub the one raw free-text field that lands
 // in telemetry (the UserPromptSubmit prompt) through the built-in redaction +

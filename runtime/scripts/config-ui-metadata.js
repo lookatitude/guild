@@ -3237,7 +3237,7 @@ var KTD29_DEEP_IMPORTS = sealMap(
     // distribution move: the distribution barrel carries the release-conformance
     // evaluators, which must stay out of these bundles.
     ["hooks/update-check.ts", ["distribution/package/update-check"]],
-    ["hooks/lib/compatibility-skill-guard.ts", ["distribution/capability/compatibility-loader"]],
+    ["src/runtime/hooks/compatibility-skill-guard.ts", ["distribution/capability/compatibility-loader"]],
     ["src/runtime/cli/guild-run.ts", ["distribution/package/self-update", "distribution/package/update-check", "adapters/core/host-adapter-factory", "adapters/core/host-run-envelope"]],
     // The adapters barrel keeps the concrete per-host adapters out of every registry
     // consumer's bundle; only these launch-path CLIs reach the factory and contracts.
@@ -7224,7 +7224,7 @@ var DEFAULTS = deepFreeze({
     // internal runtime imports so core settings code can load it before the
     // host-runtime layer). The literal key set below IS the full 16-id HOST_IDS
     // roster (host-registry-schema.ts) enumerated by hand; a test
-    // (scripts/lib/config-defaults-tiers-host-ids.test.ts) asserts the two
+    // (src/domains/config/settings/config-defaults-tiers-host-ids.test.ts) asserts the two
     // stay in sync so this can never silently drift again the way it had (7 of
     // 16 hosts were missing a slot before this fix). Only claude-code-cli has a
     // non-null model — every other host's registry row carries `models.<tier>.model:

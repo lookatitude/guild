@@ -73,7 +73,7 @@
  * Runner:  npx -y tsx hooks/maybe-reflect.ts
  */
 
-import { defineHook, hookExit, kernelStdin } from "./lib/hook-io.js";
+import { defineHook, hookExit, kernelStdin } from "../src/runtime/hooks/hook-io.js";
 import * as fs from "fs";
 import * as path from "path";
 import { summarizeRun } from "../scripts/trace-summarize.js";

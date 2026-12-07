@@ -3114,8 +3114,6 @@ __export(index_exports, {
   TASK_CELL_LIFECYCLE_EVENT_SCHEMA: () => TASK_CELL_LIFECYCLE_EVENT_SCHEMA,
   TASK_CELL_USAGE_SCHEMA: () => TASK_CELL_USAGE_SCHEMA,
   TOOL_CALL_TOOL_VALUES: () => TOOL_CALL_TOOL_VALUES,
-  TRACE_PAYLOAD_SCHEMA: () => TRACE_PAYLOAD_SCHEMA,
-  TRACE_V2_SIDECAR_MAX_BYTES: () => SIDECAR_MAX_BYTES2,
   acquireJournalAuthority: () => acquireJournalAuthority,
   acquireJournalLock: () => acquireJournalLock,
   analyzeReceiptRecords: () => analyzeReceiptRecords,
@@ -3179,7 +3177,6 @@ __export(index_exports, {
   makeSecurityDecisionEvent: () => makeSecurityDecisionEvent,
   nextRotationIndex: () => nextRotationIndex,
   normalizeTokens: () => normalizeTokens,
-  payloadSidecarPath: () => payloadSidecarPath,
   pruneUndefined: () => pruneUndefined,
   readAllEvents: () => readAllEvents,
   readArchive: () => readArchive,
@@ -3448,7 +3445,7 @@ var KTD29_DEEP_IMPORTS = sealMap(
     // distribution move: the distribution barrel carries the release-conformance
     // evaluators, which must stay out of these bundles.
     ["hooks/update-check.ts", ["distribution/package/update-check"]],
-    ["hooks/lib/compatibility-skill-guard.ts", ["distribution/capability/compatibility-loader"]],
+    ["src/runtime/hooks/compatibility-skill-guard.ts", ["distribution/capability/compatibility-loader"]],
     ["src/runtime/cli/guild-run.ts", ["distribution/package/self-update", "distribution/package/update-check", "adapters/core/host-adapter-factory", "adapters/core/host-run-envelope"]],
     // The adapters barrel keeps the concrete per-host adapters out of every registry
     // consumer's bundle; only these launch-path CLIs reach the factory and contracts.
@@ -15127,8 +15124,6 @@ var MODULE_PUBLIC_API_VERSION = "guild.module.public-api.v1";
   TASK_CELL_LIFECYCLE_EVENT_SCHEMA,
   TASK_CELL_USAGE_SCHEMA,
   TOOL_CALL_TOOL_VALUES,
-  TRACE_PAYLOAD_SCHEMA,
-  TRACE_V2_SIDECAR_MAX_BYTES,
   acquireJournalAuthority,
   acquireJournalLock,
   analyzeReceiptRecords,
@@ -15192,7 +15187,6 @@ var MODULE_PUBLIC_API_VERSION = "guild.module.public-api.v1";
   makeSecurityDecisionEvent,
   nextRotationIndex,
   normalizeTokens,
-  payloadSidecarPath,
   pruneUndefined,
   readAllEvents,
   readArchive,

@@ -44,6 +44,7 @@ import {
   type LayoutState,
   type LayoutStatus,
 } from "../../domains/state/index.js";
+import { GUILD_DIR_NAME } from "../../domains/state";
 
 export type { LayoutStatus, LayoutState };
 // Read-only names for a caller that must classify the marker without the bootstrap.
@@ -257,7 +258,7 @@ export function upgradeLayoutAtRunStart(cwd: string): string | null {
     const up = status.upgrade;
     if (status.state === "current") {
       return up?.state === "committed"
-        ? `layout upgraded to ${String(status.version)} at ${status.root}. Review the .guild/ diff and commit it (Guild never commits).`
+        ? `layout upgraded to ${String(status.version)} at ${status.root}. Review the ${GUILD_DIR_NAME}/ diff and commit it (Guild never commits).`
         : null;
     }
     // Another process holds this root's upgrade lock: wait for it, then re-read.

@@ -48,5 +48,5 @@ See `.guild/agents/_shared/handoff-contract.md`. Never commit.
 
 **Forbidden:**
 - `scripts/*` — `tooling-engineer` owns utility scripts that run outside the hook lifecycle.
-- `mcp-servers/*` — `tooling-engineer` owns MCP servers.
+- `src/runtime/mcp/*` — `tooling-engineer` owns MCP servers.
 - Skill bodies that the hooks reference — `skill-author` owns those. If `maybe-reflect.ts` needs a `guild:reflect` skill that doesn't exist yet, list it under `followups:`.

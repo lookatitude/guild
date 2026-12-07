@@ -101,6 +101,6 @@ See `.claude/agents/_shared/handoff-contract.md`. Never commit — main session 
 - `.claude/agents/*` — those are dev-team agents you're a sibling of; don't touch them.
 - Runtime specialist minting into the consuming repo's `.guild/agents/proposed/` → `.guild/agents/<role>.md` — that is the `guild:create-specialist` **skill**'s job at runtime (`skill-author` owns the skill body), executing the §12 7-step workflow. Per the DH-3 defect-fix, the plugin install dir (`plugin/agents/`) is **never** written at runtime; you only author the *shipped* roster here. There is no `plugin/agents/proposed/`.
 - `skills/*` — `skill-author` owns skill content. If a specialist needs a new skill, list it in `followups:` for `skill-author`.
-- `commands/*`, `hooks/*`, `scripts/*`, `mcp-servers/*`, `docs/*`, `tests/*` — the usual per-agent ownership rules.
+- `commands/*`, `hooks/*`, `scripts/*`, `src/runtime/mcp/*`, `docs/*`, `tests/*` — the usual per-agent ownership rules.
 
 If a specialist body needs a skill that does not yet exist, emit a `followups:` line naming the skill — do not write the skill yourself.

@@ -16,6 +16,7 @@
   "owns": {
     "scripts": [
       "activated-host-conformance",
+      "activated-host-verify",
       "build-host-packages",
       "build-inventory",
       "build-release-candidate",
@@ -37,6 +38,7 @@
       "lint/hot-path-budget",
       "lint/import-order",
       "lint/layout-laws",
+      "lint/layout-laws-support",
       "lint/packaged-install-smoke",
       "lint/run-writers",
       "lint/skill-link-integrity",

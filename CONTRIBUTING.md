@@ -69,8 +69,9 @@ guide to getting set up, understanding the repo layout, and submitting changes.
   committed esbuild bundles under `hooks/dist/` the host actually runs.
 - `src/domains/` — the twelve domains, each with one public `index.ts`; nothing
   outside a domain may reach a sibling file. `src/adapters/` holds the host family
-  maps and is not a thirteenth domain. There is no `src/modules/` tree; the
-  remaining `scripts/lib/*` re-export shims point at a domain — edit the domain file.
+  maps and is not a thirteenth domain. `src/runtime/` holds the CLI entries
+  (`cli/`), the shared hook code (`hooks/`) and the MCP servers (`mcp/`). There is
+  no `src/modules/`, `scripts/lib/`, `hooks/lib/` or `mcp-servers/` tree.
   Generated host packages are a projection of the live surface, so there is no
   `resources/` mirror to keep in sync; never hand-edit a `dist/` package.
 - `scripts/` — tooling (evolve loop, flip report, shadow mode,

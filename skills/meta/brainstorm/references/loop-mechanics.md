@@ -135,6 +135,6 @@ Per the v1.4-jsonl-schema spec (§5/§6/§11) in the separate guild-benchmark re
 - `assumption_logged` — on `force-pass` (one event per unresolved question).
 
 JSONL events are appended by `src/runtime/cli/emit-loop-event.ts` (self-contained;
-writes directly to `events.ndjson`). The vendored log lib is at
-`hooks/lib/v1.4/log-jsonl.ts`. T3c has landed; `loop-jsonl-stub.ts` is no
+writes directly to `events.ndjson`). The log appender is
+`src/domains/telemetry/trace/event-log-writer.ts`. T3c has landed; `loop-jsonl-stub.ts` is no
 longer needed.

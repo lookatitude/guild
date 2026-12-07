@@ -60,7 +60,7 @@
  * Owner: hook-engineer (U5a → U5b).
  */
 
-import { defineHook, hookExit, kernelStdin } from "./lib/hook-io.js";
+import { defineHook, hookExit, kernelStdin } from "../src/runtime/hooks/hook-io.js";
 import * as path from "path";
 import { lintCommsFormat, type CommsLintFinding } from "../src/domains/dispatch/index.js";
 import { resolveValidatedPluginRoot } from "../src/domains/kernel";

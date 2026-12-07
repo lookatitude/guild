@@ -28,7 +28,7 @@
  * Runner: bundled to dist/learning-backstop.js via esbuild (hooks/package.json).
  */
 
-import { defineHook, hookExit, kernelStdin } from "./lib/hook-io.js";
+import { defineHook, hookExit, kernelStdin } from "../src/runtime/hooks/hook-io.js";
 import { resolveGuildRoot } from "../src/domains/state/index.js";
 import { resolveRunIdForTrace } from "../src/runtime/hooks/run-trace.js";
 import { authorizeHookWrite, formatBindingRejected } from "../src/runtime/hooks/hook-binding.js";

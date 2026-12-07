@@ -17,47 +17,8 @@ import * as os from "os";
 import * as path from "path";
 
 // Import exclusively from the SHIM — callers only see this path.
-import {
-  // Schema exports
-  TOOL_CALL_TOOL_VALUES,
-  HOOK_EVENT_NAMES,
-  EVENT_TYPES,
-  RUN_ID_RE,
-  LANE_ID_RE,
-  isSafeRunId,
-  isSafeLaneId,
-  // Writer exports
-  liveLogPath,
-  archiveDir,
-  archivePath,
-  lockPath,
-  sidecarPath,
-  laneFallbackPath,
-  summaryPath,
-  ROTATION_THRESHOLD_BYTES,
-  appendEvent,
-  nextRotationIndex,
-  rotate,
-  snapshotLiveLog,
-  listArchives,
-  readAllEvents,
-  lockfileInode,
-  lockfileSize,
-  initStableLockfile,
-  // Sidecar exports
-  // Types (used as type-only assertions via compile-time checks)
-  type Phase,
-  type LoopLayer,
-  type ToolCallTool,
-  type HookEventName,
-  type JsonlEvent,
-  type ToolCallEvent,
-  type HookEvent,
-  type PhaseStartEvent,
-  type SpecialistDispatchEvent,
-  type AppendOptions,
-  type ReadSkipRecord,
-} from "../../src/domains/lifecycle/index.js";
+import { TOOL_CALL_TOOL_VALUES, HOOK_EVENT_NAMES, EVENT_TYPES, RUN_ID_RE, LANE_ID_RE, isSafeRunId, isSafeLaneId, liveLogPath, archiveDir, archivePath, lockPath, sidecarPath, laneFallbackPath, summaryPath, ROTATION_THRESHOLD_BYTES, appendEvent, nextRotationIndex, rotate, snapshotLiveLog, listArchives, readAllEvents, lockfileInode, lockfileSize, type Phase, type LoopLayer, type ToolCallTool, type HookEventName, type JsonlEvent, type ToolCallEvent, type HookEvent, type PhaseStartEvent, type SpecialistDispatchEvent, type AppendOptions, type ReadSkipRecord } from "../../src/domains/telemetry/index.js";
+import { initStableLockfile } from "../../src/domains/state/index.js";
 import {
   EVENT_LOG_SIDECAR_MAX_BYTES as SIDECAR_MAX_BYTES,
   ORPHAN_RESULT_EXCERPT,

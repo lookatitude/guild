@@ -33,7 +33,7 @@
  *         Can also be run directly: npx tsx hooks/detect-guild-version.ts
  */
 
-import { defineHook, hookExit, kernelStdin } from "./lib/hook-io.js";
+import { defineHook, hookExit, kernelStdin } from "../src/runtime/hooks/hook-io.js";
 import * as path from "node:path";
 import * as fs from "node:fs";
 import { resolveGuildRoot } from "../src/domains/state/index.js";

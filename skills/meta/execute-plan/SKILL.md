@@ -45,7 +45,7 @@ are done **here**, per lane.
 > {`subagent`, `agent`}`** (the model-driven path; `agent` is the D5 **in-process**
 > rung — use the enum value, not the concept name). The resolved
 > `snapshot.effective.agent_mode` enum is `team | agent | subagent | auto`
-> (`scripts/lib/settings-resolver.ts`) — there is **no** `in-process` value; the
+> (`src/domains/config/settings/settings-resolver.ts`) — there is **no** `in-process` value; the
 > in-process backend's value is **`agent`**. When `agent_mode` resolves to `team`
 > (tmux/agent-team) **or** a remote backend, the **launcher owns the TE-01
 > task_run write + the routing-decision persistence**
@@ -117,7 +117,7 @@ Implements the cost-aware-tiering ADR (§2). Each lane is dispatched at the **lo
 6. **Persist the re-scored tier into `team.yaml` (ARCH-6 Part 2 / W2-A3).** After auto-scoring a lane, write the scored tier back into the resolved per-phase `team.yaml`'s matching specialist entry via the **concurrent-safe writeback helper** — so the team-backend launcher's `tier ?? default_tier` (tooling's ARCH-6 Part 1) consumes the **re-scored** tier and tmux panes route at the per-lane score, not just the roster `default_tier`:
 
    ```ts
-   import { writeBackScoredTier } from "../scripts/lib/write-back-scored-tier";
+   import { writeBackScoredTier } from "../src/domains/config/capability/write-back-scored-tier";
    const result = writeBackScoredTier(resolvedTeamYamlPath, lane.owner, scoredTier);
    if (!result.ok) console.warn(result.message);  // non-fatal — degrades to default_tier, observably
    ```
@@ -139,10 +139,10 @@ Implements ADR §3. When a low-tier agent hits something above its tier it gets 
 2. **Advisor answers the sub-question only.** Spawn a `powerful` **advisor** agent that sees the **draft + the question + a compact critique instruction (~50 tokens)** and **never the raw file context** — this is what keeps the expensive call cheap. **Route the advisor to the resolved advisory substrate (universal-host C1).** Read the per-run advisory role from the snapshot — `snapshot.roles.advisory.substrate` (`RoleResolutionSet`, recorded by `runStartPreflight`) — and dispatch the advisor on that host. The DEFAULT Claude+Codex box resolves `advisory = claude` (the local advisor), so this is **byte-identical to today** on a default box; a box whose advisory role resolved to a different substrate routes the consult there. Never re-resolve the substrate here or guess from the host name — consume the snapshot's `roles.advisory` (capability-matrix-driven at preflight).
 3. **Fold + continue.** The advisor returns via the same `guild.handoff.v2` envelope; the original cheap agent continues with the advisor's answer folded in. No wholesale re-run.
 4. **Round cap.** `models.advisorRounds` (default `2`) caps advisor consults per lane — mirrors the `codex_cap`/`loop_cap` discipline. On exhaustion, record the lane `inconclusive: advisor budget exhausted` rather than silently escalating cost.
-5. **Trail.** Record the escalation trail (trigger, sub-question, advisor tier, result ref, round count) in the run record under `.guild/runs/<run-id>/` alongside the dispatch trace, so SC-6 is verifiable. **When the escalation is persisted as a durable `guild.advisory.v1` AdvisoryRecord** (`scripts/lib/advisory-record.ts` `makeAdvisoryRecord`), **stamp the C1 `substrate` field from the resolved advisory role** — pass `advisorySubstrateFromRoles(snapshot.roles)` (`scripts/lib/role-resolver.ts`) as the `substrate:` input so the record carries `substrate == roles.advisory`:
+5. **Trail.** Record the escalation trail (trigger, sub-question, advisor tier, result ref, round count) in the run record under `.guild/runs/<run-id>/` alongside the dispatch trace, so SC-6 is verifiable. **When the escalation is persisted as a durable `guild.advisory.v1` AdvisoryRecord** (`src/domains/review/receipts/advisory-record.ts` `makeAdvisoryRecord`), **stamp the C1 `substrate` field from the resolved advisory role** — pass `advisorySubstrateFromRoles(snapshot.roles)` (`src/domains/config/models/role-resolver.ts`) as the `substrate:` input so the record carries `substrate == roles.advisory`:
 
    ```ts
-   import { advisorySubstrateFromRoles } from "../scripts/lib/role-resolver";
+   import { advisorySubstrateFromRoles } from "../src/domains/config/models/role-resolver";
    const rec = makeAdvisoryRecord({
      /* …id, recorded_at, phase, backend, question, advisors, … */
      substrate: advisorySubstrateFromRoles(snapshot.roles),  // C1: routed advisory host
@@ -301,7 +301,7 @@ First, the **env vars**, injected **on the spawned lane agent only** (never the 
     //     instruction the lane runs as a generic agent that merely LOOKS
     //     compliant — syntactically complete, functionally persona-stripped.
     //     Emit the SAME instruction `buildPrompt` emits
-    //     (`src/domains/config/team-prompt.ts` — keep them in step):
+    //     (`src/domains/config/prompting/team-prompt.ts` — keep them in step):
     const adoption = isProject
       ? `Your role definition is at \`${definitionPath}\` — read it FIRST and adopt it ` +
         `fully (persona, boundaries, TRIGGER / DO NOT TRIGGER limits). For each skill listed ` +
@@ -553,10 +553,10 @@ first:
    `.guild/settings.json` `defaults.lean_lead.hands_on_edit_threshold`
    (default **8**; `defaults.lean_lead.enabled: false` disables the guard
    entirely), read tolerantly straight off `settings.json` the same way
-   `defaults.resume.enabled` is (`hooks/lib/run-state.ts readResumeEnabled`).
+   `defaults.resume.enabled` is (`src/domains/lifecycle/runs/record/run-state.ts readResumeEnabled`).
    **Known gap:** this key is not yet wired through `guild:config`'s
    validate/set/resolve surfaces (`src/domains/config/settings/config-cli.ts`,
-   `scripts/config-cmd.ts`, `src/domains/config/settings-reader.ts`)
+   `scripts/config-cmd.ts`, `src/domains/config/settings/settings-reader.ts`)
    — those files are outside this lane's scope — so `guild:config set` and
    `guild:config validate` do not yet recognize it; only a direct hand-edit
    of `settings.json` takes effect. Follow-up: register it as a proper
@@ -745,7 +745,7 @@ A lane is **FAILED** when its receipt is missing/malformed (step 4) or the agent
      [--plan-slug <slug>] [--wave-index <n>] [--cwd <repo-root>]
    ```
 
-   `<runDir>` = `.guild/runs/<run-id>/`; `<laneId>` = the lane's `task-id`; `--attempts N` = total attempts made; `${CLAUDE_PLUGIN_ROOT}` = the plugin install root (the dir containing `scripts/`). This funnels to `markLaneDead` (`hooks/lib/run-state.ts`) → run-state `dead` + `resume.json` (the CLI writes the resume checkpoint **only when `defaults.resume.enabled` is true** — it reads that key tolerantly itself), so a later `/guild:resume` re-enters the dead lane from its checkpoint. **Do not write run-state directly** — the CLI is the only sanctioned funnel (parity with the SSH `runWithRetry` `onExhausted` path; both converge on `markLaneDead` for identical run-state + resume semantics).
+   `<runDir>` = `.guild/runs/<run-id>/`; `<laneId>` = the lane's `task-id`; `--attempts N` = total attempts made; `${CLAUDE_PLUGIN_ROOT}` = the plugin install root (the dir containing `scripts/`). This funnels to `markLaneDead` (`src/domains/lifecycle/runs/record/run-state.ts`) → run-state `dead` + `resume.json` (the CLI writes the resume checkpoint **only when `defaults.resume.enabled` is true** — it reads that key tolerantly itself), so a later `/guild:resume` re-enters the dead lane from its checkpoint. **Do not write run-state directly** — the CLI is the only sanctioned funnel (parity with the SSH `runWithRetry` `onExhausted` path; both converge on `markLaneDead` for identical run-state + resume semantics).
 
 A dead lane is **not** a clean receipt — see `## Stop condition`.
 
@@ -769,7 +769,7 @@ The READ/re-enter half of dead-lettering (the WRITE half is `## Lane retry + dea
    [{ "lane_id": "...", "run_id": "...", "attempts": N, "last_attempt_at": "...", "last_error": "...", "resumable_at": "...", "tier": "mid" }, …]
    ```
    **Consume the array directly — it is NOT wrapped in an object.** It is already version-guarded + `resume.enabled`-filtered + `lane_id`-sorted CLI-side, and its lane ids match `init.resumable_lanes`. `tier` is present when run-state carried it (absent otherwise — default skill-side); `bundle_path` is **not** in the output — recover it skill-side (step 2). **An empty array `[]` ⇒ no resumable lanes** (proceed straight to the next gate). `<parkedRunDir>` = `.guild/runs/<parked-run-id>/`; an optional `--cwd <repo-root>` overrides the repo root for the `resume.enabled` read; `${CLAUDE_PLUGIN_ROOT}` = the plugin install root.
-2. **Re-enter each resumable dead lane in the new run** through the normal dispatch path: spawn a **fresh** ephemeral `Agent()` against the lane's bundle, folding `last_error` in as backoff guidance. Use the entry's `tier` when present (else recover from the parked run-state `lanes[<lane_id>].tier`, `hooks/lib/run-state.ts`); **rebuild the bundle** for the new run via `guild:context-assemble` (the parked run's `.guild/context/<parked-run-id>/<specialist>-<task-id>.md` is feedstock, not the new run's bundle). The continuation already set the lane `pending` in the new run, so it enters `## Lane retry + dead-lettering` with a **fresh retry budget** (`defaults.retry.max_attempts` again); the prior `attempts` count stays in the parked checkpoint for audit and does **not** subtract from the new budget. Re-entry follows the same `## Per-lane flow` (bundle → tier → dispatch → receipt) as a first dispatch, and its receipt lands in the new run; a lane that re-fails past `max_attempts` is marked dead in the new run via the same `mark-lane-dead.ts` funnel.
+2. **Re-enter each resumable dead lane in the new run** through the normal dispatch path: spawn a **fresh** ephemeral `Agent()` against the lane's bundle, folding `last_error` in as backoff guidance. Use the entry's `tier` when present (else recover from the parked run-state `lanes[<lane_id>].tier`, `src/domains/lifecycle/runs/record/run-state.ts`); **rebuild the bundle** for the new run via `guild:context-assemble` (the parked run's `.guild/context/<parked-run-id>/<specialist>-<task-id>.md` is feedstock, not the new run's bundle). The continuation already set the lane `pending` in the new run, so it enters `## Lane retry + dead-lettering` with a **fresh retry budget** (`defaults.retry.max_attempts` again); the prior `attempts` count stays in the parked checkpoint for audit and does **not** subtract from the new budget. Re-entry follows the same `## Per-lane flow` (bundle → tier → dispatch → receipt) as a first dispatch, and its receipt lands in the new run; a lane that re-fails past `max_attempts` is marked dead in the new run via the same `mark-lane-dead.ts` funnel.
 3. **Then continue** from the new run's cursor to the next pending gate.
 
 Gated + graceful: steps 1–2 are a no-op when `resume-lanes.ts` emits an empty list (no checkpoints written, or `defaults.resume.enabled: false`). This closes the R-016 write↔read symmetry — `## Lane retry + dead-lettering` WRITES dead-lane checkpoints; this section READS + re-enters them in a continuing run.

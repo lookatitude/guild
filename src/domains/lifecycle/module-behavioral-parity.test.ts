@@ -5,7 +5,7 @@ import * as path from "node:path";
 import { spawn } from "node:child_process";
 import { gunzipSync } from "node:zlib";
 
-import { appendEvent } from ".";
+import { appendEvent } from "../telemetry";
 import {
   markLaneDead,
   type RunStateV1,

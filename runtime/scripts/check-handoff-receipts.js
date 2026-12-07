@@ -280,7 +280,7 @@ var init_deep_import_allowlist = __esm({
         // distribution move: the distribution barrel carries the release-conformance
         // evaluators, which must stay out of these bundles.
         ["hooks/update-check.ts", ["distribution/package/update-check"]],
-        ["hooks/lib/compatibility-skill-guard.ts", ["distribution/capability/compatibility-loader"]],
+        ["src/runtime/hooks/compatibility-skill-guard.ts", ["distribution/capability/compatibility-loader"]],
         ["src/runtime/cli/guild-run.ts", ["distribution/package/self-update", "distribution/package/update-check", "adapters/core/host-adapter-factory", "adapters/core/host-run-envelope"]],
         // The adapters barrel keeps the concrete per-host adapters out of every registry
         // consumer's bundle; only these launch-path CLIs reach the factory and contracts.
@@ -8965,7 +8965,7 @@ var init_config_defaults = __esm({
         // internal runtime imports so core settings code can load it before the
         // host-runtime layer). The literal key set below IS the full 16-id HOST_IDS
         // roster (host-registry-schema.ts) enumerated by hand; a test
-        // (scripts/lib/config-defaults-tiers-host-ids.test.ts) asserts the two
+        // (src/domains/config/settings/config-defaults-tiers-host-ids.test.ts) asserts the two
         // stay in sync so this can never silently drift again the way it had (7 of
         // 16 hosts were missing a slot before this fix). Only claude-code-cli has a
         // non-null model — every other host's registry row carries `models.<tier>.model:
@@ -10496,66 +10496,6 @@ var init_adoption_manifest = __esm({
   }
 });
 
-// src/domains/config/capability/project-capability-profile.ts
-var RESOLVER_MODES, RESOLVER_MODE_SET2, CONFIDENCE_GRADES, CONFIDENCE_SET, CANDIDATE_ACTIONS, CANDIDATE_ACTION_SET, CANDIDATE_KINDS, CANDIDATE_KIND_SET, EVIDENCE_SOURCES, EVIDENCE_SOURCE_SET, MUTATION_WINDOWS, MUTATION_WINDOW_SET, HISTORICAL_EVIDENCE_SOURCES, HISTORICAL_SOURCE_SET, MAX_PROFILE_BYTES;
-var init_project_capability_profile = __esm({
-  "src/domains/config/capability/project-capability-profile.ts"() {
-    init_config2();
-    RESOLVER_MODES = Object.freeze(["legacy", "observe", "shadow", "project-local", "strict"]);
-    RESOLVER_MODE_SET2 = new Set(RESOLVER_MODES);
-    CONFIDENCE_GRADES = Object.freeze(["high", "medium", "low"]);
-    CONFIDENCE_SET = new Set(CONFIDENCE_GRADES);
-    CANDIDATE_ACTIONS = Object.freeze(["propose", "observe", "defer"]);
-    CANDIDATE_ACTION_SET = new Set(CANDIDATE_ACTIONS);
-    CANDIDATE_KINDS = Object.freeze(["agent", "skill"]);
-    CANDIDATE_KIND_SET = new Set(CANDIDATE_KINDS);
-    EVIDENCE_SOURCES = Object.freeze([
-      "codebase_map",
-      "knowledge_graph",
-      "run",
-      "reflection",
-      "roster"
-    ]);
-    EVIDENCE_SOURCE_SET = new Set(EVIDENCE_SOURCES);
-    MUTATION_WINDOWS = Object.freeze(["run", "emission"]);
-    MUTATION_WINDOW_SET = new Set(MUTATION_WINDOWS);
-    HISTORICAL_EVIDENCE_SOURCES = Object.freeze(["run", "reflection"]);
-    HISTORICAL_SOURCE_SET = new Set(HISTORICAL_EVIDENCE_SOURCES);
-    MAX_PROFILE_BYTES = 256 * 1024;
-  }
-});
-
-// src/domains/config/capability/candidate-surface.ts
-var path25, RUNS_DIR, PROFILE_LEAF, PROFILE_MAX_BYTES, EMPTY_REASONS, EMPTY_TEXT;
-var init_candidate_surface = __esm({
-  "src/domains/config/capability/candidate-surface.ts"() {
-    init_state();
-    path25 = __toESM(require("path"));
-    init_project_capability_profile();
-    RUNS_DIR = `${GUILD_DIR_NAME}/runs`;
-    PROFILE_LEAF = path25.join("capability", "profile.json");
-    PROFILE_MAX_BYTES = 256 * 1024;
-    EMPTY_REASONS = Object.freeze([
-      "no_runs_directory",
-      "no_profile_found",
-      "profile_invalid",
-      "profile_too_large",
-      "invalid_options",
-      "profile_has_no_candidates",
-      "all_candidates_satisfied"
-    ]);
-    EMPTY_TEXT = Object.freeze({
-      no_runs_directory: "no runs yet \u2014 capability profiling has not run",
-      no_profile_found: "no capability profile emitted yet (run /guild:learn)",
-      profile_invalid: "the newest capability profile FAILED validation \u2014 treat it as absent",
-      profile_too_large: "the newest capability profile exceeds the size bound \u2014 not read",
-      invalid_options: "the surfacing options were malformed \u2014 nothing was read",
-      profile_has_no_candidates: "profiled, no candidates proposed",
-      all_candidates_satisfied: "all proposed candidates already exist in the roster"
-    });
-  }
-});
-
 // src/domains/config/capability/context-manager-contract.ts
 var CONTEXT_MANAGER_TOOLS, CONTEXT_MANAGER_WITHHELD_TOOLS, CONTEXT_MANAGER_CAPABILITY_SCOPE, CAPABILITY_SCOPE_SET, CONTEXT_MANAGER_FORBIDDEN_OPERATIONS, FORBIDDEN_OPERATION_SET, CONTEXT_MANAGER_WRITE_ROOTS, CONTEXT_MANAGER_FORBIDDEN_WRITE_ROOTS, CONTEXT_MANAGER_READ_ROOTS, CONTEXT_MANAGER_DENY_REASONS;
 var init_context_manager_contract = __esm({
@@ -10637,6 +10577,66 @@ var init_context_manager_contract = __esm({
 var init_federation_definition_manifest_ref = __esm({
   "src/domains/config/capability/federation-definition-manifest-ref.ts"() {
     init_state();
+  }
+});
+
+// src/domains/config/capability/project-capability-profile.ts
+var RESOLVER_MODES, RESOLVER_MODE_SET2, CONFIDENCE_GRADES, CONFIDENCE_SET, CANDIDATE_ACTIONS, CANDIDATE_ACTION_SET, CANDIDATE_KINDS, CANDIDATE_KIND_SET, EVIDENCE_SOURCES, EVIDENCE_SOURCE_SET, MUTATION_WINDOWS, MUTATION_WINDOW_SET, HISTORICAL_EVIDENCE_SOURCES, HISTORICAL_SOURCE_SET, MAX_PROFILE_BYTES;
+var init_project_capability_profile = __esm({
+  "src/domains/config/capability/project-capability-profile.ts"() {
+    init_config2();
+    RESOLVER_MODES = Object.freeze(["legacy", "observe", "shadow", "project-local", "strict"]);
+    RESOLVER_MODE_SET2 = new Set(RESOLVER_MODES);
+    CONFIDENCE_GRADES = Object.freeze(["high", "medium", "low"]);
+    CONFIDENCE_SET = new Set(CONFIDENCE_GRADES);
+    CANDIDATE_ACTIONS = Object.freeze(["propose", "observe", "defer"]);
+    CANDIDATE_ACTION_SET = new Set(CANDIDATE_ACTIONS);
+    CANDIDATE_KINDS = Object.freeze(["agent", "skill"]);
+    CANDIDATE_KIND_SET = new Set(CANDIDATE_KINDS);
+    EVIDENCE_SOURCES = Object.freeze([
+      "codebase_map",
+      "knowledge_graph",
+      "run",
+      "reflection",
+      "roster"
+    ]);
+    EVIDENCE_SOURCE_SET = new Set(EVIDENCE_SOURCES);
+    MUTATION_WINDOWS = Object.freeze(["run", "emission"]);
+    MUTATION_WINDOW_SET = new Set(MUTATION_WINDOWS);
+    HISTORICAL_EVIDENCE_SOURCES = Object.freeze(["run", "reflection"]);
+    HISTORICAL_SOURCE_SET = new Set(HISTORICAL_EVIDENCE_SOURCES);
+    MAX_PROFILE_BYTES = 256 * 1024;
+  }
+});
+
+// src/domains/config/capability/candidate-surface.ts
+var path25, RUNS_DIR, PROFILE_LEAF, PROFILE_MAX_BYTES, EMPTY_REASONS, EMPTY_TEXT;
+var init_candidate_surface = __esm({
+  "src/domains/config/capability/candidate-surface.ts"() {
+    init_state();
+    path25 = __toESM(require("path"));
+    init_project_capability_profile();
+    RUNS_DIR = `${GUILD_DIR_NAME}/runs`;
+    PROFILE_LEAF = path25.join("capability", "profile.json");
+    PROFILE_MAX_BYTES = 256 * 1024;
+    EMPTY_REASONS = Object.freeze([
+      "no_runs_directory",
+      "no_profile_found",
+      "profile_invalid",
+      "profile_too_large",
+      "invalid_options",
+      "profile_has_no_candidates",
+      "all_candidates_satisfied"
+    ]);
+    EMPTY_TEXT = Object.freeze({
+      no_runs_directory: "no runs yet \u2014 capability profiling has not run",
+      no_profile_found: "no capability profile emitted yet (run /guild:learn)",
+      profile_invalid: "the newest capability profile FAILED validation \u2014 treat it as absent",
+      profile_too_large: "the newest capability profile exceeds the size bound \u2014 not read",
+      invalid_options: "the surfacing options were malformed \u2014 nothing was read",
+      profile_has_no_candidates: "profiled, no candidates proposed",
+      all_candidates_satisfied: "all proposed candidates already exist in the roster"
+    });
   }
 });
 
@@ -11319,7 +11319,6 @@ var init_config2 = __esm({
     init_launch_mode();
     init_permission_policy();
     init_adoption_manifest();
-    init_candidate_surface();
     init_context_manager_contract();
     init_federation_definition_manifest_ref();
     init_profile_emit();
@@ -14562,7 +14561,7 @@ var NEUTRAL_NORMALIZED_EVENT_VOCABULARY = neutralFreeze({
 var NEUTRAL_RUN_STATUSES = Object.freeze(["open", "completed", "aborted"]);
 var NEUTRAL_TERMINAL_RUN_STATUSES = Object.freeze(["completed", "aborted"]);
 
-// src/domains/lifecycle/neutral-conformance-core.ts
+// src/domains/lifecycle/neutral-conformance-scenarios.ts
 var NEUTRAL_SCENARIO_SUITE_ID = "guild.conformance_scenarios.v1";
 var NEUTRAL_SCENARIO_SUITE_VERSION = "1.0.0";
 var NEUTRAL_CORE_WAVE_OWNER = neutralFreeze({
@@ -14940,6 +14939,8 @@ function neutralFullSuiteExpectedDisposition(stableId2) {
   const at = NEUTRAL_FULL_SUITE_SCENARIO_IDS.indexOf(stableId2);
   return at === -1 ? null : NEUTRAL_FULL_SUITE_EXPECTED_DISPOSITIONS[at];
 }
+
+// src/domains/lifecycle/neutral-conformance-core.ts
 if (NEUTRAL_FULL_SUITE_SCENARIO_IDS.length !== NEUTRAL_FULL_SUITE_EXPECTED_OUTCOME_TYPES.length || NEUTRAL_FULL_SUITE_SCENARIO_IDS.length !== NEUTRAL_FULL_SUITE_EXPECTED_DISPOSITIONS.length) {
   throw new Error("neutral-conformance-core: the full-suite id, type, and disposition tables disagree in length");
 }
@@ -15036,13 +15037,18 @@ var NEUTRAL_EVIDENCE_IDENTITY_FIELDS = neutralFreeze([
 ]);
 var NEUTRAL_SHA256_HEX_PATTERN = new RegExp("^[0-9a-f]{64}$");
 
+// src/domains/lifecycle/neutral-source-reader.ts
+var DEPENDENCY_WORD = new RegExp("(^|[^A-Za-z0-9_$])(import|require)([^A-Za-z0-9_$]|$)");
+
 // src/domains/lifecycle/neutral-core-boundary.ts
 var NEUTRAL_CORE_MEMBERS = Object.freeze([
   "neutral-runtime-contracts.ts",
   "neutral-gate-policy.ts",
   "neutral-lifecycle-machine.ts",
+  "neutral-conformance-scenarios.ts",
   "neutral-conformance-core.ts",
   "neutral-conformance-assembly.ts",
+  "neutral-source-reader.ts",
   "neutral-core-boundary.ts"
 ]);
 var NEUTRAL_FORBIDDEN_BOUNDARY_MATCHERS = neutralFreeze([
@@ -15094,7 +15100,6 @@ var NEUTRAL_FORBIDDEN_BOUNDARY_MATCHERS = neutralFreeze([
     )
   }
 ]);
-var DEPENDENCY_WORD = new RegExp("(^|[^A-Za-z0-9_$])(import|require)([^A-Za-z0-9_$]|$)");
 var NEUTRAL_PURE_INTRINSIC_ROOTS = neutralFreeze([
   "Object",
   "Array",
@@ -16562,9 +16567,6 @@ init_security();
 var QA_POLICY_KINDS = Object.freeze(["security", "adversarial_security", "ui", "ux", "quality", "project_specific"]);
 var MAX_INPUT_FILE_BYTES = 1024 * 1024;
 
-// src/domains/lifecycle/index.ts
-init_state();
-
 // src/domains/lifecycle/loops/learning-checkpoint-5.ts
 var CHECKPOINT_VERDICTS = Object.freeze([
   "decision",
@@ -16800,9 +16802,6 @@ function resolveRunReceipts(runDir4, root = rootOfRunDir(runDir4)) {
   }
   return { receipts, refused };
 }
-
-// src/domains/lifecycle/index.ts
-init_telemetry();
 
 // src/domains/lifecycle/documents/document-safe.ts
 function safeGet(target, key) {
@@ -17544,6 +17543,7 @@ init_state();
 init_telemetry();
 
 // src/domains/lifecycle/loops/loop-events.ts
+init_telemetry();
 var LOOP_EVENT_KINDS = Object.freeze([
   "harvest_event",
   "redirect_event",

@@ -19,7 +19,7 @@
  * its cold half from a file beside itself.
  */
 
-import { defineHook, hookExit } from "./lib/hook-io.js";
+import { defineHook, hookExit } from "../src/runtime/hooks/hook-io.js";
 import { spawnSync } from "node:child_process";
 import * as fs from "node:fs";
 import * as path from "node:path";

@@ -83,12 +83,12 @@
       "kind": "binding_writer"
     },
     {
-      "file": "hooks/lib/verify-after-edit.ts",
+      "file": "src/runtime/hooks/verify-after-edit.ts",
       "function": "openLog",
       "kind": "binding_writer"
     },
     {
-      "file": "hooks/lib/verify-after-edit.ts",
+      "file": "src/runtime/hooks/verify-after-edit.ts",
       "function": "writeRungRecord",
       "kind": "binding_writer"
     },

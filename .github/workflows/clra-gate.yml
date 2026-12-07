@@ -97,4 +97,4 @@ jobs:
             ./scripts/learn/lib/incremental.test.ts \
             ./scripts/learn/lib/impact.test.ts \
             ./scripts/learn/lib/similarity.test.ts \
-            ./scripts/lib/ingest-similarity.test.ts
+            ./src/domains/knowledge/write/ingest-similarity.test.ts

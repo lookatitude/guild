@@ -1,17 +1,9 @@
 #!/usr/bin/env npx tsx
 /**
- * Old path of the `/guild:wiki lint` mechanical checks, kept for one release.
- * The checks live in src/domains/knowledge; the CLI entry is
- * src/runtime/cli/wiki-lint-checks.ts.
+ * Old path of the `/guild:wiki lint` mechanical checks, kept for one release as
+ * a run-only entry. The checks live in src/domains/knowledge; the CLI entry is
+ * src/runtime/cli/wiki-lint-checks.ts. Import from those, not from here.
  */
-export {
-  readLabelTaxonomy,
-  lintWiki,
-  DEFAULT_CONCERN_ENUM,
-  type LabelTaxonomy,
-} from "../src/domains/knowledge";
-export { wikiLintChecksMain as main } from "../src/runtime/cli/wiki-lint-checks";
-
 import { wikiLintChecksMain as main } from "../src/runtime/cli/wiki-lint-checks";
 
 // The CLI entry carries the compiled-bundle gate. This one fires only for a

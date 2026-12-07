@@ -20,6 +20,7 @@ import { runProjectTool } from "../../../domains/dispatch";
 import { readToolApproval, type ToolArgsSchema, readToolManifest } from "../../../domains/security";
 import { discoverGuild, layout3Active, layout3InactiveReason, LAYOUT_3_ACTIVATION, type LayoutActivation } from "../../../domains/state";
 import { CAPABILITY_KINDS, findCapability, resolveCapabilities, toolDirOf, type CapabilityKind } from "../../../domains/teams";
+import { GUILD_DIR_NAME } from "../../../domains/state";
 
 /** MCP tool name prefix of a project tool. The pin guard keys on it. */
 export const PROJECT_TOOL_PREFIX = "tool_";
@@ -103,7 +104,7 @@ export function registerCapabilityTools(server: McpServer, opts: CapabilityServe
     {
       title: "List project capabilities",
       description:
-        "List the specialists, skills and tools a project can use: its own .guild/ definitions, " +
+        `List the specialists, skills and tools a project can use: its own ${GUILD_DIR_NAME}/ definitions, ` +
         "the workspace's shared ones (scope: workspace), and the plugin's machinery agents. " +
         "Each entry gives kind, name, home, scope and description; tools also say whether an approval pin exists.",
       inputSchema: {

@@ -181,6 +181,14 @@ export {
   runLearningBackstop,
   type BackstopResult,
 } from "./reflect/learning-backstop";
+export {
+  classifyRunLearning,
+  decideGitHubIssueFiling,
+  draftPluginGitHubIssue,
+  type RunLearningFinding,
+  type RunLearningClassification,
+  type GitHubIssueDraft,
+} from "./reflect/run-learning-classifier";
 
 // MHRC-MOD-004: this domain binds host-facing contracts (the lifecycle public
 // index), so it states the public-API contract version it was built against.

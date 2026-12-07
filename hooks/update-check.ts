@@ -19,7 +19,7 @@
  * initiative's G1-ALL table).
  */
 
-import { defineHook, hookExit, HookExit } from "./lib/hook-io.js";
+import { defineHook, hookExit, HookExit } from "../src/runtime/hooks/hook-io.js";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";

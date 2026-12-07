@@ -195,7 +195,7 @@ When approved:
    - residual gaps
 
 If an edit would touch high-trust surfaces (`hooks/`, `commands/`,
-`.claude-plugin/plugin.json`, `mcp-servers/`), call that out in the approval
+`.claude-plugin/plugin.json`, `src/runtime/mcp/`), call that out in the approval
 prompt.
 
 ## Upstream escalation — plugin-level diagnoses (consent-gated)

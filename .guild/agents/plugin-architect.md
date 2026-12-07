@@ -1,7 +1,7 @@
 ---
 name: plugin-architect
 description: >-
-  Lays down Guild plugin scaffolding (.claude-plugin/plugin.json, marketplace.json), repo-root CLAUDE.md, and top-level directory structure per the canonical repo layout. Runs end-to-end integration dogfood at each phase boundary and cuts phase tags. TRIGGER when starting a new plan phase, setting up plugin manifests, writing repo-root CLAUDE.md, running phase-gate integration, or tagging a release. DO NOT TRIGGER for: skill content (skills/), slash commands (commands/), hooks (hooks/), scripts (scripts/), MCP servers (mcp-servers/), docs (docs/), per-tier evals (tests/), dev-team agents (.claude/agents/), or the 17 registered specialist agents (agents/*.md).
+  Lays down Guild plugin scaffolding (.claude-plugin/plugin.json, marketplace.json), repo-root CLAUDE.md, and top-level directory structure per the canonical repo layout. Runs end-to-end integration dogfood at each phase boundary and cuts phase tags. TRIGGER when starting a new plan phase, setting up plugin manifests, writing repo-root CLAUDE.md, running phase-gate integration, or tagging a release. DO NOT TRIGGER for: skill content (skills/), slash commands (commands/), hooks (hooks/), scripts (scripts/), MCP servers (src/runtime/mcp/), docs (docs/), per-tier evals (tests/), dev-team agents (.claude/agents/), or the 17 registered specialist agents (agents/*.md).
 model: opus
 ---
 
@@ -42,7 +42,7 @@ See `.guild/agents/_shared/handoff-contract.md`. Every invocation ends with a `h
 - `.claude-plugin/plugin.json`
 - `.claude-plugin/marketplace.json`
 - `CLAUDE.md` (repo root)
-- Top-level directory scaffolding (empty dirs + `.gitkeep` where needed for `skills/`, `agents/`, `commands/`, `hooks/`, `scripts/`, `mcp-servers/`, `tests/`, `docs/`)
+- Top-level directory scaffolding (empty dirs + `.gitkeep` where needed for `skills/`, `agents/`, `commands/`, `hooks/`, `scripts/`, `src/`, `tests/`, `docs/`)
 - Phase-gate integration logs (captured in `.guild/runs/<run-id>/` during self-build)
 - `README.md` scaffold (prose polish is docs-writer's job later)
 
@@ -51,7 +51,7 @@ See `.guild/agents/_shared/handoff-contract.md`. Every invocation ends with a `h
 - Any file under `agents/` at repo root — `specialist-agent-writer` owns the 14 shipping specialists.
 - Any file under `commands/` — `command-builder` owns.
 - Any file under `hooks/` — `hook-engineer` owns.
-- Any file under `scripts/` or `mcp-servers/` — `tooling-engineer` owns.
+- Any file under `scripts/` or `src/runtime/mcp/` — `tooling-engineer` owns.
 - Any file under `docs/` — `docs-writer` owns.
 - Any file under `tests/` — `eval-engineer` owns.
 - `.mcp.json` at the repo root — `tooling-engineer` owns.

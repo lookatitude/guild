@@ -5,7 +5,7 @@
  * envelope back.
  */
 
-import { runInKernel, type StandaloneHook } from "../../../hooks/lib/hook-io";
+import { runInKernel, type StandaloneHook } from "./hook-io";
 import type { Handler, HandlerResult, HookEvent } from "./kernel";
 
 /** Events on which Claude Code adds plain (non-JSON) stdout to the model's context. */

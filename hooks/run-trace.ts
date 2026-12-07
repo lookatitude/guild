@@ -66,7 +66,7 @@
  * Runner: bundled to dist/run-trace.js via esbuild (hooks/package.json).
  */
 
-import { defineHook } from "./lib/hook-io.js";
+import { defineHook } from "../src/runtime/hooks/hook-io.js";
 import { resolveGuildRoot } from "../src/domains/state/index.js";
 import { ensureStorageLayout } from "../src/domains/state/index.js";
 import { upgradeLayoutAtRunStart } from "../src/runtime/hooks/ensure-layout.js";

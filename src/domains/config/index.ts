@@ -694,9 +694,6 @@ export {
   verifyAgainstTip,
 } from "./capability/adoption-manifest";
 export {
-  surfaceCapabilityCandidates,
-} from "./capability/candidate-surface";
-export {
   classifyContextManagerWrite,
 } from "./capability/context-manager-contract";
 export {
@@ -745,7 +742,6 @@ export {
   parseArgs,
   scaffold,
   validateCapability,
-  validateCrossHostBlock as validateCliCrossHostBlock,
   validateDefaults as validateCliDefaults,
   validateMcp as validateCliMcp,
   validateModels as validateCliModels,
