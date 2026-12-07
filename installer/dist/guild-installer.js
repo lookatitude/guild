@@ -680,7 +680,10 @@ var init_deep_import_allowlist = __esm({
         // evaluators, which must stay out of these bundles.
         ["hooks/update-check.ts", ["distribution/package/update-check"]],
         ["hooks/lib/compatibility-skill-guard.ts", ["distribution/capability/compatibility-loader"]],
-        ["src/runtime/cli/guild-run.ts", ["distribution/package/self-update", "distribution/package/update-check"]],
+        ["src/runtime/cli/guild-run.ts", ["distribution/package/self-update", "distribution/package/update-check", "adapters/core/host-adapter-factory", "adapters/core/host-run-envelope"]],
+        // The adapters barrel keeps the concrete per-host adapters out of every registry
+        // consumer's bundle; only these launch-path CLIs reach the factory and contracts.
+        ["src/runtime/cli/mixed-host-contracts.ts", ["adapters/core/mixed-host-contracts"]],
         ["src/runtime/cli/agent-team-launcher.ts", ["distribution/capability/definition-ref-for-dispatch"]],
         ["src/runtime/cli/agent-team-launcher-support.ts", ["distribution/capability/compatibility-loader", "distribution/capability/inline-specialist-identity", "distribution/capability/migration-evidence"]],
         ["src/runtime/cli/definition-ref-for-dispatch.ts", ["distribution/capability/definition-ref-for-dispatch"]],
@@ -26441,7 +26444,7 @@ function classifyDomainDestination(root, importer, specifier, fromUnit, closure)
   };
 }
 function mh07DeepImportAllowed(importerRel, destinationRel) {
-  const m = /^src\/domains\/(.+?)(\.ts)?$/.exec(destinationRel);
+  const m = /^src\/(?:domains\/)?(.+?)(\.ts)?$/.exec(destinationRel);
   return m !== null && (KTD29_DEEP_IMPORTS.get(importerRel)?.includes(m[1]) ?? false);
 }
 function mh07ScanDomainDependencyGraph(root, extract) {
@@ -30429,12 +30432,12 @@ var CODEX_SEAM_ADAPTERS = Object.freeze({
   "debug-models": codexDebugModelsAdapter
 });
 
-// src/adapters/host-adapter-boundary.ts
+// src/adapters/core/host-adapter-boundary.ts
 init_config2();
 init_config2();
 init_config2();
 
-// src/adapters/host-capability-snapshot.ts
+// src/adapters/core/host-capability-snapshot.ts
 var import_node_crypto2 = require("node:crypto");
 init_kernel();
 init_config2();
@@ -30659,7 +30662,7 @@ function createHostCapabilitySnapshotStore() {
 }
 var DEFAULT_STORE = createHostCapabilitySnapshotStore();
 
-// src/adapters/host-event-normalizer.ts
+// src/adapters/core/host-event-normalizer.ts
 init_config2();
 init_config2();
 var HOST_EVENT_NORMALIZATION_SCHEMA = "guild.host_event_normalization.v1";
@@ -30891,7 +30894,7 @@ function normalizeHostEvent(host, nativeEvent) {
   });
 }
 
-// src/adapters/host-adapter-boundary.ts
+// src/adapters/core/host-adapter-boundary.ts
 var HOST_ADAPTER_BOUNDARY_SCHEMA = "guild.host_adapter_boundary.v1";
 var HOST_ENTRY_POINT_SCHEMA = "guild.host_entry_point.v1";
 var HOST_RUNTIME_BINDING_SCHEMA = "guild.host_runtime_binding.v1";
@@ -31148,7 +31151,7 @@ function bindHostRuntimeAdapter(request) {
   });
 }
 
-// src/adapters/host-adapter-conformance-evaluator.ts
+// src/adapters/core/host-adapter-conformance-evaluator.ts
 var MH03_CONFORMANCE_OWNER_KEY = "W2/MH-03";
 var MH03_AUTHENTICATION_FAILURE_REASON_CODE = "authentication_failed";
 var MH03_WAVE_OWNER = Object.freeze({
@@ -31296,7 +31299,7 @@ var MH03_EVENT_BINDING_PROBES = Object.freeze([
   Object.freeze({ host: MH03_WRAPPER_PROBE, native_event: "guild.wrapper.prompt_submit" })
 ]);
 
-// src/adapters/rung-matrix.ts
+// src/adapters/core/rung-matrix.ts
 var fs29 = __toESM(require("node:fs"));
 var path45 = __toESM(require("node:path"));
 init_config2();
@@ -35867,7 +35870,7 @@ var map_default20 = {
   }
 };
 
-// src/adapters/maps.ts
+// src/adapters/core/maps.ts
 var REGISTER_KINDS = Object.freeze(["plugin-manifest", "json-hooks-file", "module-shim", "none"]);
 var DECODE_FIELDS = Object.freeze(["session_key", "cwd", "tool", "input", "result", "call_id", "agent_id"]);
 var PAIR_LEVELS = Object.freeze(["declared", "documented", "verified"]);
@@ -35895,7 +35898,7 @@ var ADAPTER_MAPS = Object.freeze({
   aider: map_default2
 });
 
-// src/adapters/rung-matrix.ts
+// src/adapters/core/rung-matrix.ts
 var LOCK = ADAPTER_LOCK;
 var MAPS = ADAPTER_MAPS;
 var ROWS = (() => {
@@ -35962,10 +35965,10 @@ function checkPackageAgainstMap(distRoot, family) {
   return problems;
 }
 
-// src/adapters/host-evidence.ts
+// src/adapters/core/host-evidence.ts
 var PAIR_DECISIONS = Object.freeze(["observe", "deny", "ask", "input_patch", "context", "banner", "block", "exit_code"]);
 
-// src/adapters/session-start.ts
+// src/adapters/core/projection.ts
 init_kernel();
 function projectSurfaces(hostFamily, opts) {
   const row = rungRowForFamily(hostFamily);
@@ -35982,7 +35985,10 @@ function projectSurfaces(hostFamily, opts) {
 }
 provideRungEnvPort((host) => projectSurfaces(host, { verify_check_available: false }).env);
 
-// src/adapters/managed-claude.ts
+// src/adapters/core/managed-node-process.ts
+init_state();
+
+// src/adapters/core/managed-claude.ts
 init_state();
 var MANAGED_CLAUDE_PROFILE = Object.freeze({
   host_id: "claude-code-cli",

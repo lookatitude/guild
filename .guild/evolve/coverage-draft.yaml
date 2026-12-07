@@ -12942,7 +12942,7 @@ entries:
     kind: module_export
     target: "domain:config#AdapterSurface"
     disposition: domain-export
-    note: "imported outside the domain by scripts/lib/host-adapters/agents-file.ts"
+    note: "imported outside the domain by src/adapters/agents/agents-file.ts"
   - id: "export:config#AdoptionEntry"
     kind: module_export
     target: "domain:config#AdoptionEntry"
@@ -13367,7 +13367,7 @@ entries:
     kind: module_export
     target: "domain:config#createHostAdapter"
     disposition: domain-export
-    note: "imported outside the domain by scripts/lib/host-adapter-factory.ts"
+    note: "imported outside the domain by src/adapters/core/host-adapter-factory.ts"
   - id: "export:config#defaultIsValidValue"
     kind: module_export
     target: "domain:config#defaultIsValidValue"
@@ -13832,7 +13832,7 @@ entries:
     kind: module_export
     target: "domain:dispatch#AntigravityPaneAdapter"
     disposition: domain-export
-    note: "imported outside the domain by scripts/lib/host-adapters/antigravity-cli.ts"
+    note: "imported outside the domain by src/adapters/antigravity/antigravity-cli.ts"
   - id: "export:dispatch#ArtifactExistsOracleTarget"
     kind: module_export
     target: "domain:dispatch#ArtifactExistsOracleTarget"
@@ -13867,7 +13867,7 @@ entries:
     kind: module_export
     target: "domain:dispatch#ClaudePaneAdapter"
     disposition: domain-export
-    note: "imported outside the domain by scripts/lib/host-adapters/claude-code-cli.ts"
+    note: "imported outside the domain by src/adapters/claude/claude-code-cli.ts"
   - id: "export:dispatch#CmuxTeamBackend"
     kind: module_export
     target: "domain:dispatch#CmuxTeamBackend"
@@ -14082,7 +14082,7 @@ entries:
     kind: module_export
     target: "domain:dispatch#PiPaneAdapter"
     disposition: domain-export
-    note: "imported outside the domain by scripts/lib/host-adapters/pi-cli.ts"
+    note: "imported outside the domain by src/adapters/pi/pi-cli.ts"
   - id: "export:dispatch#PrereleaseBusJoin"
     kind: module_export
     target: "domain:dispatch#PrereleaseBusJoin"
@@ -14552,7 +14552,7 @@ entries:
     kind: module_export
     target: "domain:dispatch#hasHeadlessArgv"
     disposition: domain-export
-    note: "imported outside the domain by scripts/lib/host-adapters/wrapped-cli-base.ts"
+    note: "imported outside the domain by src/adapters/core/wrapped-cli-base.ts"
   - id: "export:dispatch#hasProducerMarker"
     kind: module_export
     target: "domain:dispatch#hasProducerMarker"
@@ -14577,7 +14577,7 @@ entries:
     kind: module_export
     target: "domain:dispatch#headlessPromptArgs"
     disposition: domain-export
-    note: "imported outside the domain by scripts/lib/host-adapters/wrapped-cli-base.ts"
+    note: "imported outside the domain by src/adapters/core/wrapped-cli-base.ts"
   - id: "export:dispatch#inlineSpecialistIdentity"
     kind: module_export
     target: "domain:dispatch#inlineSpecialistIdentity"
@@ -14702,7 +14702,7 @@ entries:
     kind: module_export
     target: "domain:dispatch#planWrapperInvocation"
     disposition: domain-export
-    note: "imported outside the domain by src/runtime/cli/guild-run.ts"
+    note: "imported outside the domain by src/adapters/core/host-run-envelope.test.ts"
   - id: "export:dispatch#probeCodexPreToolUseEnforcement"
     kind: module_export
     target: "domain:dispatch#probeCodexPreToolUseEnforcement"
@@ -15082,7 +15082,7 @@ entries:
     kind: module_export
     target: "domain:distribution#DOCUMENTED_HOSTS"
     disposition: domain-export
-    note: "imported outside the domain by src/adapters/host-membership.test.ts"
+    note: "imported outside the domain by src/adapters/core/host-membership.test.ts"
   - id: "export:distribution#DescriptionOptimizerEvals"
     kind: module_export
     target: "domain:distribution#DescriptionOptimizerEvals"
@@ -15152,7 +15152,7 @@ entries:
     kind: module_export
     target: "domain:distribution#SLICE3_HOSTS"
     disposition: domain-export
-    note: "imported outside the domain by src/adapters/host-membership.test.ts"
+    note: "imported outside the domain by src/adapters/core/host-membership.test.ts"
   - id: "export:distribution#SkillSrcRegistryV1"
     kind: module_export
     target: "domain:distribution#SkillSrcRegistryV1"
@@ -15742,7 +15742,7 @@ entries:
     kind: module_export
     target: "domain:kernel#provideRungEnvPort"
     disposition: domain-export
-    note: "imported outside the domain by src/adapters/session-start.ts"
+    note: "imported outside the domain by src/adapters/core/projection.ts"
   - id: "export:kernel#provideTeamApprovalPort"
     kind: module_export
     target: "domain:kernel#provideTeamApprovalPort"
@@ -16192,7 +16192,7 @@ entries:
     kind: module_export
     target: "domain:lifecycle#ManagedAttemptIdentity"
     disposition: domain-export
-    note: "imported outside the domain by src/adapters/managed-node-process.ts"
+    note: "imported outside the domain by src/adapters/core/managed-node-process.ts"
   - id: "export:lifecycle#ManagedAttemptInput"
     kind: module_export
     target: "domain:lifecycle#ManagedAttemptInput"
@@ -16202,27 +16202,27 @@ entries:
     kind: module_export
     target: "domain:lifecycle#ManagedControlPort"
     disposition: domain-export
-    note: "imported outside the domain by src/adapters/managed-node-process.ts"
+    note: "imported outside the domain by src/adapters/core/managed-node-process.ts"
   - id: "export:lifecycle#ManagedFacadeRuntime"
     kind: module_export
     target: "domain:lifecycle#ManagedFacadeRuntime"
     disposition: domain-export
-    note: "imported outside the domain by src/adapters/managed-claude.ts"
+    note: "imported outside the domain by src/adapters/core/managed-claude.ts"
   - id: "export:lifecycle#ManagedLaunchSpec"
     kind: module_export
     target: "domain:lifecycle#ManagedLaunchSpec"
     disposition: domain-export
-    note: "imported outside the domain by src/adapters/managed-claude.ts"
+    note: "imported outside the domain by src/adapters/core/managed-claude.ts"
   - id: "export:lifecycle#ManagedOwnedProcess"
     kind: module_export
     target: "domain:lifecycle#ManagedOwnedProcess"
     disposition: domain-export
-    note: "imported outside the domain by src/adapters/managed-node-process.ts"
+    note: "imported outside the domain by src/adapters/core/managed-node-process.ts"
   - id: "export:lifecycle#ManagedProcessPort"
     kind: module_export
     target: "domain:lifecycle#ManagedProcessPort"
     disposition: domain-export
-    note: "imported outside the domain by src/adapters/managed-node-process.ts"
+    note: "imported outside the domain by src/adapters/core/managed-node-process.ts"
   - id: "export:lifecycle#ManagedRunOutcome"
     kind: module_export
     target: "domain:lifecycle#ManagedRunOutcome"
@@ -16242,7 +16242,7 @@ entries:
     kind: module_export
     target: "domain:lifecycle#ManagedWorkerPackage"
     disposition: domain-export
-    note: "imported outside the domain by src/adapters/managed-claude.ts"
+    note: "imported outside the domain by src/adapters/core/managed-claude.ts"
   - id: "export:lifecycle#ManagedWorkerRequest"
     kind: module_export
     target: "domain:lifecycle#ManagedWorkerRequest"
@@ -16252,17 +16252,17 @@ entries:
     kind: module_export
     target: "domain:lifecycle#NEUTRAL_EVENT_NAMES_INTRODUCED_IN_V3"
     disposition: domain-export
-    note: "imported outside the domain by src/adapters/tool-batch.test.ts"
+    note: "imported outside the domain by src/adapters/core/tool-batch.test.ts"
   - id: "export:lifecycle#NEUTRAL_EVENT_NAMES_V2"
     kind: module_export
     target: "domain:lifecycle#NEUTRAL_EVENT_NAMES_V2"
     disposition: domain-export
-    note: "imported outside the domain by src/adapters/tool-batch.test.ts"
+    note: "imported outside the domain by src/adapters/core/tool-batch.test.ts"
   - id: "export:lifecycle#NEUTRAL_NORMATIVE_EVENT_VERSION"
     kind: module_export
     target: "domain:lifecycle#NEUTRAL_NORMATIVE_EVENT_VERSION"
     disposition: domain-export
-    note: "imported outside the domain by src/adapters/tool-batch.test.ts"
+    note: "imported outside the domain by src/adapters/core/tool-batch.test.ts"
   - id: "export:lifecycle#NOTES_MAX_CHARS"
     kind: module_export
     target: "domain:lifecycle#NOTES_MAX_CHARS"
@@ -16352,7 +16352,7 @@ entries:
     kind: module_export
     target: "domain:lifecycle#StackScope"
     disposition: domain-export
-    note: "imported outside the domain by src/adapters/managed-claude.ts"
+    note: "imported outside the domain by src/adapters/core/managed-claude.ts"
   - id: "export:lifecycle#StagedRunStart"
     kind: module_export
     target: "domain:lifecycle#StagedRunStart"
@@ -16697,7 +16697,7 @@ entries:
     kind: module_export
     target: "domain:lifecycle#managedLaunchHash"
     disposition: domain-export
-    note: "imported outside the domain by src/adapters/managed-claude.ts"
+    note: "imported outside the domain by src/adapters/core/managed-claude.ts"
   - id: "export:lifecycle#managedLaunchInFlight"
     kind: module_export
     target: "domain:lifecycle#managedLaunchInFlight"
@@ -16707,7 +16707,7 @@ entries:
     kind: module_export
     target: "domain:lifecycle#managedNonceMatches"
     disposition: domain-export
-    note: "imported outside the domain by src/adapters/managed-node-process.ts"
+    note: "imported outside the domain by src/adapters/core/managed-node-process.ts"
   - id: "export:lifecycle#markLaneDead"
     kind: module_export
     target: "domain:lifecycle#markLaneDead"
@@ -16782,17 +16782,17 @@ entries:
     kind: module_export
     target: "domain:lifecycle#readManagedAttempt"
     disposition: domain-export
-    note: "imported outside the domain by src/adapters/managed-claude.ts"
+    note: "imported outside the domain by src/adapters/core/managed-claude.ts"
   - id: "export:lifecycle#readManagedWorkerAcceptance"
     kind: module_export
     target: "domain:lifecycle#readManagedWorkerAcceptance"
     disposition: domain-export
-    note: "imported outside the domain by src/adapters/managed-claude.ts"
+    note: "imported outside the domain by src/adapters/core/managed-claude.ts"
   - id: "export:lifecycle#readManagedWorkerRequest"
     kind: module_export
     target: "domain:lifecycle#readManagedWorkerRequest"
     disposition: domain-export
-    note: "imported outside the domain by src/adapters/managed-claude.ts"
+    note: "imported outside the domain by src/adapters/core/managed-claude.ts"
   - id: "export:lifecycle#readPlanLaneEntries"
     kind: module_export
     target: "domain:lifecycle#readPlanLaneEntries"
@@ -16877,7 +16877,7 @@ entries:
     kind: module_export
     target: "domain:lifecycle#recordManagedWorkerAcceptance"
     disposition: domain-export
-    note: "imported outside the domain by src/adapters/managed-node-process.ts"
+    note: "imported outside the domain by src/adapters/core/managed-node-process.ts"
   - id: "export:lifecycle#recordReportGate"
     kind: module_export
     target: "domain:lifecycle#recordReportGate"
@@ -17002,27 +17002,27 @@ entries:
     kind: module_export
     target: "domain:lifecycle#stackCanonical"
     disposition: domain-export
-    note: "imported outside the domain by src/adapters/managed-claude.ts"
+    note: "imported outside the domain by src/adapters/core/managed-claude.ts"
   - id: "export:lifecycle#stackContained"
     kind: module_export
     target: "domain:lifecycle#stackContained"
     disposition: domain-export
-    note: "imported outside the domain by src/adapters/managed-claude.ts"
+    note: "imported outside the domain by src/adapters/core/managed-claude.ts"
   - id: "export:lifecycle#stackHash"
     kind: module_export
     target: "domain:lifecycle#stackHash"
     disposition: domain-export
-    note: "imported outside the domain by src/adapters/managed-claude.ts"
+    note: "imported outside the domain by src/adapters/core/managed-claude.ts"
   - id: "export:lifecycle#stackManagedReview"
     kind: module_export
     target: "domain:lifecycle#stackManagedReview"
     disposition: domain-export
-    note: "imported outside the domain by src/adapters/managed-claude.ts"
+    note: "imported outside the domain by src/adapters/core/managed-claude.ts"
   - id: "export:lifecycle#stackPreviewHash"
     kind: module_export
     target: "domain:lifecycle#stackPreviewHash"
     disposition: domain-export
-    note: "imported outside the domain by src/adapters/managed-claude.ts"
+    note: "imported outside the domain by src/adapters/core/managed-claude.ts"
   - id: "export:lifecycle#sweepExpiredRuns"
     kind: module_export
     target: "domain:lifecycle#sweepExpiredRuns"
@@ -17792,7 +17792,7 @@ entries:
     kind: module_export
     target: "domain:state#GUILD_DIR_NAME"
     disposition: domain-export
-    note: "imported outside the domain by src/domains/config/capability/candidate-surface.ts"
+    note: "imported outside the domain by src/adapters/agents/agents-file.ts"
   - id: "export:state#LAYOUT_3_ACTIVATION"
     kind: module_export
     target: "domain:state#LAYOUT_3_ACTIVATION"
@@ -17997,7 +17997,7 @@ entries:
     kind: module_export
     target: "domain:state#durableGuildDir"
     disposition: domain-export
-    note: "imported outside the domain by src/domains/config/capability/routing-rollout.ts"
+    note: "imported outside the domain by src/adapters/claude/claude-code-cli.ts"
   - id: "export:state#eagerEntriesFor"
     kind: module_export
     target: "domain:state#eagerEntriesFor"
@@ -18017,7 +18017,7 @@ entries:
     kind: module_export
     target: "domain:state#envVar"
     disposition: domain-export
-    note: "imported outside the domain by src/domains/config/models/provider-detect.ts"
+    note: "imported outside the domain by src/adapters/core/isolated-host-install.ts"
   - id: "export:state#exclusionSentinelPath"
     kind: module_export
     target: "domain:state#exclusionSentinelPath"
@@ -20118,7 +20118,7 @@ entries:
     disposition: eval-bound
     note: "roster mint is class-scoped: every .guild/agents creator goes through one seam"
     r_ids: ["R67"]
-    fixtures: ["src/domains/dispatch/backends/roster-and-project-dispatch.test.ts", "src/domains/distribution/capability/adoption-migrate.test.ts", "src/domains/teams/roster/profile-create.test.ts"]
+    fixtures: ["src/domains/dispatch/backends/roster-and-project-dispatch.test.ts", "scripts/adoption-migrate.test.ts", "src/domains/teams/roster/profile-create.test.ts"]
   - id: "eval:tests/verification-contract/verification-contract.test.ts#R68"
     kind: eval
     target: "eval-corpus:verification-contract"

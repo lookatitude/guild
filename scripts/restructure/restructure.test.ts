@@ -124,4 +124,14 @@ describe("restructure", () => {
     ]);
     expect(upwardImports(root, files, "state")).toEqual([]);
   });
+
+  test("listFiles scans src/runtime but skips the root runtime/ compile output", () => {
+    const root = repo({
+      "src/runtime/cli/a.ts": "export const a = 1;\n",
+      "runtime/scripts/a.js": "module.exports = 1;\n",
+    });
+    const files = listFiles(root);
+    expect(files).toContain("src/runtime/cli/a.ts");
+    expect(files).not.toContain("runtime/scripts/a.js");
+  });
 });

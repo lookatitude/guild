@@ -327,7 +327,7 @@ export function planWrapperInvocation(
   // W4 D1: registry bridge — exact isClaudeCli/isCodexCli replace `=== "claude"` / `=== "codex"`.
   const args: string[] = [];
   // Machine-readable stdout carries the native session id and usage; text mode
-  // carries neither (lib/host-run-envelope.ts parses both envelopes).
+  // carries neither (src/adapters/core/host-run-envelope.ts parses both envelopes).
   if (isCodexCli(request.host as HostKind)) args.push("exec", "--json");
   // G4b — the 2 wrapped-CLI hosts whose capability is a subcommand of a shared bin
   // (github-copilot -> `gh copilot`, rovo-dev -> `acli rovodev`); derived live from

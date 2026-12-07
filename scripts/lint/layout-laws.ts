@@ -173,7 +173,7 @@ interface Ctx {
 function key(v: Violation): string { return `${v.check}::${v.path}::${v.detail}`; }
 
 /** Domains whose source move has landed; their report-only source rules fail. */
-const MOVED_DOMAINS = Object.freeze(["kernel", "state", "security", "telemetry", "config", "knowledge", "review", "evolve", "teams", "dispatch", "lifecycle", "distribution"] as const);
+const MOVED_DOMAINS = Object.freeze(["kernel", "state", "security", "telemetry", "config", "knowledge", "review", "evolve", "teams", "dispatch", "lifecycle", "distribution", "adapters"] as const);
 
 /** True when this finding fails the run: a failing check, or a moved domain's file. */
 function isFailing(c: Pick<Check, "reportOnly" | "failingIn">, v: Violation): boolean {
@@ -2701,8 +2701,8 @@ const CHECKS: Check[] = [
     reportOnly: true,
     run(ctx) {
       const v: Violation[] = [];
-      for (const f of tsFiles(ctx, ["src/domains/"])) {
-        if (!/^src\/domains\/[^/]+\/index\.ts$/.test(f)) continue;
+      for (const f of tsFiles(ctx, ["src/domains/", "src/adapters/"])) {
+        if (!/^src\/(?:domains\/[^/]+|adapters)\/index\.ts$/.test(f)) continue;
         const sf = parse(ctx.root, f);
         if (!sf) continue;
         for (const st of sf.statements) {

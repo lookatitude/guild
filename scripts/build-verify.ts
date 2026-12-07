@@ -39,7 +39,7 @@
  * THEN runs the full 8-step chain. HONESTY (ADR §5.3): an unreachable host emits no receipt
  * and stays an honest target — the harness never fabricates. FLOOR-COUPLING (ADR §5.3 (c),
  * §8): if a refresh promotes a host to a verified public state for the FIRST time, the
- * operator MUST set that host's `achieved_floor` in `scripts/lib/host-public-state.ts`
+ * operator MUST set that host's `achieved_floor` in `src/adapters/core/host-public-state.ts`
  * (HOST_EXPECTED_STATE) in the SAME commit as the receipt — otherwise step 7's gate FAILS
  * that host (a verified state with a null/mismatched floor is rejected). The gate is the
  * mechanical enforcement of the atomic coupling; this orchestrator surfaces the failure
@@ -231,7 +231,7 @@ function refreshReceipts(): number {
   console.log(`${label}\n${"─".repeat(Math.min(label.length, 72))}`);
   console.log(
     "  NOTE: if this promotes a host to a verified public state for the FIRST time, set its\n" +
-      "  achieved_floor in scripts/lib/host-public-state.ts (HOST_EXPECTED_STATE) in the SAME\n" +
+      "  achieved_floor in src/adapters/core/host-public-state.ts (HOST_EXPECTED_STATE) in the SAME\n" +
       "  commit as the receipt — step 7's gate rejects a verified state with a null/mismatched\n" +
       "  floor (ADR §5.3 (c)).",
   );

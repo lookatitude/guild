@@ -100,7 +100,8 @@ describe("src/modules ownership manifests", () => {
     // KTD19 adds `team-lead`, the per-TaskCell lead, as the fourth.
     expect(inventory.agents.length).toBe(4);
     expect(inventory.hooks.length).toBeGreaterThanOrEqual(10);
-    expect(inventory.scripts.length).toBeGreaterThanOrEqual(200);
+    // 3.4.0 adapters move: the 26 host adapter files left scripts/lib for src/adapters.
+    expect(inventory.scripts.length).toBeGreaterThanOrEqual(180);
   });
 
   it("uses public module indexes for cross-module imports and declares each dependency", () => {

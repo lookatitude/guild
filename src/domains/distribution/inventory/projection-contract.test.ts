@@ -17,10 +17,11 @@ import { buildModuleResourcePlan } from "./module-resources";
 
 const PLUGIN_ROOT = path.resolve(__dirname, "../../../..");
 const TSC = path.join(PLUGIN_ROOT, "scripts", "node_modules", ".bin", "tsc");
-const HOST_ADAPTER_IDS = [
-  "lib/host-adapters/claude-code-cli",
-  "lib/host-adapters/codex-cli",
-  "lib/host-adapters/pi-cli",
+/** The host adapters live in src/adapters/<host>/, which the package copies whole. */
+const HOST_ADAPTER_SOURCES = [
+  "src/adapters/claude/claude-code-cli.ts",
+  "src/adapters/codex/codex-cli.ts",
+  "src/adapters/pi/pi-cli.ts",
 ] as const;
 
 function compileStrict(cwd: string, inputs: string[]) {
@@ -100,15 +101,7 @@ it("projects the Claude, Codex, and Pi adapter dependency graph for source-tree 
   const hostRuntime = plans.find((plan) => plan.module_id === "host-runtime");
   expect(hostRuntime).toBeDefined();
 
-  const adapterEntries = HOST_ADAPTER_IDS.map((id) => {
-    const entry = hostRuntime!.entries.find(
-      (candidate) => candidate.category === "scripts" && candidate.id === id
-    );
-    expect(entry).toBeDefined();
-    return entry!;
-  });
-
-  const sourceInputs = adapterEntries.map((entry) => entry.source_path);
+  const sourceInputs = [...HOST_ADAPTER_SOURCES];
   const sourceCompile = compileStrict(PLUGIN_ROOT, sourceInputs);
   expect({
     status: sourceCompile.status,
@@ -131,9 +124,7 @@ it("projects the Claude, Codex, and Pi adapter dependency graph for source-tree 
       recursive: true,
     });
 
-    const installedInputs = adapterEntries.map((entry) =>
-      path.join(installed, entry.source_path)
-    );
+    const installedInputs = HOST_ADAPTER_SOURCES.map((source) => path.join(installed, source));
     const installedCompile = compileStrict(installed, installedInputs);
     expect({
       status: installedCompile.status,
@@ -146,8 +137,8 @@ it("projects the Claude, Codex, and Pi adapter dependency graph for source-tree 
     fs.writeFileSync(
       mutated,
       original.replace(
-        'from "../../../src/domains/config/index"',
-        'from "../../../src/domains/config/index-missing"'
+        'from "../../domains/config/index"',
+        'from "../../domains/config/index-missing"'
       )
     );
     expect(compileStrict(installed, installedInputs).status).not.toBe(0);

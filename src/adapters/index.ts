@@ -11,7 +11,52 @@
 // host-adapter and model-discovery contracts) is truth and lives in
 // src/domains/config (KTD27). This tree keeps the per-host runtime that
 // implements those contracts, and it reaches config only through its index.
-export * from "./model-discovery/index";
+export {
+  adapterForTarget,
+  CLAUDE_API_ADAPTER_ID,
+  CLAUDE_API_ADAPTER_VERSION,
+  CLAUDE_API_MODELS_URL,
+  CLAUDE_EFFORT_LEVELS,
+  claudeApiAdapter,
+  claudeAppAdapter,
+  claudeCliSubscriptionAdapter,
+  claudeGatewayBedrockAdapter,
+  claudeGatewayFoundryAdapter,
+  claudeGatewayVertexAdapter,
+  claudeWebAdapter,
+  CODEX_APP_SERVER_ADAPTER_ID,
+  CODEX_APP_SERVER_ADAPTER_VERSION,
+  CODEX_APP_SERVER_TOOL_VERSIONS,
+  CODEX_DEBUG_MODELS_ADAPTER_ID,
+  CODEX_DEBUG_MODELS_ADAPTER_VERSION,
+  CODEX_DEBUG_MODELS_TOOL_VERSIONS,
+  CODEX_SEAM_PREFERENCE,
+  codexAppServerAdapter,
+  codexCliApiKeyAdapter,
+  codexDebugModelsAdapter,
+  type CodexDiscoveryOutcome,
+  type CodexSeam,
+  discoverCodexModels,
+  DISCOVERY_ADAPTER_REGISTRY,
+  effortsFromCapabilities,
+  HONEST_UNKNOWN_ADAPTER_VERSION,
+  makeHonestUnknownAdapter,
+  normalizeAppServerModels,
+  normalizeClaudeApiModels,
+  normalizeDebugModels,
+  normalizeOpenAiModels,
+  OPENAI_API_ADAPTER_ID,
+  OPENAI_API_ADAPTER_VERSION,
+  OPENAI_API_MODELS_URL,
+  openAiApiAdapter,
+  openAiFamilyFor,
+  parseClaudeModelsPage,
+  parseDebugModelsOutput,
+  parseModelListResult,
+  parseOpenAiModelsResponse,
+  type StaticHint,
+  staticHintEntries,
+} from "./model-discovery/index";
 
 // ---------------------------------------------------------------------------
 // MH-03 host-adapter boundary (`guild.host_adapter_boundary.v1`)
@@ -49,7 +94,7 @@ export {
   type HostRuntimeBindingRequest,
   type HostRuntimeBindingResult,
   type HostRuntimeBoundaryOwnership,
-} from "./host-adapter-boundary";
+} from "./core/host-adapter-boundary";
 
 export {
   HOST_CAPABILITY_IDS,
@@ -66,7 +111,7 @@ export {
   type HostCapabilitySnapshotRequest,
   type HostCapabilitySnapshotResult,
   type HostCapabilitySnapshotStore,
-} from "./host-capability-snapshot";
+} from "./core/host-capability-snapshot";
 
 export {
   CLAUDE_NATIVE_EVENT_BINDINGS,
@@ -86,7 +131,7 @@ export {
   type HostEventSourceKind,
   type HostNativeEventBinding,
   type NormalizedHostEvent,
-} from "./host-event-normalizer";
+} from "./core/host-event-normalizer";
 
 // A21-3 — the MH-03 owner evaluator. Exported here for the same reason as the
 // boundary above: the conformance assembler is a cross-module consumer and the
@@ -94,10 +139,27 @@ export {
 // public entrypoint rather than into `workflows/`. The evaluator adds no new
 // module dependency — it consumes the MH-03 boundary files beside it plus the
 // already-declared `lifecycle` public contract.
-export * from "./host-adapter-conformance-evaluator";
+export {
+  evaluateMh03HostAdapterConformance,
+  MH03_AUTHENTICATION_FAILURE_REASON_CODE,
+  MH03_CONFORMANCE_OWNER_KEY,
+  MH03_CONFORMANCE_PACKET_SCHEMA,
+  MH03_CONFORMANCE_SCENARIO_IDS,
+  MH03_CONFORMANCE_SCENARIOS,
+  MH03_PRODUCTION_BOUNDARY,
+  MH03_REFUSAL_CONTROL_CALLER_SUPPLIED_IDS,
+  MH03_REFUSAL_CONTROL_EVIDENCE_BINDING_MISSING,
+  MH03_REFUSAL_CONTROL_IDENTITY_INCOMPLETE,
+  type Mh03AdapterProvider,
+  type Mh03BoundaryPort,
+  type Mh03ConformanceRequest,
+  type Mh03ConformanceResult,
+  type Mh03OwnerPacket,
+  type Mh03ScenarioEvidence,
+} from "./core/host-adapter-conformance-evaluator";
 
 // Composition-root binding of the domain ports this tree implements (KTD4).
-export { bindHostRuntimePorts } from "./composition";
+export { bindHostRuntimePorts } from "./core/composition";
 
 // The closed rung matrix + per-family adapter maps (KTD4, KTD28).
 export {
@@ -112,15 +174,15 @@ export {
   rungRowForFamily,
   rungKeyForSession,
   type AdapterMap,
-} from "./rung-matrix";
+} from "./core/rung-matrix";
 
 // Observe mode: whether an answer's event-and-decision pairs are verified on the host (3.4.0).
-export { deliveryVerdict } from "./host-evidence";
-export type { PairLevel } from "./maps";
+export { deliveryVerdict } from "./core/host-evidence";
+export type { PairLevel } from "./core/maps";
 
 // Session-start surface projection (KTD31).
-export { projectSurfaces, type SurfaceProjection } from "./session-start";
+export { projectSurfaces, type SurfaceProjection } from "./core/projection";
 
-export { ManagedNodeProcessPort, ManagedLocalControlPort, requestManagedControl, launchManagedWorker, inspectManagedWorker } from "./managed-node-process";
+export { ManagedNodeProcessPort, ManagedLocalControlPort, requestManagedControl, launchManagedWorker, inspectManagedWorker } from "./core/managed-node-process";
 
-export { buildManagedClaudeLaunch, createManagedClaudeParser, MANAGED_CLAUDE_PROFILE, createManagedClaudeRuntime, loadManagedClaudeRuntime } from "./managed-claude";
+export { buildManagedClaudeLaunch, createManagedClaudeParser, MANAGED_CLAUDE_PROFILE, createManagedClaudeRuntime, loadManagedClaudeRuntime } from "./core/managed-claude";

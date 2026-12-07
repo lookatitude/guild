@@ -71,7 +71,7 @@ const ENTRY_PATHS = ["commands", "hooks", ".claude-plugin"];
 // migration moved the shared frontmatter/YAML reader behind src/modules/state and
 // the package-local YAML resolver behind src/modules/kernel. `task-completed.js`
 // is rebuilt from the same hook source, but the bundle shape legitimately changes
-// to use the module runtime resolver. scripts/lib/claude-host-adapter.test.ts
+// to use the module runtime resolver. tests/adapters/claude-host-adapter.test.ts
 // probes generated Claude hook execution from the installed package layout, so
 // this is an explicit, tested re-baseline rather than silent entrypoint drift.
 // The allowlist stays EXPLICIT (named files, never a wildcard) so any OTHER entry-path

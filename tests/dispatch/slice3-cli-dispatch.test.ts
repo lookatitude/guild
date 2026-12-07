@@ -18,7 +18,7 @@ import { planWrapperInvocation } from "../../src/domains/dispatch";
 import { WrappedCliPaneAdapter, buildAdapters } from "../../src/domains/dispatch";
 import { HOST_REGISTRY_ROWS } from "../../src/domains/config";
 import { registryIdToCanonicalHostKind, hostKindToRegistryId } from "../../src/domains/config";
-import { createHostAdapter } from "../../scripts/lib/host-adapter-factory";
+import { createHostAdapter } from "../../src/adapters/core/host-adapter-factory";
 import { headlessPromptArgs, hasHeadlessArgv } from "../../src/domains/dispatch";
 import type { HostKind } from "../../src/domains/config";
 import { mintRunBinding } from "../../src/domains/lifecycle";

@@ -48,9 +48,9 @@ import {
   resolveInstallState,
 } from "../../domains/distribution/package/update-check";
 import { normalizeWithRepair, type BoundedRepairResult } from "../../domains/review/index";
-import { parseHostRunEnvelope, sumUsage, type HostRunEnvelope } from "../../../scripts/lib/host-run-envelope";
+import { parseHostRunEnvelope, sumUsage, type HostRunEnvelope } from "../../adapters/core/host-run-envelope";
 import type { PermissionMode } from "../../domains/config/index";
-import { createHostAdapter } from "../../../scripts/lib/host-adapter-factory";
+import { createHostAdapter } from "../../adapters/core/host-adapter-factory";
 import type { HostAdapterResult } from "../../domains/config/index";
 // MH-03 — this wrapper reaches a host ONLY through the public, versioned
 // host-adapter boundary, so the one-snapshot-per-run and provider-membership

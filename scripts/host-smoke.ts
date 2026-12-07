@@ -39,7 +39,7 @@
  * the host packages into a fresh OS-temp root, install them through each host's real
  * install path into a throwaway CLAUDE_CONFIG_DIR / CODEX_HOME, start the host, and
  * record `real_install_activation` + `native_plugin_load` from what was observed
- * (scripts/lib/isolated-host-install.ts). A refusal is recorded with its exact code;
+ * (src/adapters/core/isolated-host-install.ts). A refusal is recorded with its exact code;
  * the live ~/.claude and ~/.codex are never used.
  */
 
@@ -58,11 +58,11 @@ import {
   type SmokeCheck,
   type SmokeReceiptIdentity,
   SMOKE_RECEIPT_SCHEMA,
-} from "./lib/host-public-state";
-import { readGuildSourceVersion, serializeReceipt, writeCommittedReceipt } from "./lib/host-smoke-store";
+} from "../src/adapters/core/host-public-state";
+import { readGuildSourceVersion, serializeReceipt, writeCommittedReceipt } from "../src/adapters/core/host-smoke-store";
 import { redact } from "../src/domains/security";
 import { durableGuildDir, guardRunWrite } from "../src/domains/state";
-import { isolatedEnv, runIsolatedInstall, type IsolatedInstallHost } from "./lib/isolated-host-install";
+import { isolatedEnv, runIsolatedInstall, type IsolatedInstallHost } from "../src/adapters/core/isolated-host-install";
 import { ensureStorageLayout } from "../src/domains/state/index";
 
 const GUILD_VERSION = readGuildSourceVersion();
