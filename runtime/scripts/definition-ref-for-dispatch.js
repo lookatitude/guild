@@ -21829,7 +21829,7 @@ var ADOPTION_DISPOSITIONS = Object.freeze([
   "substitute",
   "compatibility_only"
 ]);
-var DISPOSITION_SET = new Set(ADOPTION_DISPOSITIONS);
+var DISPOSITION_SET = sealSet(ADOPTION_DISPOSITIONS);
 var ADOPTION_CONFLICTS = Object.freeze([
   /** A project definition of this id already exists with DIFFERENT bytes. */
   "local_definition_differs",
@@ -21868,6 +21868,31 @@ function readAdoptionManifest(projectRoot) {
     return null;
   }
 }
+var APPLY_KEYS = Object.freeze([
+  "pluginRoot",
+  "projectRoot",
+  "projectId",
+  "report",
+  "decisions",
+  "runId",
+  "bindingRef",
+  "adoptedAt",
+  "authorizedBy",
+  "dryRun"
+]);
+var DECISION_KEYS2 = Object.freeze([
+  "kind",
+  "id",
+  "disposition",
+  "substitute_path",
+  "substitute_id",
+  "detail"
+]);
+var DETAIL_REQUIRED_REASONS = sealSet([
+  "collapsed",
+  "removed",
+  "rolled_back"
+]);
 
 // src/domains/distribution/capability/definition-ref-for-dispatch.ts
 init_state();

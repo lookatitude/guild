@@ -217,9 +217,17 @@ describe("SC-7 DISCOVERY_RULES — the impl HONORS the declared id_rule (non-cir
     //      directly (discoverHookCliBundles) — id = path sans .js. These are
     //      runtime-closure entries, NOT hook-event bindings (those live in the
     //      hooks category), and are restricted to hooks/dist to stay tight.
+    //  (c) src/runtime/cli/*.ts entries with a compile entry — id = the compiled
+    //      name in scripts/compile.ts (runtime/scripts/<id>.js)
+    const compileSrc = fs.readFileSync(path.join(PLUGIN_ROOT, "scripts", "compile.ts"), "utf8");
     for (const e of d.scripts) {
       if (/^hooks\/dist\/[^/]+\.js$/.test(e.source_path)) {
         expect(e.id).toBe(e.source_path.replace(/\.js$/, ""));
+        continue;
+      }
+      if (e.source_path.startsWith("src/runtime/cli/")) {
+        expect(e.source_path).not.toMatch(/\.test\.ts$/);
+        expect([...compileSrc.matchAll(new RegExp(`id:\\s*"${e.id}",\\s*entry:\\s*"${e.source_path}"`, "g"))].length).toBe(1);
         continue;
       }
       expect(e.source_path).toMatch(/^scripts\/.+\.ts$/);

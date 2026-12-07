@@ -1,4 +1,5 @@
 // Helpers split out of release-conformance-integration.ts to keep each source file under 2000 lines.
+import { deepFreeze } from "../../kernel";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
@@ -377,13 +378,13 @@ export function mh02ProbePolicyDistinction(runId: string): Mh02ProbeObservation 
 export type Mh02Probe = (runId: string) => Mh02ProbeObservation | null;
 
 /** The five probes, positionally aligned with the owner's canonical id slice. */
-export const MH02_PROBES: readonly Mh02Probe[] = [
+export const MH02_PROBES: readonly Mh02Probe[] = Object.freeze([
   mh02ProbePhaseEquivalence,
   mh02ProbeGateRefusal,
   mh02ProbeCompactResume,
   mh02ProbeEvidenceGatedClose,
   mh02ProbePolicyDistinction,
-];
+]);
 
 /**
  * Drive the five W1/MH-02 scenarios against the real machine and hand back one
@@ -1194,7 +1195,7 @@ export interface ReleaseIntegrationControlDefinition {
  * refuse-everything implementation each fail at least one row — the focused
  * suite proves exactly that against seven planted mutants.
  */
-export const RELEASE_INTEGRATION_CONTROL_BATTERY: readonly ReleaseIntegrationControlDefinition[] = [
+export const RELEASE_INTEGRATION_CONTROL_BATTERY: readonly ReleaseIntegrationControlDefinition[] = deepFreeze([
   {
     id: "A21X-C01-full-suite-assembly",
     title: "a valid raw-input request assembles all 31 required ids, in contract order",
@@ -1518,7 +1519,7 @@ export const RELEASE_INTEGRATION_CONTROL_BATTERY: readonly ReleaseIntegrationCon
       return productionPasses;
     },
   },
-];
+]);
 
 export interface ReleaseIntegrationControlReport {
   readonly passed: boolean;

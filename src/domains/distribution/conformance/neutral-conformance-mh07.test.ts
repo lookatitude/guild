@@ -97,8 +97,8 @@ import type { NeutralImportEdge } from "../../lifecycle";
 import { loadModuleManifests, validateModuleBoundaries, validateModuleHealth, validateModuleOwnership } from "../../kernel";
 import type { ModuleBoundaryViolation, ModuleManifest } from "../../kernel";
 import { buildInventory } from "..";
-import { PLUGIN_ROOT, OWNER_KEY_MH07, MH07_IDS, MH07_EXPECTED, MH07_CATEGORY, MH07_EVIDENCE_PROFILE, REFUSAL_CONTROLS, MODULE_PUBLIC_API_DECLARATION, REAL_SCANNER, IDENTITY, RUN_ID, receiptRefs, freshnessMap, TEMP_ROOTS, tempBase, conformingFiles, REPOSITORY_MUTATIONS, materialize, repository, baseRequest, requestFor, relativeTo, sha256Of, treeDigest, evidenceOf, evidenceFor, sourceBindingOf, resultFor, accepted, MH07_SCENARIO_BOUNDARY_INPUT, HEX_DIGEST, STATIC_ONLY_SCANNER, CONTROLS, runControls } from "./test-support/neutral-conformance-mh07-fixtures";
-import type { Mh07ScannerPort, Mh07ConformanceRequest, Mh07OwnerPacket, Mh07ConformanceResult, Mh07EvaluateFn, Mh07GraphEdge, Mh07DependencyGraph, Mh07ScanGraphFn, FixtureRepository, Mh07Subject } from "./test-support/neutral-conformance-mh07-fixtures";
+import { PLUGIN_ROOT, OWNER_KEY_MH07, MH07_IDS, MH07_EXPECTED, MH07_CATEGORY, MH07_EVIDENCE_PROFILE, REFUSAL_CONTROLS, MODULE_PUBLIC_API_DECLARATION, REAL_SCANNER, IDENTITY, RUN_ID, receiptRefs, freshnessMap, TEMP_ROOTS, tempBase, conformingFiles, REPOSITORY_MUTATIONS, materialize, repository, baseRequest, requestFor, relativeTo, sha256Of, treeDigest, evidenceOf, evidenceFor, sourceBindingOf, resultFor, accepted, MH07_SCENARIO_BOUNDARY_INPUT, HEX_DIGEST, STATIC_ONLY_SCANNER, CONTROLS, runControls } from "./__tests__/neutral-conformance-mh07-fixtures";
+import type { Mh07ScannerPort, Mh07ConformanceRequest, Mh07OwnerPacket, Mh07ConformanceResult, Mh07EvaluateFn, Mh07GraphEdge, Mh07DependencyGraph, Mh07ScanGraphFn, FixtureRepository, Mh07Subject } from "./__tests__/neutral-conformance-mh07-fixtures";
 
 // ---------------------------------------------------------------------------
 // The module under contract

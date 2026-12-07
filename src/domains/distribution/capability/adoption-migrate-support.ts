@@ -4,7 +4,7 @@ import * as fs from "fs";
 import * as path from "path";
 import { types as nodeTypes } from "util";
 import { ADOPTION_MANIFEST_SCHEMA, entryDigest, manifestCommitment, validateAdoptionManifestV1, type AdoptionEntry, type AdoptionManifestV1, type AdoptionReason, type LegacyHome } from "../../dispatch/index";
-import { checkContained, isRefused } from "../../kernel/index";
+import { checkContained, isRefused, sealSet } from "../../kernel/index";
 import { PROJECT_DEFINITION_REF_SCHEMA, validateProjectDefinitionRefV1, type DefinitionLayer, type ProjectDefinitionRefV1 } from "../../config/index";
 import { hashSpecialistProfile, hashSpecialistType, specialistProfileFromAgentFrontmatter, specialistTypeFromTemplateFrontmatter } from "../../dispatch/index";
 import { applyResolverModeAdvanceOnApproval } from "../../../../scripts/lib/config-reconcile";
@@ -60,7 +60,7 @@ export const ADOPTION_DISPOSITIONS = Object.freeze([
 
 export type AdoptionDisposition = (typeof ADOPTION_DISPOSITIONS)[number];
 
-export const DISPOSITION_SET: ReadonlySet<string> = new Set(ADOPTION_DISPOSITIONS);
+export const DISPOSITION_SET: ReadonlySet<string> = sealSet<string>(ADOPTION_DISPOSITIONS);
 
 /** Why a report item cannot be adopted cleanly. CLOSED — an operator acts on these. */
 export const ADOPTION_CONFLICTS = Object.freeze([
@@ -401,7 +401,7 @@ export type AdoptionApplyOutcome =
     }
   | { readonly status: "refused"; readonly reason: string };
 
-export const APPLY_KEYS = [
+export const APPLY_KEYS = Object.freeze([
   "pluginRoot",
   "projectRoot",
   "projectId",
@@ -412,19 +412,19 @@ export const APPLY_KEYS = [
   "adoptedAt",
   "authorizedBy",
   "dryRun",
-] as const;
+] as const);
 
-export const DECISION_KEYS = [
+export const DECISION_KEYS = Object.freeze([
   "kind",
   "id",
   "disposition",
   "substitute_path",
   "substitute_id",
   "detail",
-] as const;
+] as const);
 
 /** S3 requires a note for these reasons; the writer enforces it before it writes. */
-export const DETAIL_REQUIRED_REASONS: ReadonlySet<AdoptionReason> = new Set<AdoptionReason>([
+export const DETAIL_REQUIRED_REASONS: ReadonlySet<AdoptionReason> = sealSet<AdoptionReason>([
   "collapsed",
   "removed",
   "rolled_back",

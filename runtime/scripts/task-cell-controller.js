@@ -38231,7 +38231,7 @@ var ADOPTION_DISPOSITIONS = Object.freeze([
   "substitute",
   "compatibility_only"
 ]);
-var DISPOSITION_SET = new Set(ADOPTION_DISPOSITIONS);
+var DISPOSITION_SET = sealSet(ADOPTION_DISPOSITIONS);
 var ADOPTION_CONFLICTS = Object.freeze([
   /** A project definition of this id already exists with DIFFERENT bytes. */
   "local_definition_differs",
@@ -38270,6 +38270,31 @@ function readAdoptionManifest(projectRoot) {
     return null;
   }
 }
+var APPLY_KEYS = Object.freeze([
+  "pluginRoot",
+  "projectRoot",
+  "projectId",
+  "report",
+  "decisions",
+  "runId",
+  "bindingRef",
+  "adoptedAt",
+  "authorizedBy",
+  "dryRun"
+]);
+var DECISION_KEYS2 = Object.freeze([
+  "kind",
+  "id",
+  "disposition",
+  "substitute_path",
+  "substitute_id",
+  "detail"
+]);
+var DETAIL_REQUIRED_REASONS = sealSet([
+  "collapsed",
+  "removed",
+  "rolled_back"
+]);
 
 // src/domains/distribution/capability/migration-window.ts
 init_config2();
@@ -38686,8 +38711,8 @@ var DISCOVERY_RULES = deepFreeze([
   },
   {
     category: "scripts",
-    globs: ["scripts/**/*.ts"],
-    id_rule: "repo-relative path under scripts/ without the .ts extension (scripts/build-inventory.ts \u2192 'build-inventory'; scripts/lib/x.ts \u2192 'lib/x')",
+    globs: ["scripts/**/*.ts", "src/runtime/cli/*.ts"],
+    id_rule: "repo-relative path under scripts/ without the .ts extension (scripts/build-inventory.ts \u2192 'build-inventory'; scripts/lib/x.ts \u2192 'lib/x'); a src/runtime/cli entry takes its compiled id from scripts/compile.ts (runtime/scripts/<id>.js)",
     enforced: true,
     note: "Exclude __tests__/** and *.test.ts (test files are not shipped surfaces). The L6 fail-fixture adds a non-test script and requires failure."
   },
@@ -39245,6 +39270,7 @@ function evaluateReleaseConformance(requestText) {
 }
 
 // src/domains/distribution/conformance/release-conformance-integration-support.ts
+init_kernel();
 var fs51 = __toESM(require("node:fs"));
 var os4 = __toESM(require("node:os"));
 var path64 = __toESM(require("node:path"));
@@ -40614,13 +40640,13 @@ function mh02ProbePolicyDistinction(runId) {
     reason_code: denied.outcome.reason_code ?? null
   };
 }
-var MH02_PROBES = [
+var MH02_PROBES = Object.freeze([
   mh02ProbePhaseEquivalence,
   mh02ProbeGateRefusal,
   mh02ProbeCompactResume,
   mh02ProbeEvidenceGatedClose,
   mh02ProbePolicyDistinction
-];
+]);
 function evaluateMh02CoreConformance(runId, identity, receiptRefs, freshness) {
   const ownerKey = NEUTRAL_CONFORMANCE_OWNER_KEYS[0];
   const ownerIds = NEUTRAL_OWNER_SCENARIO_IDS[ownerKey];
@@ -41210,7 +41236,7 @@ function refusesWithControl(implementation, request, control) {
   if (!isRecord6(result2.outcome) || result2.outcome.disposition !== "refused") return false;
   return ownField(result2.outcome.facts, "refusal_control") === control;
 }
-var RELEASE_INTEGRATION_CONTROL_BATTERY = [
+var RELEASE_INTEGRATION_CONTROL_BATTERY = deepFreeze([
   {
     id: "A21X-C01-full-suite-assembly",
     title: "a valid raw-input request assembles all 31 required ids, in contract order",
@@ -41515,7 +41541,7 @@ var RELEASE_INTEGRATION_CONTROL_BATTERY = [
       return productionPasses;
     }
   }
-];
+]);
 
 // src/domains/distribution/conformance/release-conformance-integration.ts
 var RELEASE_INTEGRATION_REQUEST_MEMBERS = neutralFreeze([

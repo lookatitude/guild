@@ -102358,7 +102358,7 @@ var init_compatibility_loader = __esm({
 });
 
 // src/domains/distribution/capability/adoption-migrate-support.ts
-var ADOPTION_MANIFEST_RELPATH, ADOPTION_COMMITMENT_ROOT_RELPATH, ADOPTION_DISPOSITIONS, DISPOSITION_SET, ADOPTION_CONFLICTS, REFERENCE_SITES;
+var ADOPTION_MANIFEST_RELPATH, ADOPTION_COMMITMENT_ROOT_RELPATH, ADOPTION_DISPOSITIONS, DISPOSITION_SET, ADOPTION_CONFLICTS, REFERENCE_SITES, APPLY_KEYS, DECISION_KEYS2, DETAIL_REQUIRED_REASONS;
 var init_adoption_migrate_support = __esm({
   "src/domains/distribution/capability/adoption-migrate-support.ts"() {
     init_dispatch();
@@ -102382,7 +102382,7 @@ var init_adoption_migrate_support = __esm({
       "substitute",
       "compatibility_only"
     ]);
-    DISPOSITION_SET = new Set(ADOPTION_DISPOSITIONS);
+    DISPOSITION_SET = sealSet(ADOPTION_DISPOSITIONS);
     ADOPTION_CONFLICTS = Object.freeze([
       /** A project definition of this id already exists with DIFFERENT bytes. */
       "local_definition_differs",
@@ -102401,6 +102401,31 @@ var init_adoption_migrate_support = __esm({
       "handoff_receipt",
       "project_agent_frontmatter",
       "project_skill_frontmatter"
+    ]);
+    APPLY_KEYS = Object.freeze([
+      "pluginRoot",
+      "projectRoot",
+      "projectId",
+      "report",
+      "decisions",
+      "runId",
+      "bindingRef",
+      "adoptedAt",
+      "authorizedBy",
+      "dryRun"
+    ]);
+    DECISION_KEYS2 = Object.freeze([
+      "kind",
+      "id",
+      "disposition",
+      "substitute_path",
+      "substitute_id",
+      "detail"
+    ]);
+    DETAIL_REQUIRED_REASONS = sealSet([
+      "collapsed",
+      "removed",
+      "rolled_back"
     ]);
   }
 });
@@ -102600,8 +102625,8 @@ var init_parity_contract = __esm({
       },
       {
         category: "scripts",
-        globs: ["scripts/**/*.ts"],
-        id_rule: "repo-relative path under scripts/ without the .ts extension (scripts/build-inventory.ts \u2192 'build-inventory'; scripts/lib/x.ts \u2192 'lib/x')",
+        globs: ["scripts/**/*.ts", "src/runtime/cli/*.ts"],
+        id_rule: "repo-relative path under scripts/ without the .ts extension (scripts/build-inventory.ts \u2192 'build-inventory'; scripts/lib/x.ts \u2192 'lib/x'); a src/runtime/cli entry takes its compiled id from scripts/compile.ts (runtime/scripts/<id>.js)",
         enforced: true,
         note: "Exclude __tests__/** and *.test.ts (test files are not shipped surfaces). The L6 fail-fixture adds a non-test script and requires failure."
       },
@@ -105077,6 +105102,7 @@ function refusesWithControl(implementation, request, control) {
 var fs186, os9, path198, CONTROL_NOT_TEXT, CONTROL_CALLER_PACKETS, CONTROL_CALLER_REQUIRED_SET2, CONTROL_CALLER_OUTCOMES, CONTROL_OWNER_FAILED, CONTROL_CLAIM_INCOMPLETE, MH02_SNAPSHOT_HASH, MH02_SUPPORTED_CAPABILITY, MH02_ABSENT_CAPABILITY, MH02_DENIED_OPERATION, MH02_ALLOWED_OPERATION, MH02_CONDITION_GATE, MH02_OPEN_GATE, MH02_OBSERVATION, MH02_POLICY, MH02_GATES, MH02_HOST_PROBES, MH02_PROBES, hostAdapterConformanceOwner, batteryWorkspaceSingleton, BATTERY_MODULE_PUBLIC_API, BATTERY_IDENTITY, BATTERY_CLAIMANT, BATTERY_RUN_ID, BATTERY_CLAIM, batteryRecomputedPacketsSingleton, RELEASE_INTEGRATION_CONTROL_BATTERY;
 var init_release_conformance_integration_support = __esm({
   "src/domains/distribution/conformance/release-conformance-integration-support.ts"() {
+    init_kernel();
     fs186 = __toESM(require("node:fs"));
     os9 = __toESM(require("node:os"));
     path198 = __toESM(require("node:path"));
@@ -105123,13 +105149,13 @@ var init_release_conformance_integration_support = __esm({
       { host_id: "claude-code-cli", host_version: "0.0.0-a21x-probe" },
       { host_id: "codex-cli", host_version: "0.0.0-a21x-probe" }
     ]);
-    MH02_PROBES = [
+    MH02_PROBES = Object.freeze([
       mh02ProbePhaseEquivalence,
       mh02ProbeGateRefusal,
       mh02ProbeCompactResume,
       mh02ProbeEvidenceGatedClose,
       mh02ProbePolicyDistinction
-    ];
+    ]);
     hostAdapterConformanceOwner = null;
     batteryWorkspaceSingleton = null;
     BATTERY_MODULE_PUBLIC_API = 'export const MODULE_PUBLIC_API_VERSION = "guild.module.public-api.v1" as const;';
@@ -105150,7 +105176,7 @@ var init_release_conformance_integration_support = __esm({
     BATTERY_RUN_ID = "run-a21x-integration-battery";
     BATTERY_CLAIM = { claimant_id: BATTERY_CLAIMANT, activated_runtime: BATTERY_IDENTITY };
     batteryRecomputedPacketsSingleton = null;
-    RELEASE_INTEGRATION_CONTROL_BATTERY = [
+    RELEASE_INTEGRATION_CONTROL_BATTERY = deepFreeze([
       {
         id: "A21X-C01-full-suite-assembly",
         title: "a valid raw-input request assembles all 31 required ids, in contract order",
@@ -105455,7 +105481,7 @@ var init_release_conformance_integration_support = __esm({
           return productionPasses;
         }
       }
-    ];
+    ]);
   }
 });
 

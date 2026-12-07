@@ -102,8 +102,8 @@ export const DISCOVERY_RULES: readonly DiscoveryRule[] = deepFreeze([
   },
   {
     category: "scripts",
-    globs: ["scripts/**/*.ts"],
-    id_rule: "repo-relative path under scripts/ without the .ts extension (scripts/build-inventory.ts → 'build-inventory'; scripts/lib/x.ts → 'lib/x')",
+    globs: ["scripts/**/*.ts", "src/runtime/cli/*.ts"],
+    id_rule: "repo-relative path under scripts/ without the .ts extension (scripts/build-inventory.ts → 'build-inventory'; scripts/lib/x.ts → 'lib/x'); a src/runtime/cli entry takes its compiled id from scripts/compile.ts (runtime/scripts/<id>.js)",
     enforced: true,
     note: "Exclude __tests__/** and *.test.ts (test files are not shipped surfaces). The L6 fail-fixture adds a non-test script and requires failure.",
   },

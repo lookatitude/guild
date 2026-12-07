@@ -256,7 +256,7 @@ describe("FIC45-A4-B1 — D04 resolver-mode advance fires on the production appr
       }),
     }));
     try {
-      delete require.cache[require.resolve("./adoption-migrate")];
+      delete require.cache[path.join(PLUGIN_ROOT, "src/domains/distribution/capability/adoption-migrate-support.ts")];
       const { applyAdoptionPlan: isolatedApply, buildAdoptionReport: isolatedReport } =
         require("../../../src/domains/distribution") as typeof import("../../../src/domains/distribution");
       const out = flat(
