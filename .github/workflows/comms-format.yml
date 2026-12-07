@@ -16,8 +16,8 @@
 # Pre-effective-date and grandfathered files are never flagged.
 #
 # Owner: tooling-engineer.
-# Lint core: scripts/comms/comms-format-lint.ts (pure library, import-safe)
-# CLI entry: scripts/comms/comms-format-lint.cli.ts (invoked here)
+# Lint core: src/domains/dispatch/communication/comms-format-lint.ts (pure library, import-safe)
+# CLI entry: src/runtime/cli/comms-format-lint.ts (invoked here)
 
 name: comms-format (enforce)
 
@@ -78,7 +78,7 @@ jobs:
           # large (e.g. release-branch) diffs. Run from repo root so relative
           # diff paths resolve against $GITHUB_WORKSPACE.
           # --enforce: exits 1 on any finding, 0 if clean. Blocking gate.
-          npx tsx scripts/comms/comms-format-lint.cli.ts \
+          npx tsx src/runtime/cli/comms-format-lint.ts \
             --diff-range "${DIFF_RANGE}" \
             --enforce
 
@@ -102,7 +102,7 @@ jobs:
 
           # Capture output in warn mode (always exits 0) for the summary.
           set +e
-          OUT="$(npx tsx scripts/comms/comms-format-lint.cli.ts \
+          OUT="$(npx tsx src/runtime/cli/comms-format-lint.ts \
             --diff-range "${DIFF_RANGE}" 2>&1)"
           set -e
 

@@ -24,7 +24,8 @@ import { describe, it, expect, afterEach } from "bun:test";
 import * as fs from "fs";
 import * as path from "path";
 
-import { recordAuthorityDecision, startTaskCellController, taskCellPaths, writeAckClaim } from "../../src/domains/dispatch";
+import { recordAuthorityDecision, startTaskCellController, writeAckClaim } from "../../src/domains/dispatch";
+import { taskCellPaths } from "../../src/domains/state";
 import { mintRunBinding } from "../../src/domains/lifecycle";
 import { composeStationTeam } from "../../src/domains/teams";
 import { FIXED_NOW, FULL_RUNGS, FakeWorkerPort, ownedTempDir, receiptBytes, sha256, teardownOwned, walkFiles } from "./support/e00-harness";

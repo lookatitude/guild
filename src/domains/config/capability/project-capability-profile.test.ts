@@ -51,7 +51,7 @@ import {
   MAX_PROFILE_BYTES,
 } from "./project-capability-profile";
 
-import { PROJECT_DEFINITION_REF_SCHEMA } from "./project-definition-ref";
+import { PROJECT_DEFINITION_REF_SCHEMA } from "../../../../src/domains/config/index";
 
 // ── Fixtures ─────────────────────────────────────────────────────────────────
 

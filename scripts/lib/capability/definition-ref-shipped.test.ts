@@ -11,8 +11,8 @@ import { tmpdir } from "node:os";
 import { validateProjectDefinitionRefV1 } from "../../../src/domains/config/index";
 import { lintBundle } from "../../lint-context-bundle";
 import { definitionRefForDispatch } from "./definition-ref-for-dispatch";
-import { main } from "../../definition-ref-for-dispatch";
-import { inlineSpecialistIdentity } from "./inline-specialist-identity";
+import { main } from "../../../src/runtime/cli/definition-ref-for-dispatch";
+import { inlineSpecialistIdentity } from "../../../src/domains/dispatch/index";
 
 const pluginRoot = resolve(__dirname, "../../..");
 const digest = (b: Buffer) => `sha256:${createHash("sha256").update(b).digest("hex")}`;

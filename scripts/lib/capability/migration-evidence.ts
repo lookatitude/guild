@@ -38,11 +38,8 @@ import {
 } from "../../../src/domains/lifecycle/index";
 import { isCanonicalLaneReceipt } from "../../../src/domains/lifecycle/index";
 import { validateFrozenReceiptDocument } from "../../../src/domains/lifecycle";
-import {
-  taskCellPaths,
-  validateTaskAssignmentV2,
-  validateTaskAttemptV1,
-} from "../../../src/domains/dispatch/index";
+import { validateTaskAttemptV1 } from "../../../src/domains/kernel";
+import { taskCellPaths, validateTaskAssignmentV2 } from "../../../src/domains/state";
 import { redactShareableFile } from "../../../src/domains/security";
 import { durableGuildDir, guardRunWrite } from "../../../src/domains/state";
 

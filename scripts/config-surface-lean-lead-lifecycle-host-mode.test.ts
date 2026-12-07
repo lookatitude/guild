@@ -7,7 +7,7 @@
  * resolve/show --sources` and undiscoverable:
  *   - defaults.lean_lead.*      (hooks/lib/lean-lead-guard.ts)
  *   - defaults.lifecycle_gate.* (hooks/lib/lifecycle-gate.ts)
- *   - host_mode                 (scripts/lib/permission-policy.ts RuntimePermissionConfig)
+ *   - host_mode                 (src/domains/config/policy/permission-policy.ts RuntimePermissionConfig)
  *
  * RED-FIRST EVIDENCE (captured before implementation, see rf-wi-01 handoff receipt):
  *   - CONFIG_SCHEMA did not contain any of the 5 flattened keys below.

@@ -110,7 +110,7 @@ const ENTRY_ALLOWLIST = new Set<string>([
   "hooks/lib/security/events.ts",
   "hooks/lib/security/scrubbed-write.ts",
   "hooks/lib/security/secrets.ts",
-  "hooks/lib/tier-dispatch.ts",
+  "src/domains/dispatch/backends/tier-dispatch.ts",
   "hooks/lib/trace-v2.ts",
   "hooks/lib/v1.4/log-jsonl-schema.ts",
   "hooks/lib/v1.4/log-jsonl-sidecar.ts",
@@ -150,18 +150,18 @@ const ENTRY_ALLOWLIST = new Set<string>([
   // The two dist bundles are recompiles of that one source change; the three
   // test files re-express the (b)/(c) unmarked-rung fixtures in the now-marked
   // shape and add the "legacy text is inert" properties the deletion adds.
-  "hooks/lib/dispatch-attribution.ts",
+  "src/domains/dispatch/communication/dispatch-attribution.ts",
   "hooks/dist/pre-tool-use.js",
   "hooks/dist/post-tool-use.js",
-  "hooks/__tests__/dispatch-attribution.test.ts",
+  "src/domains/dispatch/communication/dispatch-attribution.test.ts",
   "hooks/__tests__/pre-tool-use-dispatch-guard.test.ts",
-  "hooks/lib/__tests__/backend-degradation.test.ts",
+  "src/domains/dispatch/backends/backend-degradation.test.ts",
   // #93 — promoting the backend-degradation guard's strict rung from the
   // GUILD_BLOCK_UNMARKED_LANES env flag to the registered config key
   // `defaults.dispatch.block_unmarked_lanes`. Same shape as rf-wi-01 above: a
   // guard + its one call site, plus the esbuild bundles that transitively carry
   // the canonical DEFAULTS tree the guard now sources its fallback from.
-  "hooks/lib/backend-degradation.ts",
+  "src/domains/dispatch/backends/backend-degradation.ts",
   "hooks/pre-tool-use.ts",
   "hooks/lib/__tests__/block-unmarked-lanes-config.test.ts",
   // The #56 guard's REAL-hook-path suite, extended with the #93 config-driven
@@ -294,7 +294,7 @@ const ENTRY_ALLOWLIST = new Set<string>([
   "hooks/__tests__/t10-hook-rungs.test.ts",
   "hooks/__tests__/task-completed-injection.test.ts",
   "hooks/__tests__/task-completed-scrub.test.ts",
-  "hooks/agent-team/__tests__/bus-emit.test.ts",
+  "src/domains/dispatch/communication/bus-emit.test.ts",
   "hooks/agent-team/__tests__/task-completed-context-compliance.test.ts",
   "hooks/agent-team/__tests__/task-created.test.ts",
   "hooks/lib/__tests__/context-compliance.test.ts",
@@ -303,7 +303,7 @@ const ENTRY_ALLOWLIST = new Set<string>([
   "src/domains/telemetry/capture/lane-attribution.test.ts",
   "hooks/lib/__tests__/run-date.test.ts",
   "src/domains/state/workspace/self-build.test.ts",
-  "hooks/lib/__tests__/tier-dispatch.test.ts",
+  "src/domains/dispatch/backends/tier-dispatch.test.ts",
   "hooks/lib/__tests__/tool-turn-bound.test.ts",
   "hooks/lib/__tests__/trace-v2.test.ts",
   "hooks/lib/v1.4/__tests__/append-trace-v2.test.ts",

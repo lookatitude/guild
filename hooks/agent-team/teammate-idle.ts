@@ -66,7 +66,7 @@ import {
   resolveLaneTier,
   Liveness,
 } from "../lib/heartbeat.js";
-import { emitBusEvent } from "../lib/bus-emit.js";
+import { emitBusEvent } from "../../src/domains/dispatch/index.js";
 // T3b rework F3: the idle BUS EVENT is a runtime write and requires the
 // verified caller-presented binding envelope (GUILD_RUN_ID +
 // GUILD_RUN_BINDING_REF); receipt/liveness READS + the stdout nudge stay

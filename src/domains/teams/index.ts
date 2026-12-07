@@ -88,7 +88,6 @@ export {
   type AdvisoryPanelPolicy,
   type AdvisoryPanelV1,
   buildTierIndex,
-  type CellFanout,
   composeStationTeam,
   COMPOSITION_TRACE_SCHEMA,
   type CompositionTraceV1,

@@ -122,6 +122,16 @@ export {
   type StorageRootsOptions,
 } from "./storage/storage-roots";
 export {
+  type BuildTaskAssignmentInput,
+  type TaskCellPathIds,
+  type TaskCellPaths,
+  TASK_ASSIGNMENT_V2_FIELDS,
+  assertWithinRunTree,
+  buildTaskAssignmentV2,
+  taskCellPaths,
+  validateTaskAssignmentV2,
+} from "./storage/task-cell-layout";
+export {
   GLOSSARY_FEEDSTOCK,
 } from "./migrations/upgrade-glossary";
 export {

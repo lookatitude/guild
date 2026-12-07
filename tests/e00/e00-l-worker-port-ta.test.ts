@@ -19,9 +19,9 @@ import { createHash } from "crypto";
 import * as fs from "fs";
 import * as path from "path";
 
-import { TmuxTaskCellWorkerPort, processStartOf } from "../../scripts/lib/host/tmux-backend";
-import type { RunFn } from "../../scripts/lib/team-backend";
-import { resolveAdoptedDefinition } from "../../scripts/task-cell-controller";
+import { TmuxTaskCellWorkerPort, processStartOf } from "../../src/domains/dispatch/index";
+import type { RunFn } from "../../src/domains/dispatch/index";
+import { resolveAdoptedDefinition } from "../../src/runtime/cli/task-cell-controller-cli";
 import { ownedTempDir, teardownOwned } from "./support/e00-harness";
 import { TEST_PROFILE_HASH, TEST_TYPE_HASH, adoptDefinition } from "./support/adopted-definition";
 import { installTmuxShim, resolveRealTmux, type TmuxShim } from "./tc/tmux-shim";

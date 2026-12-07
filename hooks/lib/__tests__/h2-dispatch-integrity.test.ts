@@ -24,7 +24,7 @@ import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 
-import { resolveDispatchAttribution } from "../dispatch-attribution";
+import { resolveDispatchAttribution } from "../../../src/domains/dispatch/index";
 import {
   BLOCK_UNMARKED_ENV,
   buildDenyMessage,
@@ -34,8 +34,8 @@ import {
   readRunSettingsSnapshot,
   resolveBackendDegradation,
   resolveBlockUnmarkedFromSnapshot,
-} from "../backend-degradation";
-import { resolveTierDispatch } from "../tier-dispatch";
+} from "../../../src/domains/dispatch/index";
+import { resolveTierDispatch } from "../../../src/domains/dispatch/index";
 import { resolvedSettingsDigest } from "../../../src/domains/state";
 
 const RUN_ID = "run-h2";

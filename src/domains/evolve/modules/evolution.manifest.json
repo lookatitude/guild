@@ -30,7 +30,6 @@
     "scripts": [
       "analyze-runs",
       "feedback-triage",
-      "lib/reaping",
       "lib/run-learning-classifier",
       "shadow-mode",
       "stamp-recall-importance"

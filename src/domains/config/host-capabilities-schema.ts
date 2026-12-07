@@ -562,7 +562,7 @@ export const CODEX_CAPABILITIES: GuildHostCapabilitiesV1 = {
     // hooks.json but no trust, the hook SILENTLY never runs (no warning, tool
     // executes). So "codex supports PreToolUse deny" (this row) must never be
     // read as "enforcement is live on this box" — that needs a probe of actual
-    // execution (probeCodexPreToolUseEnforcement, scripts/lib/pane-adapter.ts),
+    // execution (probeCodexPreToolUseEnforcement, src/domains/dispatch/backends/pane-adapter.ts),
     // which is what the codex-pane bypass flag is gated on.
     pre_tool_use: true,
     post_tool_use: false,

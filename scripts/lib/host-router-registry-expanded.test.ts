@@ -28,7 +28,7 @@ import {
   type RoutableHost,
   type WorkType,
 } from "../../src/domains/config/index";
-import { binaryForHostKind } from "./team-backend";
+import { binaryForHostKind } from "../../src/domains/dispatch/index";
 import type { HostKind } from "../../src/domains/config/index";
 import type { HostCapabilityManifest } from "../write-host-capability";
 import { canonicalJSON } from "../../src/domains/evolve";

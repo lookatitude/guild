@@ -52,7 +52,7 @@ import { evaluateGatePass } from "../src/domains/review";
 import { ensureStorageLayout } from "../src/domains/state/index";
 export { parseReviewResult, type ReviewResultMinimal } from "../src/domains/review";
 
-// The pure evaluator lives in src/domains/review/receipts/review-gate-pass.ts; this
+// The pure evaluator lives in src/domains/dispatch/communication/review-gate-pass.ts; this
 // CLI is a behavior-preserving shim over it (same flags, stdout JSON and exits).
 export {
   evaluateGatePass,

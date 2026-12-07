@@ -28,7 +28,6 @@
       "capability-adopt",
       "capability-migration-boundary",
       "capability-profile",
-      "definition-ref-for-dispatch",
       "self-build-canonicalize",
       "workspace-role-localize",
       "score-tier"

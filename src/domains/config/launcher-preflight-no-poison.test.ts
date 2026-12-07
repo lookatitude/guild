@@ -164,7 +164,7 @@ function runLauncher(
   for (const [k, v] of Object.entries({ ...baseEnv, ...extraEnv })) {
     if (v !== undefined) finalEnv[k] = v;
   }
-  const script = path.join(pluginRoot, "scripts", "agent-team-launcher.ts");
+  const script = path.join(pluginRoot, "src", "runtime", "cli", "agent-team-launcher.ts");
   const tsxBin = process.env["GUILD_TSX_BIN"];
   const result = tsxBin
     ? spawnSync(tsxBin, [script, ...args], { encoding: "utf8", env: finalEnv, timeout: 120_000 })

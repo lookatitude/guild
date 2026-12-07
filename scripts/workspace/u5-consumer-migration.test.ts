@@ -10,7 +10,7 @@
  * Consumers under test:
  *   - scripts/workspace/detect.ts       (workspace.mode — NON-inheritable, OD-1 caveat)
  *   - scripts/lib/run-lifecycle.ts      (record_status_runs — inherits)
- *   - scripts/agent-team-launcher.ts    (defaults.cross_host — inherits)
+ *   - src/runtime/cli/agent-team-launcher.ts    (defaults.cross_host — inherits)
  *   - scripts/score-tier.ts            (models.scoreWeights/thresholds/tiers — inherits)
  *
  * Note: detect.ts uses import.meta.url (ESM guard) so it cannot be directly
@@ -471,7 +471,7 @@ describe("U5/score-tier — models resolver projection (pinning + inheritance)",
 
 const FIXTURES_DIR = path.resolve(__dirname, "../fixtures");
 const EXACT_CLAUDE_PLUGIN_ROOT = createExactClaudePluginFixture();
-const LAUNCHER_SCRIPT = path.join(EXACT_CLAUDE_PLUGIN_ROOT, "scripts", "agent-team-launcher.ts");
+const LAUNCHER_SCRIPT = path.join(EXACT_CLAUDE_PLUGIN_ROOT, "src", "runtime", "cli", "agent-team-launcher.ts");
 
 afterAll(() => fs.rmSync(EXACT_CLAUDE_PLUGIN_ROOT, { recursive: true, force: true }));
 

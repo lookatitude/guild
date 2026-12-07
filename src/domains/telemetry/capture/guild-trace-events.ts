@@ -84,7 +84,7 @@ export interface GuildTraceDispatchV1 extends GuildTraceEventBase {
   // valid, so every pre-#76 producer and consumer of guild.trace.dispatch.v1 is
   // byte-unaffected (same discipline hooks/lib/trace-v2.ts states for the v2
   // additive field set — omit, never serialize null). They are populated ONLY
-  // by the pane launch path (scripts/lib/host/pane-dispatch-trace.ts), which is
+  // by the pane launch path (src/domains/dispatch/backends/pane-dispatch-trace.ts), which is
   // the path that had NO run-trace presence at all before #76.
 
   /**

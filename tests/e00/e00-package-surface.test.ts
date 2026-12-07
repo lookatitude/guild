@@ -16,8 +16,8 @@ const verifier = fs.readFileSync(path.join(PLUGIN, "src", "domains", "distributi
 
 describe("EAT06 package surface declarations (expected red)", () => {
   for (const [id, entry] of [
-    ["task-cell-controller", "scripts/task-cell-controller.ts"],
-    ["task-cell-ack", "scripts/task-cell-ack.ts"],
+    ["task-cell-controller", "src/runtime/cli/task-cell-controller-cli.ts"],
+    ["task-cell-ack", "src/runtime/cli/task-cell-ack.ts"],
   ]) {
     it(`compile.ts ships runtime script ${id} from ${entry}`, () => {
       expect(compile).toContain(`{ id: "${id}", entry: "${entry}" }`);
@@ -26,10 +26,10 @@ describe("EAT06 package surface declarations (expected red)", () => {
   }
 
   // Corrected (root scope l-facade-test-correction-scope.json): the facade-only entry is
-  // scripts/task-cell-api.ts; task-cell-controller.ts also exports the source-only factory.
-  it("compile.ts ships the task-cell-api library chunk from the facade-only entry scripts/task-cell-api.ts", () => {
-    expect(compile).toMatch(/\{ id: "task-cell-api", entry: "scripts\/task-cell-api\.ts" \}/);
-    const entry = path.join(PLUGIN, "scripts", "task-cell-api.ts");
+  // src/runtime/cli/task-cell-api.ts; task-cell-controller.ts also exports the source-only factory.
+  it("compile.ts ships the task-cell-api library chunk from the facade-only entry src/runtime/cli/task-cell-api.ts", () => {
+    expect(compile).toMatch(/\{ id: "task-cell-api", entry: "src\/runtime\/cli\/task-cell-api\.ts" \}/);
+    const entry = path.join(PLUGIN, "src", "runtime", "cli", "task-cell-api.ts");
     expect(fs.existsSync(entry)).toBe(true);
     // No code names the factory (comments may; the compiled export set is checked in e00-l-compiled-facade-ta).
     const code = fs.readFileSync(entry, "utf8").replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "");
@@ -43,7 +43,7 @@ describe("EAT06 package surface declarations (expected red)", () => {
   }
 
   it("the source-only createTaskCellController exists but is not part of the facade chunk", async () => {
-    await requireExport("src/domains/dispatch/task-cell-controller.ts", "createTaskCellController");
+    await requireExport("src/domains/dispatch/taskcell/task-cell-controller.ts", "createTaskCellController");
     const facade = fs.readFileSync(path.join(PLUGIN, "src", "domains", "dispatch", "index.ts"), "utf8");
     expect(/\bcreateTaskCellController\b/.test(facade)).toBe(false);
   });

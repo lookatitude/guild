@@ -20,7 +20,7 @@ import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 
-import { admitLane } from "./lib/host/__tests__/admit-lane";
+import { admitLane } from "../tests/fixtures/admit-lane";
 
 // T16I_ROOT points the suite at another build (the pre-fix archive, for the red proof).
 const ROOT = process.env["T16I_ROOT"] ?? path.resolve(__dirname, "..");

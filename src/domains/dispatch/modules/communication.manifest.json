@@ -17,12 +17,6 @@
       "TaskCreated:task-created.js",
       "TeammateIdle:teammate-idle.js"
     ],
-    "scripts": [
-      "comms/comms-format-lint",
-      "comms/comms-format-lint.cli",
-      "comms/no-accidental-write",
-      "comms/no-accidental-write.cli",
-      "lib/artifact-bus"
-    ]
+    "scripts": []
   }
 }

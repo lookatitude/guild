@@ -27,7 +27,7 @@ import * as path from "path";
 import { writeWikiPage } from "../../src/domains/knowledge";
 import { recordIngestPause } from "../../src/domains/security";
 import { createGuildStorage } from "../../src/domains/state";
-import { admitLane } from "../../scripts/lib/host/__tests__/admit-lane";
+import { admitLane } from "../../tests/fixtures/admit-lane";
 
 const PLUGIN = path.resolve(__dirname, "..", "..");
 const SCRIPT = path.join(PLUGIN, "hooks", "pre-tool-use.ts");

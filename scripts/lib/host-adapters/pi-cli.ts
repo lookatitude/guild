@@ -20,7 +20,7 @@ import {
   type DegradationReceipt,
 } from "../../../src/domains/config/index";
 import { HOST_REGISTRY_ROWS, type HostId, type HostRegistryEntry } from "../../../src/domains/config/index";
-import { PiPaneAdapter } from "../pane-adapter";
+import { PiPaneAdapter } from "../../../src/domains/dispatch/index";
 import { queryGuildMemory } from "../../../src/domains/knowledge";
 import { makePolicySkipProgress } from "../../../src/domains/review";
 import { planReviewPairing } from "../../../src/domains/review";

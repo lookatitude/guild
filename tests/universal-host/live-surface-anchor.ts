@@ -212,7 +212,7 @@ export const PLUGIN_ROOT = path.resolve(__dirname, "../..");
  * DELIBERATE skill-surface change, two files:
  *   (a) `skills/meta/execute-plan/SKILL.md` §"Backend + routing (summary)" cmux
  *       obligation (a) now WIRES the cmux dispatch-receipt CLI
- *       (`scripts/lib/host/pane-dispatch-trace.ts`) as the executable form of
+ *       (`src/domains/dispatch/backends/pane-dispatch-trace.ts`) as the executable form of
  *       "the dispatch records the launcher would have" — removing the
  *       manual-lead-invocation limitation (G6a).
  *   (d) `skills/meta/codex-review/SKILL.md` §"Cap handling"/"Trail format"/
@@ -804,7 +804,10 @@ export const RATIFIED_TREES: Readonly<Record<string, string>> = Object.freeze({
   // Re-ratified 2026-12-06 (3.4 residue move merged over the teams move): skill references
   // name the teams, config, security and runtime/cli homes of the moved files.
   // ANTI-VACUITY: check-surface-pins and SC-W3-6(B) were RED against the prior pin.
-  skills: "494e1a2d129e9688579f37948debb94b2cc52e64",
+  // Re-ratified 2026-12-06 (3.4 dispatch move, over the residue merge): execute-plan and
+  // team-compose name the src/domains/dispatch, kernel/ports and runtime/cli paths.
+  // ANTI-VACUITY: check-surface-pins and SC-W3-6(B) were RED against the prior pin.
+  skills: "0ab883dcfbe03ca4414da9f5e156a480aa3c6572",
 });
 
 /** Version-stripped content hashes for the two release-tolerant manifests. */

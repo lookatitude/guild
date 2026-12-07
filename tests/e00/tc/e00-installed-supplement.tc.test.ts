@@ -55,7 +55,7 @@ import { mintRunBinding } from "../../../src/domains/lifecycle";
 import { readVerifiedReleasePackageIdentity } from "../../../src/domains/distribution";
 import { ensureStorageLayout } from "../../../src/runtime/hooks/ensure-layout";
 import { CURRENT_LAYOUT_VERSION } from "../../../src/domains/state/index";
-import { admitLane } from "../../../scripts/lib/host/__tests__/admit-lane";
+import { admitLane } from "../../fixtures/admit-lane";
 import { FULL_RUNGS, ownedTempDir, receiptBytes, sha256, teardownOwned } from "../support/e00-harness";
 import { TC_LEAD, buildTcRoot, type TcRoot } from "./tc-fixture";
 

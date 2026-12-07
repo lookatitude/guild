@@ -12,7 +12,8 @@ import { describe, it, expect, afterEach } from "bun:test";
 import * as fs from "fs";
 import * as path from "path";
 
-import { auditTaskCellArtifactJoin, readBusLog, taskCellPaths } from "../../src/domains/dispatch";
+import { auditTaskCellArtifactJoin, readBusLog } from "../../src/domains/dispatch";
+import { taskCellPaths } from "../../src/domains/state";
 import { composeStationTeam } from "../../src/domains/teams";
 import {
   FIXED_NOW, acceptLane, driveLane, makeRuntime, requireExport, sha256, teardownOwned, tempRoot, type TempRoot,
@@ -133,7 +134,7 @@ describe("EAT08 / CD17 check 12 — verifyPrereleaseBusJoins (declared, expected
   it("is exported from the dispatch index while topic() stays private and the kind set is unchanged", async () => {
     const dispatch = (await import("../../src/domains/dispatch")) as Record<string, unknown>;
     expect(dispatch["topic"]).toBeUndefined();
-    const src = fs.readFileSync(path.join(__dirname, "..", "..", "src", "domains", "dispatch", "task-cell-artifact-join.ts"), "utf8");
+    const src = fs.readFileSync(path.join(__dirname, "..", "..", "src", "domains", "dispatch", "taskcell", "task-cell-artifact-join.ts"), "utf8");
     const kinds = /export type TaskCellArtifactKind =([^;]+);/.exec(src)?.[1] ?? "";
     for (const k of TASK_CELL_KINDS_AT_BASE) expect(kinds).toContain(`"${k}"`);
     expect(kinds).not.toMatch(/ack_claim|origin|oracle/);

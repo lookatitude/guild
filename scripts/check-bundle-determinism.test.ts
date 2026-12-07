@@ -64,7 +64,7 @@ describe("findForeignModulePaths — bundle provenance detector", () => {
   });
 
   it("does NOT flag first-party ../scripts/** SOURCE modules — cross-package source bundling is version-controlled and deterministic", () => {
-    const sourceOnly = ["// ../scripts/lib/artifact-bus.ts", "var bus = 1;"].join("\n");
+    const sourceOnly = ["// ../src/domains/dispatch/communication/artifact-bus.ts", "var bus = 1;"].join("\n");
     expect(findForeignModulePaths(sourceOnly)).toEqual([]);
   });
 

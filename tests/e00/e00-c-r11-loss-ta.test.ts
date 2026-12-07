@@ -22,9 +22,10 @@ import { execFileSync } from "child_process";
 import * as fs from "fs";
 import * as path from "path";
 
-import { recordControllerLoss, taskCellPaths } from "../../src/domains/dispatch";
-import { processStartOf } from "../../scripts/lib/host/tmux-backend";
-import { tmuxLossTeardown } from "../../scripts/task-cell-controller";
+import { recordControllerLoss } from "../../src/domains/dispatch";
+import { taskCellPaths } from "../../src/domains/state";
+import { processStartOf } from "../../src/domains/dispatch/index";
+import { tmuxLossTeardown } from "../../src/runtime/cli/task-cell-controller-cli";
 import { FIXED_NOW, driveLane, makeRuntime, teardownOwned, tempRoot, type TempRoot, hostBootSession } from "./support/e00-harness";
 import { installTmuxShim, resolveRealTmux } from "./tc/tmux-shim";
 

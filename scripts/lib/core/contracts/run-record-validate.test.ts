@@ -30,7 +30,7 @@ import {
   scanRunsRoot,
   RUN_RECORD_VALIDATION_SCHEMA,
 } from "../../run-record-validate";
-import { buildTaskAssignmentV2 } from "./task-cell-backend";
+import { buildTaskAssignmentV2 } from "../../../../src/domains/state";
 
 const CLI = path.resolve(__dirname, "../../../validate-run-record.ts");
 const GOOD_RUN = "run-20260811-010758-w5-fixture";

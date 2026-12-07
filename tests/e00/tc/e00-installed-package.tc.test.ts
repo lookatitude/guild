@@ -52,7 +52,7 @@ afterEach(teardownOwned);
 const PKG = process.env["E00_TC_PACKAGE_ROOT"] ?? "";
 const enabled = PKG.length > 0 && path.isAbsolute(PKG) && fs.existsSync(PKG);
 const NODE = process.env["E00_TC_NODE"] ?? "node";
-const SOURCE_CONTROLLER = path.resolve(__dirname, "..", "..", "..", "scripts", "task-cell-controller.ts");
+const SOURCE_CONTROLLER = path.resolve(__dirname, "..", "..", "..", "src", "runtime", "cli", "task-cell-controller-cli.ts");
 const FAULT_PRELOAD = path.join(__dirname, "fs-fault-preload.cjs");
 const T = 300_000;
 

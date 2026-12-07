@@ -212,7 +212,7 @@ export const CONTAINMENT_SITES: readonly ContainmentSite[] = Object.freeze([
     note: "WAIVER: activated-host capture owns a stricter multi-file evidence transaction inside a process-created private stage: nofollow regular-file reads, exclusive creation, descriptor-bound executable copies, pre/post package and consumer snapshots, atomic directory rename, and directory fsync. Its path-relative checks classify the Codex cache/workspace separation rule; replacing the transaction with the shared single-file bounded writer would discard the atomic triple-publication and sealed-runtime guarantees. Adversarial tests pin symlink refusal, package/consumer drift, partial-write rollback, and durability failures.",
   }),
   Object.freeze({
-    path: "src/domains/dispatch/task-assignment-v2.ts",
+    path: "src/domains/dispatch/backends/task-assignment-v2.ts",
     status: "adopted",
     note: "TaskCell assignment, attempt, instance, and acknowledgment reads/writes use the shared physical containment primitive so a symlinked run-tree channel cannot escape the project.",
   }),
@@ -232,7 +232,7 @@ export const CONTAINMENT_SITES: readonly ContainmentSite[] = Object.freeze([
     note: "WAIVER: the PreToolUse lane wiki guard CLASSIFIES whether a lane worker's tool target lands under .guild/wiki; it performs no write. It walks raw segments physically (realpath before each `..`, dangling links followed) so an alias fails closed, which checkContained's parent-traversal refusal cannot express for a verdict. Tests pin alias, `..hidden`, backslash, `~` and spaced-literal cases.",
   }),
   Object.freeze({
-    path: "src/domains/dispatch/isolated-launch-admission.ts",
+    path: "src/domains/security/policy/isolated-launch-admission.ts",
     status: "waived",
     note: "WAIVER: admission canonicalizes the launch root once (realpath of cwd) so claims and assignments from real and symlinked spellings of the same root collide; its writes are exclusive-create (wx / O_EXCL) at taskCellPaths locations derived from validated run, task and attempt ids, not caller-supplied paths. Tests pin the symlinked-cwd reuse case.",
   }),

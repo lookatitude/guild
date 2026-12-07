@@ -16,11 +16,11 @@ import {
 import {
   ALLOWED_ENVELOPE_KEYS as REAPING_ALLOWED_ENVELOPE_KEYS,
   checkReceipt,
-} from "../../scripts/lib/reaping";
+} from "../../src/domains/dispatch/index";
 import {
   ALLOWED_ENVELOPE_KEYS as COMMS_ALLOWED_ENVELOPE_KEYS,
   lintCommsFormat,
-} from "../../scripts/comms/comms-format-lint";
+} from "../../src/domains/dispatch/index";
 
 const tempDirs: string[] = [];
 
@@ -113,14 +113,14 @@ function expectExactKeyParity(name: string, value: unknown): void {
 describe("guild.handoff.v2 allowed-key parity", () => {
   it("keeps reaping's effective allowed-key set equal to the canonical set", () => {
     expectExactKeyParity(
-      "scripts/lib/reaping.ts",
+      "src/domains/dispatch/taskcell/reaping.ts",
       REAPING_ALLOWED_ENVELOPE_KEYS
     );
   });
 
   it("keeps comms-format-lint's effective allowed-key set equal to the canonical set", () => {
     expectExactKeyParity(
-      "src/domains/dispatch/comms-format-lint.ts",
+      "src/domains/dispatch/communication/comms-format-lint.ts",
       COMMS_ALLOWED_ENVELOPE_KEYS
     );
   });

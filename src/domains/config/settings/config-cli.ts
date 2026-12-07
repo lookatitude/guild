@@ -137,7 +137,7 @@ interface DefaultsBlock {
   lifecycle_gate: { enabled: boolean; adhoc_activity_threshold: number };
   /**
    * Issue #93: registers the #56 backend-degradation guard's strict rung
-   * (hooks/lib/backend-degradation.ts `resolveBlockUnmarkedLanes`), previously
+   * (src/domains/dispatch/backends/backend-degradation.ts `resolveBlockUnmarkedLanes`), previously
    * reachable only via the undiscoverable `GUILD_BLOCK_UNMARKED_LANES` env var.
    */
   dispatch: { block_unmarked_lanes: boolean };
@@ -690,7 +690,7 @@ export const HELP: Record<string, string> = {
   // ── Issue #93: defaults.dispatch.block_unmarked_lanes
   "defaults.dispatch.block_unmarked_lanes":
     "bool (default false) — STRICT mode for the #56 backend-degradation guard " +
-    "(hooks/lib/backend-degradation.ts). When true, a Guild lane dispatch carrying NO " +
+    "(src/domains/dispatch/backends/backend-degradation.ts). When true, a Guild lane dispatch carrying NO " +
     "structured producer marker (prompt_only evidence) is BLOCKED under a resolved team " +
     "backend instead of merely recorded, and a lane whose env carries lane carriers but no " +
     "GUILD_DISPATCH_PRODUCER marker (carrier_only, #144) is BLOCKED in every agent_mode. " +

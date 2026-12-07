@@ -107,7 +107,6 @@ export * from "./module-boundary-conformance-evaluator";
 // `state`, because it consumes the neutral files above and state sits below lifecycle.
 export * from "./host-cutover-controller";
 
-export * from "./check-lane-liveness";
 export * from "./emit-loop-event";
 export * from "./mark-lane-dead";
 export * from "./resume-lanes";

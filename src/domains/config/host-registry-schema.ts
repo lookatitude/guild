@@ -743,7 +743,7 @@ const TRAE_ENTRY: HostRegistryEntry = {
 // Hosts added in 3.4.0. Each has its own adapter map and lock entry
 // (src/adapters/<family>/). The CLIs are dispatch hosts like cursor/opencode: a
 // HostKind, the generic WrappedCliPaneAdapter, and the host's own headless argv
-// (scripts/lib/host-headless-argv.ts). Devin Desktop is an app with no headless
+// (src/domains/dispatch/backends/host-headless-argv.ts). Devin Desktop is an app with no headless
 // mode, so no lane can be dispatched there: it takes the AGENTS.md package only.
 // ---------------------------------------------------------------------------
 

@@ -5,7 +5,7 @@
  * assignment locator, whatever the worker's cwd. It never reads binding.json,
  * publishes to the bus, edits instance.json, or writes the controller's ack.
  *
- * Expected red: scripts/task-cell-ack.ts and the writeAckClaim facade are
+ * Expected red: src/runtime/cli/task-cell-ack.ts and the writeAckClaim facade are
  * absent. Fixture: a real delivered assignment from the existing runtime.
  */
 import { describe, it, expect, afterEach } from "bun:test";
@@ -14,12 +14,13 @@ import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
 
-import { readBusLog, taskCellPaths } from "../../src/domains/dispatch";
+import { readBusLog } from "../../src/domains/dispatch";
+import { taskCellPaths } from "../../src/domains/state";
 import { bindingPathOf, driveLane, makeRuntime, ownedTempDir, requireExport, requireFile, sha256, teardownOwned, tempRoot } from "./support/e00-harness";
 
 afterEach(teardownOwned);
 
-const CLI_REL = "scripts/task-cell-ack.ts";
+const CLI_REL = "src/runtime/cli/task-cell-ack.ts";
 
 async function delivered() {
   const root = tempRoot("guild-e00-ack-");

@@ -25,7 +25,7 @@
  *         a hard machine-contract break.
  *
  *   Imports and calls lintCommsFormat() from the tooling-engineer's lint core
- *   (plugin/scripts/comms/comms-format-lint.ts), passes only the just-written
+ *   (plugin/src/domains/dispatch/communication/comms-format-lint.ts), passes only the just-written
  *   file path, and prints any findings as advisory warnings or (in enforce mode
  *   for check-a) a hard block.
  *
@@ -62,7 +62,7 @@
 
 import { defineHook, hookExit, kernelStdin } from "./lib/hook-io.js";
 import * as path from "path";
-import { lintCommsFormat, type CommsLintFinding } from "../scripts/comms/comms-format-lint.js";
+import { lintCommsFormat, type CommsLintFinding } from "../src/domains/dispatch/index.js";
 import { resolveValidatedPluginRoot } from "../src/domains/kernel";
 import { isUnderGuildManagedRoot } from "../src/domains/state/index.js";
 

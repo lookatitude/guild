@@ -21,7 +21,7 @@ import * as fs from "fs";
 import * as path from "path";
 
 import { TeamDispatchExecutionTransport, type TeamSessionSeamLike } from "../../src/domains/dispatch";
-import { InProcessTeamBackend, type Specialist, type TeamLaunchRequest } from "../../scripts/lib/team-backend";
+import { InProcessTeamBackend, type Specialist, type TeamLaunchRequest } from "../../src/domains/dispatch/index";
 import { ownedTempDir, teardownOwned } from "./support/e00-harness";
 
 afterEach(teardownOwned);

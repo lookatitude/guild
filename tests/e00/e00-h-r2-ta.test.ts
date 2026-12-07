@@ -29,7 +29,7 @@ import { mintRunBinding } from "../../src/domains/lifecycle";
 import { hermeticEnv } from "../../hooks/test-support/hermetic-env";
 import { ensureStorageLayout } from "../../src/runtime/hooks/ensure-layout";
 import * as handoffV2 from "../../src/domains/review";
-import * as notice from "../../hooks/lib/task-completed-notice";
+import * as notice from "../../src/domains/dispatch/index";
 import * as securityConfig from "../../src/domains/security";
 import * as secrets from "../../src/domains/security";
 import { PLUGIN, ownedTempDir, receiptBytes, teardownOwned } from "./support/e00-harness";

@@ -41,7 +41,7 @@ const binding = require("./run-binding") as
 const FIXTURES = path.resolve(__dirname, "../../../scripts/fixtures");
 const RUN_ID = "run-20260811-000800-frozen-dispatch";
 const EXACT_CLAUDE_PLUGIN_ROOT = createExactClaudePluginFixture();
-const SCRIPT = path.join(EXACT_CLAUDE_PLUGIN_ROOT, "scripts", "agent-team-launcher.ts");
+const SCRIPT = path.join(EXACT_CLAUDE_PLUGIN_ROOT, "src", "runtime", "cli", "agent-team-launcher.ts");
 
 afterAll(() => fs.rmSync(EXACT_CLAUDE_PLUGIN_ROOT, { recursive: true, force: true }));
 

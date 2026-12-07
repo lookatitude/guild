@@ -42,7 +42,7 @@ import {
 import { loadRunBinding, mintRunBinding, runBindingPath, validateRunBindingRecord } from "./run-binding";
 import { RUN_BINDING_V1_FIELDS } from "./run-binding-fields";
 import { SESSION_BINDING_V1_FIELDS, bindSession, bindSessionForRun, readSessionBinding, sessionBindingPath } from "../config";
-import { TASK_ASSIGNMENT_V2_FIELDS, validateTaskAssignmentV2 } from "../dispatch";
+import { TASK_ASSIGNMENT_V2_FIELDS, validateTaskAssignmentV2 } from "../state";
 import { RESERVED_IDENTITY_FIELDS } from "../kernel";
 import { claimRunKind, readRunKind } from "../state";
 

@@ -31,9 +31,9 @@ import { writeApprovedTeam } from "./support/team-authority-fixture";
 afterEach(teardownOwned);
 
 const DISPATCH = "src/domains/dispatch/index.ts";
-const JOIN = "src/domains/dispatch/task-cell-artifact-join.ts";
-const BUS = "src/domains/dispatch/artifact-bus.ts";
-const CONTROLLER = "src/domains/dispatch/task-cell-controller.ts";
+const JOIN = "src/domains/dispatch/taskcell/task-cell-artifact-join.ts";
+const BUS = "src/domains/dispatch/communication/artifact-bus.ts";
+const CONTROLLER = "src/domains/dispatch/taskcell/task-cell-controller.ts";
 const UID = process.getuid?.() ?? -1;
 
 // ── F1 · pre-release bus join must bind to the latest publication ────────────

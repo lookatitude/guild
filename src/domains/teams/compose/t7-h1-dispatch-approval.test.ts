@@ -12,7 +12,7 @@
  * (add a specialist, drop a role), dispatched the edited roster.
  *
  * This suite drives the REAL launcher entry point (`npx tsx
- * scripts/agent-team-launcher.ts`, the same command guild:execute-plan runs) —
+ * src/runtime/cli/agent-team-launcher.ts`, the same command guild:execute-plan runs) —
  * NOT a helper, NOT the gate function in isolation. The audit was explicit:
  * "verify against the compiled entry point, not a helper."
  *
@@ -73,7 +73,7 @@ function __seedSessionBinding(root: string, runId: string): void {
 }
 
 const EXACT_CLAUDE_PLUGIN_ROOT = createExactClaudePluginFixture();
-const SCRIPT = path.join(EXACT_CLAUDE_PLUGIN_ROOT, "scripts", "agent-team-launcher.ts");
+const SCRIPT = path.join(EXACT_CLAUDE_PLUGIN_ROOT, "src", "runtime", "cli", "agent-team-launcher.ts");
 const RUN_ID = "run-20260811-020000-t7h1-approval";
 const SLUG = "t7h1";
 const PHASE = "build";

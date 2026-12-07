@@ -35,9 +35,9 @@
  * Owned by plugin-architect (L0); consumed by L3 (normalizers) + L6 (tests).
  */
 
-import { validateHandoffV2 } from "./handoff-v2";
+import { validateHandoffV2 } from "../../dispatch/index";
 import { sealSet, deepFreeze } from "../../kernel";
-import { parseReviewResult } from "./review-result";
+import { parseReviewResult } from "../../dispatch/index";
 import {
   validatePhaseResultV1,
   validatePermissionReceiptV1,
@@ -92,9 +92,9 @@ export const EXISTING_CONTRACTS: readonly ResultContractEntry[] = deepFreeze([
     wire_schema_version: "guild.handoff.v2",
     status: "exists",
     validator_kind: "strict",
-    source_path: "plugin/src/domains/review/receipts/handoff-v2.ts",
+    source_path: "plugin/src/domains/dispatch/communication/handoff-v2.ts",
     purpose: "Specialist lane result (dispatch envelope).",
-    live_caller: { path: "scripts/task-cell-host-conformance.ts", call: "normalizeResult" },
+    live_caller: { path: "src/runtime/cli/task-cell-host-conformance-cli.ts", call: "normalizeResult" },
   },
   {
     wire_schema_version: "review_result.v1", // NOTE: no `guild.` prefix (correction #1).
@@ -102,7 +102,7 @@ export const EXISTING_CONTRACTS: readonly ResultContractEntry[] = deepFreeze([
     validator_kind: "lenient",
     source_path: "plugin/scripts/verify-gate-pass.ts", // correction #2.
     purpose: "Advisory/adversarial review result (gate-pass binding).",
-    live_caller: { path: "src/domains/review/receipts/review-gate-pass.ts", call: "parseReviewResult" },
+    live_caller: { path: "src/domains/dispatch/communication/review-gate-pass.ts", call: "parseReviewResult" },
   },
   {
     wire_schema_version: "guild.phase_result.v1",

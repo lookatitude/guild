@@ -24,7 +24,7 @@ import * as crypto from "crypto";
 import * as fs from "fs";
 import * as path from "path";
 
-import { CREATE_IDENTITY_FORMAT, TmuxTeamBackend, processStartOf } from "../../scripts/lib/host/tmux-backend";
+import { CREATE_IDENTITY_FORMAT, TmuxTeamBackend, processStartOf } from "../../src/domains/dispatch/index";
 import { loadRunBinding, mintRunBinding } from "../../src/domains/lifecycle";
 import { PLUGIN, ownedTempDir, teardownOwned } from "./support/e00-harness";
 import { installTmuxShim, resolveRealTmux, tmuxOn, type TmuxShim } from "./tc/tmux-shim";
@@ -221,7 +221,7 @@ describe.skipIf(!tmuxAvailable || !pkgPresent)("L4-F1 · the real launcher CLI n
     const before = statOf(bindingFile);
     expect(before !== null).toBe(true);
     const base = shimCalls(e).length;
-    const r = spawnSync(BUN, ["--preload", PRELOAD, path.join(PLUGIN, "scripts", "agent-team-launcher.ts"), "--team", path.join(e.root, ".guild", "team", "e00-lr4.yaml"), "--cwd", e.root, "--run-id", RUN], {
+    const r = spawnSync(BUN, ["--preload", PRELOAD, path.join(PLUGIN, "src", "runtime", "cli", "agent-team-launcher.ts"), "--team", path.join(e.root, ".guild", "team", "e00-lr4.yaml"), "--cwd", e.root, "--run-id", RUN], {
       cwd: e.root, encoding: "utf8", timeout: 180000,
       env: { PATH: `${e.bin}:${process.env["PATH"] ?? "/usr/bin:/bin"}`, HOME: process.env["HOME"] ?? e.root, SHELL: fs.existsSync("/bin/zsh") ? "/bin/zsh" : "/bin/sh", LANG: "en_US.UTF-8",
         GUILD_DISPATCH_APPROVAL_OVERRIDE: "E00-T0 r4 fixture: approval verification is pinned separately",
@@ -240,7 +240,7 @@ describe.skipIf(!tmuxAvailable || !pkgPresent)("L4-F1 · the real launcher CLI n
     const e = env();
     const bindingRef = cliFixture(e);
     const base = shimCalls(e).length;
-    spawnSync(BUN, ["--preload", PRELOAD, path.join(PLUGIN, "scripts", "agent-team-launcher.ts"), "--team", path.join(e.root, ".guild", "team", "e00-lr4.yaml"), "--cwd", e.root, "--run-id", RUN, "--dry-run"], {
+    spawnSync(BUN, ["--preload", PRELOAD, path.join(PLUGIN, "src", "runtime", "cli", "agent-team-launcher.ts"), "--team", path.join(e.root, ".guild", "team", "e00-lr4.yaml"), "--cwd", e.root, "--run-id", RUN, "--dry-run"], {
       cwd: e.root, encoding: "utf8", timeout: 180000,
       env: { PATH: `${e.bin}:${process.env["PATH"] ?? "/usr/bin:/bin"}`, HOME: process.env["HOME"] ?? e.root, GUILD_DISPATCH_APPROVAL_OVERRIDE: "E00-T0 r4 fixture", E00_ACTIVATION_STUB_ROOT: PKG, [KEY]: bindingRef },
     });

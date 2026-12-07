@@ -4,7 +4,7 @@
  * Integration-layer acceptance tests for the `guild.handoff.v2` contract.
  *
  * These tests operate at the integration layer by importing the validator from
- * src/domains/review/receipts/handoff-v2.ts (the same import path Lane H uses in production code
+ * src/domains/dispatch/communication/handoff-v2.ts (the same import path Lane H uses in production code
  * and that task-completed.ts imports at runtime). They do NOT duplicate Lane
  * H's unit coverage (hooks/__tests__/handoff-v2.test.ts) — they cover the
  * cross-cutting contract perspective:

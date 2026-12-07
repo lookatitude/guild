@@ -8,6 +8,7 @@
  */
 
 import type { RungPlan } from "../domains/dispatch";
+import { provideRungEnvPort } from "../domains/kernel";
 import { adapterMapForFamily, rungPlanForFamily, rungRowForFamily, type AdapterMap } from "./rung-matrix";
 
 export interface SurfaceProjection {
@@ -42,3 +43,7 @@ export function projectSurfaces(
           `(rungs not verified here: ${lost.join(", ")}).`,
   };
 }
+
+// The launch planner in dispatch reads a wrapped host's rung env through the
+// kernel port; providing it here keeps dispatch from importing adapters.
+provideRungEnvPort((host) => projectSurfaces(host, { verify_check_available: false }).env);

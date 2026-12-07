@@ -20,7 +20,7 @@ import * as crypto from "crypto";
 import * as fs from "fs";
 import * as path from "path";
 
-import { isPaneAlive, livePaneIds, probeTmuxAvailable, processStartOf, terminateBoundPane, tmuxPanePid, tmuxServerIdentity } from "../../scripts/lib/host/tmux-backend";
+import { isPaneAlive, livePaneIds, probeTmuxAvailable, processStartOf, terminateBoundPane, tmuxPanePid, tmuxServerIdentity } from "../../src/domains/dispatch/index";
 import { buildTaskCell, readAttemptForInstance, writeTaskCell, type TaskCellDispatchInput } from "../../src/domains/dispatch";
 import { loadRunBinding, mintRunBinding } from "../../src/domains/lifecycle";
 import { PLUGIN, ownedTempDir, teardownOwned } from "./support/e00-harness";
@@ -167,7 +167,7 @@ describe.skipIf(!tmuxAvailable || !pkgPresent)("L4-F1 helpers · a launcher --dr
     }, null, 2) + "\n");
     const bindingRef = loadRunBinding({ root: e.root, run_id: RUN })!.binding_ref;
     const base = shimCalls(e).length;
-    const r = spawnSync(BUN, ["--preload", PRELOAD, path.join(PLUGIN, "scripts", "agent-team-launcher.ts"), "--team", path.join(e.root, ".guild", "team", "e00-lr4h.yaml"), "--cwd", e.root, "--run-id", RUN, "--dry-run"], {
+    const r = spawnSync(BUN, ["--preload", PRELOAD, path.join(PLUGIN, "src", "runtime", "cli", "agent-team-launcher.ts"), "--team", path.join(e.root, ".guild", "team", "e00-lr4h.yaml"), "--cwd", e.root, "--run-id", RUN, "--dry-run"], {
       cwd: e.root, encoding: "utf8", timeout: 180000,
       env: { PATH: `${e.probeBin}:${e.bin}:${process.env["PATH"] ?? "/usr/bin:/bin"}`, HOME: process.env["HOME"] ?? e.root,
         GUILD_DISPATCH_APPROVAL_OVERRIDE: "E00-T0 r4 helper fixture", E00_ACTIVATION_STUB_ROOT: PKG, [KEY]: bindingRef },

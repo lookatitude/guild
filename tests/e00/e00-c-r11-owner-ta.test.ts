@@ -23,8 +23,9 @@ import { execFileSync, spawnSync } from "child_process";
 import * as fs from "fs";
 import * as path from "path";
 
-import { classifyControllerOwner, recordControllerLoss, taskCellPaths } from "../../src/domains/dispatch";
-import { processStartOf } from "../../scripts/lib/host/tmux-backend";
+import { classifyControllerOwner, recordControllerLoss } from "../../src/domains/dispatch";
+import { taskCellPaths } from "../../src/domains/state";
+import { processStartOf } from "../../src/domains/dispatch/index";
 import { ownedTempDir, teardownOwned } from "./support/e00-harness";
 import { LANE_RUN, LanePort, runControllerLane } from "./support/controller-lane";
 

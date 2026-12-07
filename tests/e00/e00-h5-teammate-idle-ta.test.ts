@@ -26,10 +26,8 @@ import { spawnSync } from "child_process";
 import * as fs from "fs";
 import * as path from "path";
 
-import {
-  buildAcceptance, buildTaskCell, isQualifiedDownstreamRelease, runDeterministicFloor, taskCellPaths, writeAcceptanceRecord, writeTaskCell,
-  type TaskCellDispatchInput,
-} from "../../src/domains/dispatch";
+import { buildAcceptance, buildTaskCell, isQualifiedDownstreamRelease, runDeterministicFloor, writeAcceptanceRecord, writeTaskCell, type TaskCellDispatchInput } from "../../src/domains/dispatch";
+import { taskCellPaths } from "../../src/domains/state";
 import { mintRunBinding } from "../../src/domains/lifecycle";
 import { PLUGIN, ownedTempDir, teardownOwned } from "./support/e00-harness";
 import { LANE_RUN, runControllerLane, type LaneRun } from "./support/controller-lane";

@@ -578,7 +578,7 @@ describe("snapshot — ResolvedSettingsSnapshot shape", () => {
     expect(eff).toHaveProperty("loops");
     expect(eff).toHaveProperty("loop_cap");
     // #93: the backend-degradation guard's strict rung, hoisted here so
-    // hooks/lib/backend-degradation.ts can read the resolved value from the
+    // src/domains/dispatch/backends/backend-degradation.ts can read the resolved value from the
     // snapshot instead of importing the settings resolver into pre-tool-use.js
     // (measured: that import takes that per-tool-call bundle 110 KB → 923 KB).
     expect(eff).toHaveProperty("block_unmarked_lanes");

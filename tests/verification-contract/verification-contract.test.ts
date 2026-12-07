@@ -242,7 +242,7 @@ describe("authored Verification Contract fixtures", () => {
       "hooks > assignment `done_when` oracles > project `AGENTS.md` / `CLAUDE.md` > playbook > skill body > this file",
     );
     // The accept-path proof (a failure outside this enum voids the ledger) runs on the
-    // real runtime in scripts/lib/three-tier-dispatch.test.ts.
+    // real runtime in tests/dispatch/three-tier-dispatch.test.ts.
     expect([...CELL_LAST_FAILURES]).toEqual(["retry", "replan", "escalate", "skip-recorded"]);
   });
 

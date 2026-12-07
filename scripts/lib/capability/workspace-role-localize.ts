@@ -12,7 +12,7 @@ import {
   hashSpecialistType,
   validateSpecialistProfileV1,
   validateSpecialistTypeV2,
-} from "../core/contracts/specialist-identity";
+} from "../../../src/domains/dispatch/index";
 import {
   PROJECT_DEFINITION_REF_SCHEMA,
   validateProjectDefinitionRefV1,

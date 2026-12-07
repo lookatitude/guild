@@ -1,6 +1,6 @@
 /**
  * tests/e00/support/e00-launcher-preload.ts — test-CHILD preload for the real
- * agent-team-launcher CLI (`bun --preload <this> scripts/agent-team-launcher.ts`).
+ * agent-team-launcher CLI (`bun --preload <this> src/runtime/cli/agent-team-launcher.ts`).
  * Every behaviour is armed only by env in that child; nothing here is a product
  * flag or seam, and the parent test process never loads it.
  *
@@ -16,7 +16,7 @@
  *   every emitted instance dir of E00_RUN_ID (exclusive create; bytes recorded in the log).
  * E00_CLAIM_LANES=<task,...>  at real spawn entry, stat (existence only) each lane's
  *   canonical launch-claim path for attempt 1; never opens a claim.
- * E00_BOUNDARY_HOLDER=<task,...>  child-only source plugin over scripts/agent-team-launcher.ts:
+ * E00_BOUNDARY_HOLDER=<task,...>  child-only source plugin over src/runtime/cli/agent-team-launcher.ts:
  *   the real exported emitTaskCellsV2 is renamed in memory and re-exported by a wrapper that
  *   calls it first and returns its value unchanged. After the real non-dry tmux emission of
  *   E00_RUN_ID returns (before the launcher's own claim admission and transport launch), the
@@ -39,7 +39,7 @@ if (stub) {
   Bun.plugin({
     name: "e00-activation-fixture",
     setup(b) {
-      b.onLoad({ filter: /scripts\/lib\/host\/tmux-backend\.ts$/ }, async (args) => {
+      b.onLoad({ filter: /src\/domains\/dispatch\/backends\/tmux-backend-support\.ts$/ }, async (args) => {
         const src = await Bun.file(args.path).text();
         const marker = "export function resolveClaudePluginActivation(";
         if (!src.includes(marker)) throw new Error("e00 preload: activation export not found");
@@ -90,11 +90,11 @@ if (env["E00_BOUNDARY_HOLDER"]) {
   Bun.plugin({
     name: "e00-after-emit-boundary",
     setup(b) {
-      b.onLoad({ filter: /scripts\/agent-team-launcher\.ts$/ }, async (args) => {
+      b.onLoad({ filter: /src\/runtime\/cli\/agent-team-launcher-support\.ts$/ }, async (args) => {
         const src = await Bun.file(args.path).text();
         const marker = "export function emitTaskCellsV2(";
         if (src.split(marker).length !== 2) throw new Error("e00 preload: emitTaskCellsV2 export not found exactly once");
-        log({ event: "after-emit-boundary-fixture", path_is_launcher: args.path.endsWith(path.join("scripts", "agent-team-launcher.ts")) });
+        log({ event: "after-emit-boundary-fixture", path_is_launcher: args.path.endsWith(path.join("src", "runtime", "cli", "agent-team-launcher-support.ts")) });
         return {
           contents: src.replace(marker, "function __e00RealEmitTaskCellsV2(") +
             "\nexport function emitTaskCellsV2(...a: Parameters<typeof __e00RealEmitTaskCellsV2>): ReturnType<typeof __e00RealEmitTaskCellsV2> {\n" +
@@ -108,7 +108,7 @@ if (env["E00_BOUNDARY_HOLDER"]) {
   });
 }
 if (fault || env["E00_CARRIER_CONFLICT"] || env["E00_CLAIM_LANES"]) {
-  const tb = await import(path.join(W, "scripts", "lib", "host", "tmux-backend.ts"));
+  const tb = await import(path.join(W, "src", "domains", "dispatch", "backends", "tmux-backend.ts"));
   const adm = await import(path.join(W, "src", "domains", "dispatch", "index.ts"));
   const proto = tb.TmuxTeamBackend.prototype as { spawn: (...a: unknown[]) => unknown };
   const realSpawn = proto.spawn;

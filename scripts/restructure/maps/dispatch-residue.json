@@ -1,0 +1,17 @@
+{
+  "domain": "dispatch",
+  "moves": [
+    { "from": "hooks/lib/dispatch-attribution.ts", "to": "src/domains/dispatch/communication/dispatch-attribution.ts" },
+    { "from": "hooks/__tests__/dispatch-attribution.test.ts", "to": "src/domains/dispatch/communication/dispatch-attribution.test.ts" },
+    { "from": "hooks/lib/bus-emit.ts", "to": "src/domains/dispatch/communication/bus-emit.ts" },
+    { "from": "hooks/agent-team/__tests__/bus-emit.test.ts", "to": "src/domains/dispatch/communication/bus-emit.test.ts" },
+    { "from": "hooks/lib/task-completed-notice.ts", "to": "src/domains/dispatch/communication/task-completed-notice.ts" },
+    { "from": "hooks/__tests__/task-completed-notice.test.ts", "to": "src/domains/dispatch/communication/task-completed-notice.test.ts" },
+    { "from": "hooks/lib/backend-degradation.ts", "to": "src/domains/dispatch/backends/backend-degradation.ts" },
+    { "from": "hooks/lib/__tests__/backend-degradation.test.ts", "to": "src/domains/dispatch/backends/backend-degradation.test.ts" },
+    { "from": "hooks/lib/tier-dispatch.ts", "to": "src/domains/dispatch/backends/tier-dispatch.ts" },
+    { "from": "hooks/lib/__tests__/tier-dispatch.test.ts", "to": "src/domains/dispatch/backends/tier-dispatch.test.ts" },
+    { "from": "scripts/lib/capability/inline-specialist-identity.ts", "to": "src/domains/dispatch/backends/inline-specialist-identity.ts" },
+    { "from": "scripts/permission-policy.ts", "to": "src/runtime/cli/permission-policy.ts" }
+  ]
+}

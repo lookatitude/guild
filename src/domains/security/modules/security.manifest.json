@@ -9,8 +9,7 @@
   "owns": {
     "hooks": ["PostToolUse:post-tool-use.js", "PreToolUse:pre-tool-use.js"],
     "scripts": [
-      "permission-policy",
-      "lib/permission-policy"
+      "permission-policy"
     ]
   }
 }

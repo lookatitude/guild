@@ -31,11 +31,11 @@
  * `note` and `extends_doc: true` so G6b can reconcile the doc in the same rollout.
  *
  * Contract idioms mirror the G2 seam
- * (`scripts/lib/core/contracts/task-cell-backend.ts`): frozen literal sets,
+ * (`src/domains/kernel/ports/task-cell.ts`): frozen literal sets,
  * `schema_version` string literals, and fail-closed validators that return the
  * typed value or NULL — never throw, never repair. Vocabulary reuse: `ModelTier`
- * is config's `Tier`; `CellFanout` is declared here and dispatch's TaskCell
- * contract re-exports it.
+ * is config's `Tier`; `CellFanout` is declared with the kernel TaskCell
+ * contract.
  */
 
 import { types as nodeTypes } from "util";
@@ -45,8 +45,9 @@ import { GUILD_DIR_NAME } from "../../state";
 import type { Tier as ModelTier } from "../../config";
 import type { RosterAgentEntry, RosterResolution } from "../roster/roster-contract";
 
-/** D1 — every step emits a TaskCell; multi-worker fan-out is CONDITIONAL, never mandatory. */
-export type CellFanout = "lead_only" | "lead_plus_one" | "lead_plus_many";
+/** D1 — fan-out modes; declared with the TaskCell contract in kernel. */
+import type { CellFanout } from "../../kernel";
+export type { CellFanout };
 
 // ── Stations ─────────────────────────────────────────────────────────────────
 

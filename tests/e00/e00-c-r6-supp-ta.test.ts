@@ -1,7 +1,7 @@
 /**
  * E00-T0-C-R6 supplementary (POST-FIX, not red-before): the fail-closed branches of
  * the corrected final-record check in the closed audit
- * (src/domains/dispatch/task-cell-cleanup-check.ts). These were authored after the C
+ * (src/domains/dispatch/taskcell/task-cell-cleanup-check.ts). These were authored after the C
  * correction and were never run against the pre-fix validator; the pre-fix red is
  * e00-c-r6-ta.test.ts (final.json present, final_sha256 null).
  *

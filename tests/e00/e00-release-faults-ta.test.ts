@@ -18,7 +18,8 @@ import { describe, it, expect, afterEach } from "bun:test";
 import * as fs from "fs";
 import * as path from "path";
 
-import { casGet, readBusLog, taskCellPaths, FilesystemTaskCellRuntime } from "../../src/domains/dispatch";
+import { casGet, readBusLog, FilesystemTaskCellRuntime } from "../../src/domains/dispatch";
+import { taskCellPaths } from "../../src/domains/state";
 import { readTaskCellLifecycleEvents } from "../../src/domains/telemetry";
 import {
   FIXED_NOW, acceptLane, driveLane, makeRuntime, requireExport, requireMethod, sha256, teardownOwned, tempRoot, type TempRoot,

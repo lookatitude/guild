@@ -24,13 +24,13 @@ import * as crypto from "crypto";
 import * as fs from "fs";
 import * as path from "path";
 
-import { TmuxTaskCellWorkerPort, processStartOf, terminateBoundPane, tmuxServerIdentity } from "../../scripts/lib/host/tmux-backend";
-import { resolveAdoptedDefinition } from "../../scripts/task-cell-controller";
+import { TmuxTaskCellWorkerPort, processStartOf, terminateBoundPane, tmuxServerIdentity } from "../../src/domains/dispatch/index";
+import { resolveAdoptedDefinition } from "../../src/runtime/cli/task-cell-controller-cli";
 import {
   buildAcceptance, buildTaskCell, markAttemptOrphaned, readAttemptForInstance, runDeterministicFloor, writeAcceptanceRecord, writeTaskCell,
   type TaskCellDispatchInput,
 } from "../../src/domains/dispatch";
-import { taskCellPaths } from "../../src/domains/dispatch";
+import { taskCellPaths } from "../../src/domains/state";
 import { loadRunBinding, mintRunBinding } from "../../src/domains/lifecycle";
 import { PLUGIN, ownChild, ownedTempDir, teardownOwned } from "./support/e00-harness";
 import { TEST_PROFILE_HASH, TEST_TYPE_HASH, adoptDefinition } from "./support/adopted-definition";
@@ -123,7 +123,7 @@ function writeSession(root: string, runId: string, panes: Array<{ task_id: strin
 const BUN = (globalThis as { Bun?: { which(n: string): string | null } }).Bun?.which("bun") ?? "bun";
 function launcher(e: Env, op: "--reap" | "--dismiss-completed", runId: string, extraBin?: string) {
   const PATHv = `${extraBin ? `${extraBin}:` : ""}${e.bin}:${process.env["PATH"] ?? "/usr/bin:/bin"}`;
-  return spawnSync(BUN, [path.join(PLUGIN, "scripts", "agent-team-launcher.ts"), op, "--run-id", runId, "--cwd", e.root],
+  return spawnSync(BUN, [path.join(PLUGIN, "src", "runtime", "cli", "agent-team-launcher.ts"), op, "--run-id", runId, "--cwd", e.root],
     { cwd: e.root, env: { PATH: PATHv, HOME: process.env["HOME"] ?? e.root, GUILD_PLUGIN_ROOT: PLUGIN }, encoding: "utf8", timeout: 120000 });
 }
 const termOf = (root: string, ids: ReturnType<typeof seedAttempt>) => { const a = readAttemptForInstance(root, ids); return a === null ? "missing_record" : a.terminal_state; };

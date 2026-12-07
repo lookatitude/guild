@@ -64,13 +64,13 @@ import {
   composeTmuxCommands,
   resolveCodexTeamLaunchArgs,
   TmuxTeamBackend,
-} from "./lib/host/tmux-backend";
+} from "../src/domains/dispatch/index";
 import {
   CodexPaneAdapter,
   probeCodexPreToolUseEnforcement,
   resolveAdapter,
-} from "./lib/pane-adapter";
-import type { PaneSpec } from "./lib/team-backend";
+} from "../src/domains/dispatch/index";
+import type { PaneSpec } from "../src/domains/dispatch/index";
 
 // ── shared fixtures ──────────────────────────────────────────────────────────
 

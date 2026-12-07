@@ -1,6 +1,6 @@
-import { GUILD_DIR_NAME } from "../../state";
 import { isAbsolute } from "node:path";
 import { types as nodeTypes } from "node:util";
+import { GUILD_DIR_NAME } from "../../state";
 
 export const FEDERATION_DEFINITION_MANIFEST_REF_SCHEMA = "guild.federation_definition_manifest_ref.v1" as const;
 

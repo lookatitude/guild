@@ -46,7 +46,7 @@ import * as path from "path";
 import * as readline from "readline";
 import { resolveGuildRoot } from "../../src/domains/state/index.js";
 import { markLaneInProgress } from "../lib/run-state.js";
-import { emitBusEvent } from "../lib/bus-emit.js";
+import { emitBusEvent } from "../../src/domains/dispatch/index.js";
 import { authorizeHookWrite, formatBindingRejected } from "../lib/hook-binding.js";
 // T10 (KTD23/R45): the layout bootstrap, fail-open wrapper for hook entries.
 import { ensureStorageLayout } from "../../src/runtime/hooks/ensure-layout.js";
@@ -185,7 +185,7 @@ async function main(): Promise<void> {
   // ── Seed run-state in_progress (ADR-RE-1 dispatch seam) ──────────────────
   // TaskCreated is the closest hook-layer observable to a lane dispatch.
   // There is no "TaskStarted" event, so this is the best proxy available.
-  // The agent-team launcher (scripts/agent-team-launcher.ts) MUST ALSO call
+  // The agent-team launcher (src/runtime/cli/agent-team-launcher.ts) MUST ALSO call
   // `markLaneInProgress` per specialist pane before spawning so the transition
   // is seeded from the launch side (launcher owns the authoritative write;
   // this hook-side write is the earliest observable hook checkpoint).

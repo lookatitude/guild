@@ -92,7 +92,7 @@ import {
   hashSpecialistType,
   specialistProfileFromAgentFrontmatter,
   specialistTypeFromTemplateFrontmatter,
-} from "../core/contracts/specialist-identity";
+} from "../../../src/domains/dispatch/index";
 import { applyResolverModeAdvanceOnApproval } from "../../../src/domains/config/index";
 import { parseFrontmatter } from "../../../src/domains/state/index";
 import { AUGMENTING_AGENT_IDS } from "../../../src/domains/teams";

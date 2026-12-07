@@ -420,7 +420,7 @@ export const DEFAULTS = deepFreeze({
     lifecycle_gate: { enabled: true, adhoc_activity_threshold: 20 },
     /**
      * Issue #93 — dispatch-safety knobs for the #56 backend-degradation guard
-     * (hooks/lib/backend-degradation.ts).
+     * (src/domains/dispatch/backends/backend-degradation.ts).
      *
      * `block_unmarked_lanes` engages STRICT mode: a Guild lane dispatch carrying
      * NO structured producer marker (`prompt_only` evidence — the hand-rolled

@@ -33,7 +33,7 @@ import { describe, it, test, expect } from "bun:test";
 import { CONFIG_SCHEMA } from "../../src/domains/config";
 import { RESOLVER_TIER1_KEYS, resolveSettings } from "../../src/domains/config";
 import { DEFAULTS } from "../../src/domains/config";
-import { SETTINGS_JSON_KNOWN_KEYS } from "../../scripts/comms/no-accidental-write";
+import { SETTINGS_JSON_KNOWN_KEYS } from "../../src/domains/security/index";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";

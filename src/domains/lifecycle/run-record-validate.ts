@@ -33,18 +33,12 @@ import { isCanonicalRunId } from "./run-lifecycle";
 // depend on lifecycle's validator).
 import type * as reviewApi from "../review";
 import { RECEIPT_FRONTMATTER_SCHEMA_VERSION, hasCanonicalReceiptWrapper, missingReceiptSections, parseReceiptDocument, readReceiptMachineBlock, topLevelFencedBlocks, readReceiptFrontmatter } from "./document-receipts";
-import type * as dispatchApi from "../dispatch";
+import { validateTaskAssignmentV2 } from "../state";
 import { WRITES_ALLOWED_AFTER_CLOSE, durableGuildDir, parseYaml } from "../state";
 import { FAILED_START_DIR } from "./session-run";
 import { RUN_META_FILE, readRunMeta } from "./run-meta";
 import { resolveRunReceipts } from "./gate-evidence";
 
-// Lazy: dispatch sits above lifecycle in the import order, and a static import
-// initialises its whole graph in every hook process (KTD29 after-edit budget).
-function dispatch(): typeof dispatchApi {
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
-  return require("../dispatch") as typeof dispatchApi;
-}
 
 // Lazy: review sits above lifecycle in the import order, and a static import
 // initialises its whole graph in every hook process (KTD29 after-edit budget).
@@ -322,7 +316,7 @@ function taskCellBindings(runDir: string): ReadonlySet<string> | null {
       }
       if (!entry.isFile() || entry.name !== "assignment.json") continue;
       try {
-        const assignment = dispatch().validateTaskAssignmentV2(JSON.parse(fs.readFileSync(abs, "utf8")));
+        const assignment = validateTaskAssignmentV2(JSON.parse(fs.readFileSync(abs, "utf8")));
         if (assignment !== null && assignment.run_id === runId) {
           bindings.add(`${assignment.worker_role}\0${assignment.logical_task_id}`);
         }

@@ -44,7 +44,7 @@ export {
   NOTES_MAX_CHARS,
   SUMMARY_MAX_CHARS,
   validateHandoffV2,
-} from "./receipts/handoff-v2";
+} from "../dispatch/index";
 export {
   CONTRACT_VALIDATORS,
   type ContractStatus,
@@ -61,7 +61,7 @@ export {
   type GatePassConditions,
   type GatePassVerdict,
   sha256Hex,
-} from "./receipts/review-gate-pass";
+} from "../dispatch/index";
 export {
   type FileRefV1,
   INVOCATION_ADAPTER_JOIN_FIELDS,
@@ -69,7 +69,7 @@ export {
   REVIEW_INVOCATION_SCHEMA,
   type ReviewInvocationV1,
   validateReviewInvocationV1,
-} from "./receipts/review-invocation";
+} from "../dispatch/index";
 export {
   planReviewPairing,
   type PlanReviewPairingInput,
@@ -101,7 +101,7 @@ export {
   type ReviewResultMinimal,
   type ReviewResultV1,
   validateReviewResultV1Strict,
-} from "./receipts/review-result";
+} from "../dispatch/index";
 export {
   isQualitySkillId,
   listQualitySkillIds,

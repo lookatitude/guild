@@ -38,7 +38,7 @@ import {
   planWrapperInvocation,
   type WrapperRequest,
   type WrapperPlan,
-} from "./lib/guild-run-wrapper";
+} from "../src/domains/dispatch/index";
 import { readReceipt, runSelfUpdate } from "./lib/self-update";
 import {
   cachePath,
@@ -80,13 +80,7 @@ import { isClaudeCli } from "../src/domains/config/index";
 import { isSessionVerb, runSessionVerb } from "./lib/session-verbs";
 import type { HostKind } from "../src/domains/config/index";
 import { ownPluginRoot } from "../src/domains/kernel";
-import {
-  admitRelaunch,
-  assertLaneInstanceExported,
-  claimIsolatedLaunches,
-  IsolatedSpawnRefused,
-  resolveMaxInstances,
-} from "../src/domains/dispatch";
+import { admitRelaunch, assertLaneInstanceExported, claimIsolatedLaunches, IsolatedSpawnRefused, resolveMaxInstances } from "../src/domains/security";
 import { resolvePolicy } from "../src/domains/config";
 import { resolveGuildRoot } from "../src/domains/state";
 import { ensureStorageLayout } from "../src/domains/state/index";

@@ -237,7 +237,7 @@ function parseJsonlEvents(filePath: string): RecallDecisionRecord[] {
 
 /** Extract the `guild.handoff.v2` fenced JSON from a receipt's markdown. */
 function extractHandoffFence(content: string): Record<string, unknown> | null {
-  // Mirror of src/domains/review/receipts/handoff-v2.ts:extractHandoffEnvelope (kept local so
+  // Mirror of src/domains/dispatch/communication/handoff-v2.ts:extractHandoffEnvelope (kept local so
   // recall-stats stays self-contained, as reaping.ts does the same).
   const m = /```guild\.handoff\.v2\s*\n([\s\S]*?)```/.exec(content);
   if (!m) return null;

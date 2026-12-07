@@ -23,12 +23,12 @@
       "kind": "binding_writer"
     },
     {
-      "file": "hooks/lib/backend-degradation.ts",
+      "file": "src/domains/dispatch/backends/backend-degradation.ts",
       "function": "appendBackendDegradationEvent",
       "kind": "binding_writer"
     },
     {
-      "file": "hooks/lib/bus-emit.ts",
+      "file": "src/domains/dispatch/communication/bus-emit.ts",
       "function": "emitBusEvent",
       "kind": "binding_writer"
     },
@@ -73,12 +73,12 @@
       "kind": "binding_writer"
     },
     {
-      "file": "hooks/lib/task-completed-notice.ts",
+      "file": "src/domains/dispatch/communication/task-completed-notice.ts",
       "function": "writeExclusiveNotice",
       "kind": "binding_writer"
     },
     {
-      "file": "hooks/lib/tier-dispatch.ts",
+      "file": "src/domains/dispatch/backends/tier-dispatch.ts",
       "function": "appendTierDispatchEvent",
       "kind": "binding_writer"
     },
@@ -103,7 +103,7 @@
       "kind": "host_tool"
     },
     {
-      "file": "scripts/agent-team-launcher.ts",
+      "file": "src/runtime/cli/agent-team-launcher-support.ts",
       "function": "writeManifest",
       "kind": "controller"
     },
@@ -203,27 +203,27 @@
       "kind": "run_start"
     },
     {
-      "file": "src/domains/dispatch/artifact-bus.ts",
+      "file": "src/domains/dispatch/communication/artifact-bus.ts",
       "function": "casPut",
       "kind": "binding_writer"
     },
     {
-      "file": "src/domains/dispatch/artifact-bus.ts",
+      "file": "src/domains/dispatch/communication/artifact-bus.ts",
       "function": "processFanout",
       "kind": "binding_writer"
     },
     {
-      "file": "src/domains/dispatch/artifact-bus.ts",
+      "file": "src/domains/dispatch/communication/artifact-bus.ts",
       "function": "publish",
       "kind": "binding_writer"
     },
     {
-      "file": "src/domains/dispatch/artifact-bus.ts",
+      "file": "src/domains/dispatch/communication/artifact-bus.ts",
       "function": "withLock",
       "kind": "binding_writer"
     },
     {
-      "file": "src/domains/dispatch/task-assignment.ts",
+      "file": "src/domains/dispatch/backends/task-assignment.ts",
       "function": "writeTaskAssignment",
       "kind": "controller"
     },
