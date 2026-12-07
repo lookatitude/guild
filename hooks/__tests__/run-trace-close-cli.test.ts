@@ -2,7 +2,7 @@
  * hooks/__tests__/run-trace-close-cli.test.ts
  *
  * #277: `run-trace close --run-id <id> [--cwd]` closes a run without a Stop-hook
- * payload, through the SAME close path the Stop hook uses (hooks/lib/run-close.ts).
+ * payload, through the SAME close path the Stop hook uses (src/runtime/hooks/run-close.ts).
  * Spawns the shipped bundle (hooks/dist/run-trace.js) under node, as a consumer
  * would. Identity is passed by flag only; the spawned env carries no GUILD_* key.
  */
@@ -14,8 +14,8 @@ import * as fs from "fs";
 import * as os from "os";
 
 // eslint-disable-next-line @typescript-eslint/no-var-requires
-const { mintRunBinding } = require("../../scripts/lib/run-binding") as
-  typeof import("../../scripts/lib/run-binding");
+const { mintRunBinding } = require("../../src/domains/lifecycle") as
+  typeof import("../../src/domains/lifecycle");
 
 const BUNDLE = path.resolve(__dirname, "../dist/run-trace.js");
 const HOOK_SOURCE = path.resolve(__dirname, "../run-trace-close.ts");
@@ -191,7 +191,7 @@ describe("run-trace close CLI (#277)", () => {
     const cli = fs.readFileSync(CLI_SOURCE, "utf8");
     // The Stop hook's close decision (closeAtTurnEnd) delegates to closeGuildRun.
     expect(hook.includes("closeAtTurnEnd(")).toBe(true);
-    const shared = fs.readFileSync(path.join(path.dirname(HOOK_SOURCE), "lib", "run-close.ts"), "utf8");
+    const shared = fs.readFileSync(path.resolve(__dirname, "../../src/runtime/hooks/run-close.ts"), "utf8");
     const decision = shared.slice(shared.indexOf("export function closeAtTurnEnd("), shared.indexOf("export function closeGuildRun("));
     expect(decision.includes("closeGuildRun(")).toBe(true);
     expect(cli.includes("closeGuildRun(")).toBe(true);

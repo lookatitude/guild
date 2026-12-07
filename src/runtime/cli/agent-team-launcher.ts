@@ -116,10 +116,10 @@ import { createHostExecutionRuntime } from "../../domains/dispatch/index";
 // parallel implementation.
 
 // R-016a: bounded retry for the ONE TS-level dispatch call site (RemoteTeamBackend.launch).
-import { runWithRetry, loadRetryOpts } from "../../../scripts/retry-lane";
+import { runWithRetry, loadRetryOpts } from "../../domains/lifecycle";
 // R-016 bridge: on retry exhaustion, mark each remote lane dead via the shared writer.
 // TE-03/EDIT-2: upsertLane persists per-lane routing decision into run-state.
-import { markLaneDead, upsertLane, type RunStateInit } from "../../../hooks/lib/run-state";
+import { markLaneDead, upsertLane, type RunStateInit } from "../../domains/lifecycle";
 // C4 (G-PHASE-COMPOSE): slugFromTeamPath now lives in team-file.ts (the inverse of
 // teamFilePath) so it tolerates the <slug>.<phase>.yaml basename + is unit-tested there.
 // resolveDeadLaneKeys (R-016 SSH lane-key fix): joins specialist→plan task-id so the
@@ -138,7 +138,7 @@ import {
 } from "../../domains/teams/index";
 // TE-01 CONSOLIDATED (cluster-a-rev2-CONSOLIDATED.md): launcher owns EDIT-3 (tmux/remote);
 // execute-plan SKILL owns EDIT-4 (subagent/in-process) — mutually exclusive, no double-write.
-import { writeTaskRun, readTaskRunCapReqs } from "../../../scripts/write-task-run";
+import { writeTaskRun, readTaskRunCapReqs } from "../../domains/lifecycle";
 import { emitReadbackDegradation } from "../../domains/telemetry/index"; // W2-A2(d)
 
 import { durableGuildDir } from "../../domains/state";

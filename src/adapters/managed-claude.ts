@@ -4,7 +4,8 @@ import * as path from "node:path";
 import * as os from "node:os";
 import { createHash } from "node:crypto";
 import { StringDecoder } from "node:string_decoder";
-import { stackHash, StackScope, stackContained, createGuildStorage, parseYaml } from "../domains/state";
+import { createGuildStorage, parseYaml } from "../domains/state";
+import { stackHash, StackScope, stackContained } from "../domains/lifecycle";
 import { launchManagedWorker, requestManagedControl, inspectManagedWorker } from "./managed-node-process";
 import { type ManagedFacadeRuntime, type ManagedLaunchSpec, type ManagedWorkerPackage, readManagedAttempt, readManagedWorkerRequest, readManagedWorkerAcceptance, managedLaunchHash, stackCanonical, stackPreviewHash, stackManagedReview } from "../domains/lifecycle";
 // Fixed native policy. The host binary is not compiled in: resolveManagedClaudeProfile observes it at runtime.

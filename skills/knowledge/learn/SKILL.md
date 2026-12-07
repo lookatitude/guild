@@ -74,7 +74,7 @@ separate skill.
 - Optional: `--dry-run` flag → print the fan-out plan, write nothing.
 - Optional: `--cwd <path>` to override the detected root.
 - Config: `readWorkspaceKnowledgeConfig(root)` from B2's
-  `plugin/scripts/lib/run-lifecycle.ts` exposes
+  `plugin/src/domains/lifecycle/runs/record/run-lifecycle.ts` exposes
   `learn_fanout: "auto" | "plan-only"` (B2 handoff §3).
 
 # Detection and confirmation (never silent)

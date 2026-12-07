@@ -8,7 +8,7 @@ import * as os from "node:os";
 import * as path from "node:path";
 
 import { LOCK_HOLDER_SCHEMA, breakFilePath, exclusionSentinelPath } from "../src/domains/lifecycle";
-import { resolveExclusionPath, runLockCli } from "./run-lock";
+import { resolveExclusionPath, runLockCli } from "../src/runtime/cli/run-lock";
 
 const PLUGIN_ROOT = path.resolve(__dirname, "..");
 

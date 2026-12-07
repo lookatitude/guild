@@ -55,7 +55,7 @@ import * as crypto from "crypto";
 import * as fs from "fs";
 import * as path from "path";
 
-import { loadSessionContext } from "../session-context";
+import { loadSessionContext } from "./session-identity";
 import { redact } from "../../security";
 import {
   createCacheKey,
@@ -63,7 +63,7 @@ import {
   MODEL_CATALOG_SCHEMA_VERSION,
 } from "../capability/catalog-cache";
 import { buildModelInspection, MODEL_INSPECTION_SCHEMA, type ModelInspectionV1 } from "./model-inspect";
-import { readSessionBinding } from "../session-binding";
+import { readSessionBinding } from "./session-identity";
 import { readRoutingFlags, ROUTING_FLAG_KEYS, type RoutingFlags } from "../capability/routing-rollout";
 import { durableGuildDir, GUILD_DIR_NAME } from "../../state";
 import { createGuildStorage } from "../../state";

@@ -33,7 +33,7 @@ export function isLaneWorker(env: NodeJS.ProcessEnv): boolean {
   });
 }
 
-/** The work-loop entry, compiled (`runtime/scripts/work-loop.js`) or source (`scripts/work-loop.ts`). */
+/** The work-loop entry, compiled (`runtime/scripts/work-loop.js`) or source (`src/runtime/cli/work-loop.ts`). */
 const WORK_LOOP_ENTRY = /(^|[\\/])work-loop(\.[cm]?[jt]s)?$/;
 /** The names the entry can be spelled as, for matching a glob word (`work-loo?.js`). */
 const WORK_LOOP_NAMES = ["work-loop", "work-loop.js", "work-loop.cjs", "work-loop.mjs", "work-loop.ts"];
@@ -72,7 +72,7 @@ const UNREADABLE_VERB_OPS = new Set(["$(", "`", "<(", ">("]);
 /**
  * Does a Bash command invoke the work-loop harvest path (the `redirect` verb)?
  * Defense in depth only: `redirect` now just enqueues, and the harvest runs in the
- * lead session's hook (hooks/lib/t0-drain.ts). A glob word that expands to the
+ * lead session's hook (src/runtime/hooks/t0-drain.ts). A glob word that expands to the
  * entry counts as the entry. The
  * token right after the entry is the verb the CLI reads: a literal non-harvest
  * verb passes, and so does no verb at all (the entry is only read, as in

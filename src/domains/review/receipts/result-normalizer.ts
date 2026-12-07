@@ -10,19 +10,19 @@
  * Contract authority (consumed, never redefined):
  *   src/domains/review index     — PHASE1_NORMALIZER_TARGETS + CONTRACT_VALIDATORS
  *                                        (binds validateHandoffV2 + parseReviewResult)
- *   src/domains/dispatch/communication/handoff-v2.ts           — extractHandoffEnvelope (the real fence reader)
+ *   src/domains/lifecycle/documents/handoff-v2.ts           — extractHandoffEnvelope (the real fence reader)
  *   ADR: guild-inventory-and-parity-contracts (workspace wiki) §Result contracts
  *
  * TWO LOAD-BEARING L0 CORRECTIONS (enforced here, not just documented):
  *   1. The real wire string is `review_result.v1` — NO `guild.` prefix. A caller
  *      passing the prose alias `guild.review_result.v1` is NOT a Phase-1 target →
  *      this normalizer FAILS CLOSED (with a pointed hint), never mis-keys silently.
- *   2. The lenient reader lives at scripts/verify-gate-pass.ts (bound via the
+ *   2. The lenient reader lives at src/runtime/cli/verify-gate-pass.ts (bound via the
  *      registry's CONTRACT_VALIDATORS); we dispatch through it, never re-implement.
  *
  * PURITY: every function here is pure. The bounded-repair loop is parameterized
  * by a `reask` callback so it is host-agnostic and unit-testable (L6 stubs reask);
- * the actual host round-trip lives in scripts/guild-run.ts.
+ * the actual host round-trip lives in src/runtime/cli/guild-run.ts.
  *
  * Owned by tooling-engineer (L3); consumes L0; feeds L6.
  */

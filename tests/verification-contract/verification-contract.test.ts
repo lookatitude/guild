@@ -517,7 +517,8 @@ function authoringHomeFindings(root = PLUGIN_ROOT): string[] {
     const nested = fs.existsSync(path.join(root, d, ".git")) ||
       fs.existsSync(path.join(root, d, ".claude-plugin", "plugin.json"));
     if (d === "plugin" || nested) out.push(`nested clone: ${d}`);
-    if (path.basename(d) === "workflows") out.push(`workflows dir: ${d}`);
+    // The architecture's one workflows home: lifecycle/workflows/{graphs,components}.
+    if (path.basename(d) === "workflows" && d !== "src/domains/lifecycle/workflows") out.push(`workflows dir: ${d}`);
   }
   for (const f of tree.files) {
     if (/(^|\/)jest\.config\.[cm]?[jt]s(on)?$/.test(f)) out.push(`jest config: ${f}`);

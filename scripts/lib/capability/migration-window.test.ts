@@ -13,7 +13,7 @@ import { FEATURE_GATE_RELPATH, readFeatureGateRegistry } from "../../../src/doma
 import { appendReceipt, defaultJournalIo, makeReceiptInput, scanReceiptJournal, sealReceiptRecord } from "../../../src/domains/telemetry";
 import { CAPABILITY_RUN_START_SNAPSHOT_SCHEMA, capabilityRunStartIdentityHash } from "../../../src/domains/lifecycle";
 import { closeRunBinding, loadRunBinding, mintRunBinding, reopenRunBinding } from "../../../src/domains/lifecycle";
-import { buildSessionContext, writeSessionContext } from "../../../src/domains/config";
+import { buildSessionContext, writeSessionContext } from "../../../src/domains/lifecycle";
 import { buildTaskAssignmentV2, taskCellPaths } from "../../../src/domains/state";
 
 let mockGhFailure = false;

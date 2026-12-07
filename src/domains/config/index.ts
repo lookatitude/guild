@@ -67,13 +67,10 @@ export {
   type SelectResult,
 } from "./models/provider-detect";
 export {
-  buildSessionContext,
-  loadOrCreateFingerprintSalt,
   loadSessionContext,
   makeFingerprint,
-  restoreSessionContext,
+  realSessionContextFs,
   sessionContextPath,
-  writeSessionContext,
   type AuthMode,
   type BuildSessionContextInput,
   type ExecutionTargetBlock,
@@ -89,7 +86,20 @@ export {
   type SessionHostFamily,
   type SessionIdentityBlock,
   type TargetProviderKind,
-} from "./session-context";
+  type DetectedSession,
+  detectSession,
+  type EvidenceGrade,
+  isUnknownHost,
+  modelFamilyForHostFamily,
+  type PromptComposeRef,
+  readSessionBinding,
+  SESSION_BINDING_FILE,
+  SESSION_BINDING_V1_FIELDS,
+  type SessionBinding,
+  sessionBindingPath,
+  UNKNOWN_HOST_FAMILY,
+  UNKNOWN_MODEL_FAMILY,
+} from "./models/session-identity";
 // The model-discovery PORT. Concrete per-target adapters implement it in
 // src/adapters/model-discovery; the catalog normalizes what they return.
 export {
@@ -188,27 +198,6 @@ export {
   type ResolvePolicyOptions,
   writePolicyOverlay,
 } from "./policy/policy-resolver";
-export {
-  type BindForRunOptions,
-  type BindFsSeam,
-  type BindResult,
-  bindSession,
-  bindSessionForRun,
-  type BindSessionOptions,
-  type DetectedSession,
-  detectSession,
-  type EvidenceGrade,
-  isUnknownHost,
-  modelFamilyForHostFamily,
-  type PromptComposeRef,
-  readSessionBinding,
-  SESSION_BINDING_FILE,
-  SESSION_BINDING_V1_FIELDS,
-  type SessionBinding,
-  sessionBindingPath,
-  UNKNOWN_HOST_FAMILY,
-  UNKNOWN_MODEL_FAMILY,
-} from "./session-binding";
 export {
   validateCrossHostBlock,
   validateDefaults,

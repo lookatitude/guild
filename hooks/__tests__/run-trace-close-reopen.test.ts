@@ -50,8 +50,8 @@ function runScript(
 // T3 F2: closeRun fails closed without the run's minted binding — a real
 // started run always has one (startRun mints FIRST), so the fixture mints too.
 // eslint-disable-next-line @typescript-eslint/no-var-requires
-const { mintRunBinding } = require("../../scripts/lib/run-binding") as
-  typeof import("../../scripts/lib/run-binding");
+const { mintRunBinding } = require("../../src/domains/lifecycle") as
+  typeof import("../../src/domains/lifecycle");
 
 /** Minimal-but-valid guild.run.v1 manifest — enough for readStartFacts + flipRunStatus.
  * Returns the minted binding nonce: rework F1 demands the caller PRESENT the

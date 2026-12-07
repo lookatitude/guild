@@ -51,20 +51,17 @@
 import { defineHook, hookExit } from "./lib/hook-io.js";
 import * as fs from "node:fs";
 import * as path from "node:path";
-import {
-  emitClaudeHookEvent,
-  readHookStdin,
-  type GuildHookEvent,
-} from "./lib/guild-hook-event.js";
+import { emitClaudeHookEvent, type GuildHookEvent } from "../src/domains/kernel/index.js";
+import { readHookStdin } from "./lib/hook-io.js";
 import { ensureStorageLayout } from "../src/runtime/hooks/ensure-layout.js";
 import { detectLayout } from "../src/domains/state/index.js";
-import { resolveActiveRunId } from "./lib/reanchor.js";
+import { resolveActiveRunId } from "../src/runtime/hooks/reanchor.js";
 import {
   PromptRejectedError,
-  bindSession,
   composeSessionPrompt,
   detectSession,
 } from "../src/domains/config";
+import { bindSession } from "../src/domains/lifecycle";
 import { projectSurfaces, rungKeyForSession } from "../src/adapters";
 import { createGuildStorage } from "../src/domains/state";
 import { runtimeFloorViolation, type RuntimeVersions } from "../src/domains/kernel";

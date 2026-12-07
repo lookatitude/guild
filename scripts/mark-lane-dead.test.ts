@@ -1,7 +1,7 @@
 /**
  * scripts/mark-lane-dead.test.ts
  *
- * TDD suite for scripts/mark-lane-dead.ts (R-016 bridge-seam CLI).
+ * TDD suite for src/runtime/cli/mark-lane-dead.ts (R-016 bridge-seam CLI).
  *
  * This thin CLI wraps hooks' markLaneDead so the InProcess/subagent PROSE retry
  * path (where the orchestrator can't call a TS function) can write the SAME
@@ -30,7 +30,7 @@ import * as fs from "fs";
 import * as path from "path";
 import { mintRunBinding } from "../src/domains/lifecycle";
 
-const CLI = path.resolve(__dirname, "mark-lane-dead.ts");
+const CLI = path.resolve(__dirname, "../src/runtime/cli/mark-lane-dead.ts");
 
 // ---------------------------------------------------------------------------
 // Helpers

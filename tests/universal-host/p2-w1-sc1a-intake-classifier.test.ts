@@ -14,7 +14,7 @@ import {
   runIntakeSmoke,
   INTAKE_SMOKE_FIXTURE,
   THRESHOLD,
-} from "../../scripts/lib/classify-intake";
+} from "../../src/domains/lifecycle";
 
 describe("classifyIntake — determinism & shape", () => {
   it("is deterministic (same prompt → same result)", () => {

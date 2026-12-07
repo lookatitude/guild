@@ -12,7 +12,7 @@ import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
 
-const CLI = path.resolve(__dirname, "ideation-min-build-cli.ts");
+const CLI = path.resolve(__dirname, "../src/runtime/cli/ideation-min-build-cli.ts");
 
 function run(cwd: string, extra: string[] = []): { code: number; out: Record<string, unknown> } {
   const r = spawnSync("npx", ["tsx", CLI, "--cwd", cwd, "--now", "2026-06-27T00:00:00Z", ...extra], {

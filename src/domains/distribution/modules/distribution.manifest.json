@@ -26,6 +26,7 @@
       "check-entrypoint-packaging",
       "check-plugin-root-fallback",
       "check-roster-consistency",
+      "cli/guild",
       "codex-guild-prompt-bridge",
       "compile",
       "description-optimizer",

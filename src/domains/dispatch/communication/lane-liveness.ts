@@ -11,7 +11,7 @@
  *   - `run-state.json`  (`guild.run_state.v1` — lenient; may be absent, in
  *     which case the report derives lanes from receipts/heartbeats only)
  *   - `in-progress/*.json` structured heartbeats (`{timestamp, step,
- *     pct_complete?, last_action}` — same shape hooks/lib/heartbeat.ts writes;
+ *     pct_complete?, last_action}` — same shape src/domains/lifecycle/runs/record/heartbeat.ts writes;
  *     the minimal type is re-declared here, scripts do not import hooks
  *     internals for a read-only sweep)
  *   - `handoffs/*.md` receipts (`<specialist>-<task-id>.md`)
@@ -39,7 +39,7 @@
  * nothing is silently dropped.
  *
  * Stall threshold: env `GUILD_HEARTBEAT_TIMEOUT_MS` (default 600000 = 10 min,
- * matching hooks/lib/heartbeat.ts DEFAULT_HEARTBEAT_TIMEOUT_MS).
+ * matching src/domains/lifecycle/runs/record/heartbeat.ts DEFAULT_HEARTBEAT_TIMEOUT_MS).
  *
  * Usage:
  *   npx tsx src/runtime/cli/check-lane-liveness.ts --run-dir <abs .guild/runs/<id>>
@@ -59,7 +59,7 @@ import { processEnv } from "../../state";
 
 // ── Constants ────────────────────────────────────────────────────────────────
 
-/** Default stall threshold — mirrors hooks/lib/heartbeat.ts (10 min). */
+/** Default stall threshold — mirrors src/domains/lifecycle/runs/record/heartbeat.ts (10 min). */
 export const DEFAULT_HEARTBEAT_TIMEOUT_MS = 10 * 60 * 1000;
 
 /** Terminal lane statuses — never reported stalled. */
@@ -71,7 +71,7 @@ const MAX_RECEIPT_BYTES = 512 * 1024;
 // ── Types ────────────────────────────────────────────────────────────────────
 
 /**
- * Minimal structured-heartbeat shape (re-declared from hooks/lib/heartbeat.ts
+ * Minimal structured-heartbeat shape (re-declared from src/domains/lifecycle/runs/record/heartbeat.ts
  * `Heartbeat` — read-only consumer; do not add fields the writer doesn't emit).
  */
 export interface HeartbeatRecord {

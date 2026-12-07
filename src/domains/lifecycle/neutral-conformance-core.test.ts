@@ -916,7 +916,7 @@ describe("phase vocabulary drift guard", () => {
   it("matches the CANONICAL_PHASES literal already declared by run-lifecycle.ts", () => {
     // Read as TEXT, never imported: run-lifecycle.ts depends on hooks and
     // host-runtime, so importing it into the neutral core would break closure.
-    const source = fs.readFileSync(path.join(CORE_DIR, "run-lifecycle.ts"), "utf8");
+    const source = fs.readFileSync(path.join(CORE_DIR, "runs", "record", "run-lifecycle.ts"), "utf8");
     // Tolerates a freeze wrapper: `CANONICAL_PHASES` is `Object.freeze([...] as const)`
     // since the registry-freeze sweep, and a scraper pinned to the bare-literal spelling
     // reports "no match" — a FALSE FAIL that says nothing about phase-vocabulary drift.

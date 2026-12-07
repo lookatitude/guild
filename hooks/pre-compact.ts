@@ -45,7 +45,7 @@
  *          text and abandoning its lane to assume orchestration would
  *          recreate the exact role-collapse class issue #57 exists to
  *          prevent. The telemetry hook_event is still recorded uncondition-
- *          ally either way, WITH attribution, so hooks/lib/lean-lead-guard.ts
+ *          ally either way, WITH attribution, so src/runtime/hooks/lean-lead-guard.ts
  *          can tell a worker's own compaction apart from the lead's.
  *
  * Stdin:   JSON — Claude Code PreCompact hook payload.
@@ -68,7 +68,7 @@ import { defineHook, hookExit, kernelStdin } from "./lib/hook-io.js";
 import * as path from "node:path";
 
 import { resolveGuildRoot } from "../src/domains/state/index.js";
-import { buildCompactSummaryInstructions } from "./lib/reanchor.js";
+import { buildCompactSummaryInstructions } from "../src/runtime/hooks/reanchor.js";
 // T10 (KTD23/R45): a hook is a write-capable entry — it runs the layout
 // bootstrap itself. Fail-open wrapper over the canonical implementation.
 import { ensureStorageLayout } from "../src/runtime/hooks/ensure-layout.js";
@@ -81,11 +81,11 @@ import {
   runRecordExists,
   snapshotIsEmpty,
   writeRehydrateHeartbeat,
-} from "./lib/compaction-rehydrate.js";
+} from "../src/runtime/hooks/compaction-rehydrate.js";
 import { appendEvent, type HookEvent } from "../src/domains/lifecycle/index.js";
 // guild.trace_event.v2 additive fields (D-OBS-1/6). Bound BY POINTER — see
 // lib/trace-v2.ts header. Hook events are not LLM calls → no tokens.
-import { resolveTraceV2Fields } from "../src/domains/lifecycle/index.js";
+import { resolveTraceV2Fields } from "../src/domains/telemetry/index.js";
 import { resolveLaneAttribution } from "../src/domains/telemetry/index.js";
 import { durableGuildDir } from "../src/domains/state";
 
@@ -285,7 +285,7 @@ export async function main(): Promise<void> {
 
   const ts = new Date().toISOString();
   // laneId resolved above (before the re-anchor gate). Stamping it here lets
-  // a consumer like hooks/lib/lean-lead-guard.ts distinguish "the LEAD's own
+  // a consumer like src/runtime/hooks/lean-lead-guard.ts distinguish "the LEAD's own
   // context just compacted" from "an unrelated specialist pane's context
   // compacted" — the latter has no bearing on the lead's own budget.
   const event: HookEvent = {

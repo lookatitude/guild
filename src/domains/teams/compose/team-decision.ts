@@ -18,7 +18,7 @@
  *   obligations before acceptance.
  */
 
-import { cloneArtifact, isSha256Hex, selfReferentialHash, canonicalYaml } from "../../kernel";
+import { cloneArtifact, isSha256Hex, provideTeamApprovalPort, selfReferentialHash, canonicalYaml } from "../../kernel";
 import {
   validateProposal,
   type ProposalParticipant,
@@ -592,3 +592,6 @@ export function writeDecision(
     immutable: true,
   });
 }
+
+// Lifecycle evaluates team approval through the kernel port; this module provides it.
+provideTeamApprovalPort({ validateProposal, dispatchGate: (proposal, decision) => dispatchGate(proposal, decision as TeamDecisionV1 | null | undefined) });

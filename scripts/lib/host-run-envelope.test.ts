@@ -8,7 +8,7 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import { parseHostRunEnvelope, sumUsage } from "./host-run-envelope";
 import { planWrapperInvocation } from "../../src/domains/dispatch/index";
-import { wrapperExecutionIdentity, wrapperUsageRecord, type CliArgs } from "../guild-run";
+import { wrapperExecutionIdentity, wrapperUsageRecord, type CliArgs } from "../../src/runtime/cli/guild-run";
 
 const FIX = path.join(__dirname, "..", "..", "tests", "fixtures", "host-run-envelope");
 const claude = fs.readFileSync(path.join(FIX, "claude-2.1.318-output-format-json.json"), "utf8");

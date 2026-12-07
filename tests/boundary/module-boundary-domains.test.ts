@@ -332,6 +332,27 @@ describe("MH-07 domains-shape — each planted defect flips exactly its scenario
   );
 });
 
+describe("MH-07 domains-shape — the shared deep-import allowlist", () => {
+  it("passes an allowlisted deep import and still fails one that is not on the list", () => {
+    const ws = domainsWorkspace("deep-allowlist");
+    const put = (rel: string, body: string): void => {
+      fs.mkdirSync(path.dirname(path.join(ws.plugin, rel)), { recursive: true });
+      fs.writeFileSync(path.join(ws.plugin, rel), body);
+    };
+    put("src/domains/lifecycle/stack/stack-contract-reader.ts", "export const READER = 1;\n");
+    // On the KTD29 list: src/runtime/cli/stack-operations.ts -> lifecycle/stack/stack-contract-reader.
+    put("src/runtime/cli/stack-operations.ts", 'import { READER } from "../../domains/lifecycle/stack/stack-contract-reader";\nexport const A = READER;\n');
+    // Same destination, importer not on the list.
+    put("src/runtime/cli/rogue.ts", 'import { READER } from "../../domains/lifecycle/stack/stack-contract-reader";\nexport const B = READER;\n');
+    const edges = mh07ScanDependencyGraph(ws.plugin).edges.filter(
+      (edge) => edge.imported === "src/domains/lifecycle/stack/stack-contract-reader.ts"
+    );
+    const classOf = (importer: string) => edges.find((edge) => edge.importer === importer)?.destination_class;
+    expect(classOf("src/runtime/cli/stack-operations.ts")).toBe("module_allowlisted_deep");
+    expect(classOf("src/runtime/cli/rogue.ts")).toBe("module_private");
+  });
+});
+
 describe("MH-07 domains-shape — the real repository", () => {
   it("classifies every real source file and keeps tests outside the closure", () => {
     expect(mh07UnclassifiedSources(PLUGIN_ROOT)).toEqual([]);

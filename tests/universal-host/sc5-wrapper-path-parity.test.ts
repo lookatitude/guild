@@ -11,7 +11,7 @@
  * REAL PATH: the green-now invariant is that the result contract is PATH-
  * INDEPENDENT — the same envelope validated/normalized via the L0 registry yields
  * the same verdict regardless of which path produced it. The live wrapper-vs-
- * native run goes live when scripts/guild-run.ts (L3) lands (guarded below).
+ * native run goes live when src/runtime/cli/guild-run.ts (L3) lands (guarded below).
  *
  * Status at authoring:
  *   GREEN now — path-independence of the result/normalization layer + capability
@@ -40,7 +40,7 @@ import * as os from "node:os";
 import * as path from "node:path";
 
 const PLUGIN_ROOT = path.resolve(__dirname, "../..");
-const GUILD_RUN = path.join(PLUGIN_ROOT, "scripts", "guild-run.ts");
+const GUILD_RUN = path.join(PLUGIN_ROOT, "src", "runtime", "cli", "guild-run.ts");
 
 /** Invoke the REAL guild-run.ts CLI in --dry-run mode and return the parsed plan. */
 function dryRunPlan(host: string, bootstrapFile: string): Record<string, unknown> {

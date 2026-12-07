@@ -6,7 +6,7 @@ import * as path from "path";
 import { OWNER_ARCHITECT_LAYER } from "../src/domains/lifecycle";
 import { startFixtureRun } from "../tests/fixtures/started-run";
 
-const EMIT_LOOP_EVENT = path.resolve(__dirname, "emit-loop-event.ts");
+const EMIT_LOOP_EVENT = path.resolve(__dirname, "../src/runtime/cli/emit-loop-event.ts");
 
 // Suppress Node-internal/tsx-loader warnings (e.g. DEP0205
 // `module.register()` deprecation on newer Node) so the stderr

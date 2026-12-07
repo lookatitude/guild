@@ -11,7 +11,7 @@
 
 import { getRegistryEntry } from "./host-registry";
 import { hostKindToRegistryId } from "./host-id-namespace";
-import { detectSession, isUnknownHost } from "./session-binding";
+import { detectSession, isUnknownHost } from "./models/session-identity";
 import { processEnv } from "../state";
 
 /** The registry host id this process runs under, or null when no host is detected. */

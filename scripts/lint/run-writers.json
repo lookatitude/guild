@@ -33,42 +33,42 @@
       "kind": "binding_writer"
     },
     {
-      "file": "hooks/lib/compaction-rehydrate.ts",
+      "file": "src/runtime/hooks/compaction-rehydrate.ts",
       "function": "writeRehydrateHeartbeat",
       "kind": "binding_writer"
     },
     {
-      "file": "hooks/lib/context-compliance.ts",
+      "file": "src/domains/lifecycle/runs/record/context-compliance.ts",
       "function": "appendComplianceLog",
       "kind": "binding_writer"
     },
     {
-      "file": "hooks/lib/heartbeat-write.ts",
+      "file": "src/runtime/hooks/heartbeat-write.ts",
       "function": "writeHeartbeat",
       "kind": "binding_writer"
     },
     {
-      "file": "hooks/lib/lean-lead-guard.ts",
+      "file": "src/runtime/hooks/lean-lead-guard.ts",
       "function": "writeAdvisoryState",
       "kind": "binding_writer"
     },
     {
-      "file": "hooks/lib/lifecycle-gate.ts",
+      "file": "src/runtime/hooks/lifecycle-gate.ts",
       "function": "writeCloseState",
       "kind": "close"
     },
     {
-      "file": "hooks/lib/lifecycle-gate.ts",
+      "file": "src/runtime/hooks/lifecycle-gate.ts",
       "function": "writeGateState",
       "kind": "binding_writer"
     },
     {
-      "file": "hooks/lib/run-close.ts",
+      "file": "src/runtime/hooks/run-close.ts",
       "function": "recoverPrematureClose",
       "kind": "close"
     },
     {
-      "file": "hooks/lib/run-trace.ts",
+      "file": "src/runtime/hooks/run-trace.ts",
       "function": "writeSkippedFiles",
       "kind": "binding_writer"
     },
@@ -148,7 +148,7 @@
       "kind": "binding_writer"
     },
     {
-      "file": "scripts/lib/session-verbs.ts",
+      "file": "src/runtime/cli/session-verbs.ts",
       "function": "ensure",
       "kind": "binding_writer"
     },
@@ -193,12 +193,12 @@
       "kind": "binding_writer"
     },
     {
-      "file": "src/domains/config/session-binding.ts",
+      "file": "src/domains/lifecycle/intake/session-binding.ts",
       "function": "bindSession",
       "kind": "run_start"
     },
     {
-      "file": "src/domains/config/session-binding.ts",
+      "file": "src/domains/lifecycle/intake/session-binding.ts",
       "function": "bindSessionForRun",
       "kind": "run_start"
     },
@@ -253,7 +253,7 @@
       "kind": "reconcile"
     },
     {
-      "file": "src/domains/lifecycle/event-log-sidecar.ts",
+      "file": "src/domains/telemetry/trace/event-log-sidecar.ts",
       "function": "mutateSidecar",
       "kind": "binding_writer"
     },
@@ -268,67 +268,67 @@
       "kind": "binding_writer"
     },
     {
-      "file": "src/domains/lifecycle/gate-inputs.ts",
+      "file": "src/domains/lifecycle/phases/gate-inputs.ts",
       "function": "writeGateManifest",
       "kind": "binding_writer"
     },
     {
-      "file": "src/domains/lifecycle/managed-run.ts",
+      "file": "src/domains/lifecycle/runs/controller/managed-run.ts",
       "function": "runManagedWorker",
       "kind": "controller"
     },
     {
-      "file": "src/domains/lifecycle/run-controller.ts",
+      "file": "src/domains/lifecycle/runs/controller/run-controller.ts",
       "function": "openRunController",
       "kind": "controller"
     },
     {
-      "file": "src/domains/lifecycle/run-lifecycle.ts",
+      "file": "src/domains/lifecycle/runs/record/run-lifecycle.ts",
       "function": "materializeRunStart",
       "kind": "run_start"
     },
     {
-      "file": "src/domains/lifecycle/run-lifecycle.ts",
+      "file": "src/domains/lifecycle/runs/record/run-lifecycle.ts",
       "function": "startRun",
       "kind": "run_start"
     },
     {
-      "file": "src/domains/lifecycle/run-lifecycle.ts",
+      "file": "src/domains/lifecycle/runs/record/run-provenance.ts",
       "function": "writePluginConfigSnapshot",
       "kind": "run_start"
     },
     {
-      "file": "src/domains/lifecycle/run-lifecycle.ts",
+      "file": "src/domains/lifecycle/runs/record/run-provenance.ts",
       "function": "writeResolvedSettingsSnapshot",
       "kind": "run_start"
     },
     {
-      "file": "src/domains/lifecycle/run-meta.ts",
+      "file": "src/domains/lifecycle/runs/record/run-meta.ts",
       "function": "writeRunMeta",
       "kind": "run_start"
     },
     {
-      "file": "src/domains/lifecycle/run-share.ts",
+      "file": "src/domains/lifecycle/runs/record/run-share.ts",
       "function": "exportRunShare",
       "kind": "reconcile"
     },
     {
-      "file": "src/domains/lifecycle/run-state.ts",
+      "file": "src/domains/lifecycle/runs/record/run-state.ts",
       "function": "markLaneDead",
       "kind": "binding_writer"
     },
     {
-      "file": "src/domains/lifecycle/run-state.ts",
+      "file": "src/domains/lifecycle/runs/record/run-state.ts",
       "function": "writeRunStateAtomic",
       "kind": "binding_writer"
     },
     {
-      "file": "src/domains/lifecycle/session-intake.ts",
+      "file": "src/domains/lifecycle/intake/session-intake.ts",
       "function": "recordClassSuggestion",
       "kind": "binding_writer"
     },
     {
-      "file": "src/domains/lifecycle/session-run.ts",
+      "file": "src/domains/lifecycle/runs/record/session-run.ts",
       "function": "quarantineFailedStart",
       "kind": "run_start"
     },
@@ -338,22 +338,22 @@
       "kind": "binding_writer"
     },
     {
-      "file": "src/domains/lifecycle/transition-journal.ts",
+      "file": "src/domains/lifecycle/workflows/graphs/transition-journal.ts",
       "function": "append",
       "kind": "binding_writer"
     },
     {
-      "file": "src/domains/lifecycle/transition-journal.ts",
+      "file": "src/domains/lifecycle/workflows/graphs/transition-journal.ts",
       "function": "replaceCursor",
       "kind": "binding_writer"
     },
     {
-      "file": "src/domains/lifecycle/worker-claims.ts",
+      "file": "src/domains/lifecycle/runs/controller/worker-claims.ts",
       "function": "writeClaimFile",
       "kind": "worker_claim"
     },
     {
-      "file": "src/domains/lifecycle/workflow-router.ts",
+      "file": "src/domains/lifecycle/workflows/graphs/workflow-router.ts",
       "function": "writeWorkflowCursor",
       "kind": "controller"
     },

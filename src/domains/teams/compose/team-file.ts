@@ -16,14 +16,17 @@
  * the same set T0's appendPhase enforces.
  *
  * Contract pointers:
- *   - CANONICAL_PHASES / isCanonicalPhase: scripts/lib/run-lifecycle.ts (T0).
+ *   - CANONICAL_PHASES / isCanonicalPhase: src/domains/lifecycle/runs/record/run-lifecycle.ts (T0).
  *   - resolveGuildRoot: src/domains/state/storage/guild-root.ts (reused, no new resolver — plan §0).
  *   - phases_log shape: written by run-lifecycle startRun + T0 appendPhase.
  */
 
 import * as fs from "fs";
 import * as path from "path";
-import { CANONICAL_PHASES, isCanonicalPhase, readPlanLaneEntries } from "../../lifecycle";
+import { CANONICAL_PHASES, isCanonicalPhase, readPlanLaneEntries, readPlanOwnerTaskIds, readPlanTaskIdSet } from "../../lifecycle";
+
+// The plan owner/task-id readers live with the plan lane parser in lifecycle.
+export { readPlanOwnerTaskIds, readPlanTaskIdSet };
 import { parseYaml, resolveGuildRoot } from "../../state";
 import { durableGuildDir } from "../../state";
 
@@ -251,38 +254,6 @@ function safeIsFile(p: string): boolean {
 // lives solely in `.guild/plan/<slug>.md` (lane blocks: `- task-id: …` / `- owner: …`).
 // The SSH `onExhausted` path therefore must JOIN specialist→task-id via the plan so
 // its dead-lane checkpoint is keyed identically to the prose path (write↔read symmetry).
-
-/**
- * Parse `.guild/plan/<slug>.md` into an `owner(specialist-name) → task-id[]` map.
- * Plan lane format (skills/meta/plan/SKILL.md): each `## Lane:` block carries
- * `- task-id: <id>` immediately followed by `- owner: <name>`. A specialist may own
- * multiple lanes → multiple task-ids. Tolerant: missing/unreadable plan → empty map;
- * never throws.
- */
-export function readPlanOwnerTaskIds(guildRoot: string, slug: string): Map<string, string[]> {
-  const map = new Map<string, string[]>();
-  for (const [taskId, lane] of readPlanLaneEntries(guildRoot, slug)) {
-    const arr = map.get(lane.owner) ?? [];
-    arr.push(taskId);
-    map.set(lane.owner, arr);
-  }
-  return map;
-}
-
-/**
- * The set of all task-ids declared in `.guild/plan/<slug>.md` — the authoritative
- * lane-key universe. Used by resume-lanes.ts to validate that a checkpoint's
- * `lane_id` is a REAL plan lane before offering it as resumable (orphan / fallback /
- * name-keyed checkpoints are not in this set → not auto-resumable). Empty when the
- * plan is absent/unreadable (caller decides how to treat "cannot validate").
- */
-export function readPlanTaskIdSet(guildRoot: string, slug: string): Set<string> {
-  const ids = new Set<string>();
-  for (const taskIds of readPlanOwnerTaskIds(guildRoot, slug).values()) {
-    for (const id of taskIds) ids.add(id);
-  }
-  return ids;
-}
 
 /**
  * Resolve the dead-lane checkpoint key(s) for a remote specialist that could not be

@@ -32,8 +32,8 @@ const SCRIPT = path.resolve(__dirname, "../run-trace-close.ts");
 const FIXTURES = path.resolve(__dirname, "../fixtures");
 
 // eslint-disable-next-line @typescript-eslint/no-var-requires
-const { mintRunBinding } = require("../../scripts/lib/run-binding") as
-  typeof import("../../scripts/lib/run-binding");
+const { mintRunBinding } = require("../../src/domains/lifecycle") as
+  typeof import("../../src/domains/lifecycle");
 
 const RUN_ID = "run-20260811-000000-active-guard";
 

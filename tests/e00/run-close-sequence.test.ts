@@ -33,7 +33,7 @@ import {
 } from "../../src/domains/lifecycle";
 import { emitTraceEvent, makeAnalysisTraceEvent } from "../../src/domains/telemetry";
 import { RunClosedError } from "../../src/domains/state";
-import { runSessionVerb } from "../../scripts/lib/session-verbs";
+import { runSessionVerb } from "../../src/runtime/cli/session-verbs";
 import { readScalarField, replaceTopLevelLine } from "../../src/domains/state/index";
 
 const FIXTURE = path.join(__dirname, "support", "close-proc.ts");

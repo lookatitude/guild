@@ -318,3 +318,13 @@ export function hostCapabilityCacheFile(cwd: string, hostId: string): string {
 export function modelCatalogCacheHome(cwd: string): string {
   return createGuildStorage(realRoot(cwd)).cache("model-catalog");
 }
+
+/** The workspace root a project inherits from, or null (a workspace root inherits from nobody). */
+export function inheritanceRoot(projectRoot: string): string | null {
+  const d = discoverGuild(projectRoot);
+  if (d.level === "workspace" || d.workspaceRoot === null) return null;
+  const ws = path.resolve(d.workspaceRoot);
+  if (ws === path.resolve(projectRoot)) return null;
+  return fs.existsSync(createGuildStorage(ws, { activeRoot: ws, profile: "standalone" }).root.durable) ? ws : null;
+}
+

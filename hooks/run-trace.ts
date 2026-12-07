@@ -30,7 +30,7 @@
  *
  *     U3/U6 wiring (plugin-audit-remediation G3c): `start` ALWAYS runs the
  *     run-start preflight (lib/run-trace.ts resolvePreflightSnapshot →
- *     scripts/lib/runstart-preflight.ts runStartPreflight) before starting the
+ *     src/domains/lifecycle/runs/record/runstart-preflight.ts runStartPreflight) before starting the
  *     run, and threads the resulting ResolvedSettingsSnapshot into
  *     startRunOnly/startAndCloseRun so B2's startRun writes
  *     .guild/runs/<id>/resolved-settings.json + run.yaml's settings_ref block.
@@ -81,11 +81,11 @@ import {
   startRunOnly,
   writeSkippedFiles,
   type SkippedFileEntry,
-} from "./lib/run-trace.js";
-import { closeGuildRun } from "./lib/run-close.js";
+} from "../src/runtime/hooks/run-trace.js";
+import { closeGuildRun } from "../src/runtime/hooks/run-close.js";
 import { FAILED_START_DIR, completionBlockedGates, countFailedStarts, runStateOf, workflowStatusLines } from "../src/domains/lifecycle";
 import { listRunDirs } from "../src/domains/state";
-import { validateRunId } from "../scripts/lib/run-lifecycle.js";
+import { validateRunId } from "../src/domains/lifecycle";
 
 /**
  * Parse --name=value OR --name value. Returns undefined when absent.

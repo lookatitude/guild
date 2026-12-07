@@ -2,8 +2,8 @@
  * tests/universal-host/sc6-normalizer-contracts.test.ts
  *
  * SC-6 — normalizer validation for the TWO EXISTING result contracts only:
- *   - guild.handoff.v2   (strict validator, src/domains/dispatch/communication/handoff-v2.ts)
- *   - review_result.v1   (lenient reader, scripts/verify-gate-pass.ts) — NO guild. prefix
+ *   - guild.handoff.v2   (strict validator, src/domains/lifecycle/documents/handoff-v2.ts)
+ *   - review_result.v1   (lenient reader, src/runtime/cli/verify-gate-pass.ts) — NO guild. prefix
  *
  * The Phase-1 normalizer target set is CLOSED to exactly these two; the deferred
  * contracts have no producer and must NOT be normalizer targets (fail-closed).

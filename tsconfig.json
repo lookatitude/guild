@@ -21,7 +21,15 @@
     "resolveJsonModule": true,
     "esModuleInterop": true,
     "isolatedModules": true,
-    "forceConsistentCasingInFileNames": true
+    "forceConsistentCasingInFileNames": true,
+    "paths": {
+      "ajv/dist/2020": [
+        "./scripts/node_modules/ajv/dist/2020"
+      ],
+      "ajv-formats": [
+        "./scripts/node_modules/ajv-formats"
+      ]
+    }
   },
   "include": [
     "src/**/*.ts",

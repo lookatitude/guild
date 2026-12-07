@@ -87,7 +87,7 @@ it("keeps projected TypeScript bytes free of diff-check whitespace defects", () 
 });
 
 it("strictly compiles the lifecycle domain entrypoint the host adapters reach", () => {
-  const compiled = compileStrict(PLUGIN_ROOT, [path.join("src", "domains", "lifecycle", "run-lifecycle.ts")]);
+  const compiled = compileStrict(PLUGIN_ROOT, [path.join("src", "domains", "lifecycle", "runs", "record", "run-lifecycle.ts")]);
   expect({
     status: compiled.status,
     stdout: compiled.stdout,

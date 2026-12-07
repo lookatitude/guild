@@ -22,7 +22,7 @@
  *       - { phase: ideation, at: 2026-06-10, artifact: ... }
  *
  * Phase-token vocabulary join: phases_log carries CANONICAL lifecycle tokens
- * ({init,ideate,plan,build,qa,ops} — scripts/lib/run-lifecycle.ts), while the
+ * ({init,ideate,plan,build,qa,ops} — src/domains/lifecycle/runs/record/run-lifecycle.ts), while the
  * checkpoint contract uses the 7-value VALID_PHASES set
  * ({init,ideation,planning,development,quality,operations,reflection} —
  * emit-learning-checkpoint.ts). PHASE_TOKEN_TO_CHECKPOINT maps the former to
@@ -53,7 +53,7 @@ import { durableGuildDir } from "../../state";
  * map onto the checkpoint vocabulary; checkpoint-native tokens pass through.
  */
 export const PHASE_TOKEN_TO_CHECKPOINT: Record<string, CheckpointPhase> = {
-  // canonical lifecycle tokens (CANONICAL_PHASES, scripts/lib/run-lifecycle.ts)
+  // canonical lifecycle tokens (CANONICAL_PHASES, src/domains/lifecycle/runs/record/run-lifecycle.ts)
   init: "init",
   ideate: "ideation",
   plan: "planning",

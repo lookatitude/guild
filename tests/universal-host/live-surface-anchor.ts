@@ -187,7 +187,7 @@ export const PLUGIN_ROOT = path.resolve(__dirname, "../..");
  * the §"Close requires review + verify-done" contract — a build run must pass
  * guild:review + guild:verify-done before close, resuming is not a shortcut
  * past a skipped gate — plus the code-not-prose enforcement pointer at the new
- * `hooks/lib/lifecycle-gate.ts` (the active UserPromptSubmit gate and the
+ * `src/runtime/hooks/lifecycle-gate.ts` (the active UserPromptSubmit gate and the
  * close-time Stop backstop), their override/threshold semantics, and the two
  * honestly-stated known gaps. `skill-src/skill-registry.json` re-extracted in
  * the SAME commit (all 5 wave-2 skills round-trip byte-identical).
@@ -807,7 +807,10 @@ export const RATIFIED_TREES: Readonly<Record<string, string>> = Object.freeze({
   // Re-ratified 2026-12-06 (3.4 dispatch move, over the residue merge): execute-plan and
   // team-compose name the src/domains/dispatch, kernel/ports and runtime/cli paths.
   // ANTI-VACUITY: check-surface-pins and SC-W3-6(B) were RED against the prior pin.
-  skills: "0ab883dcfbe03ca4414da9f5e156a480aa3c6572",
+  // Re-ratified 2026-12-07 (3.4 lifecycle move, over the dispatch merge): skill references
+  // name the src/domains/lifecycle, runtime/hooks and runtime/cli homes of the moved files.
+  // ANTI-VACUITY: check-surface-pins and SC-W3-6(B) were RED against the prior pin.
+  skills: "89d3aeb808c6313a4ea1e1743513316afa935521",
 });
 
 /** Version-stripped content hashes for the two release-tolerant manifests. */

@@ -1,7 +1,7 @@
 /**
  * scripts/resume-lanes.test.ts
  *
- * TDD suite for scripts/resume-lanes.ts (R-016 resume READ seam).
+ * TDD suite for src/runtime/cli/resume-lanes.ts (R-016 resume READ seam).
  *
  * Closes the writer-without-reader gap: markLaneDead WRITES resume.json checkpoints;
  * this CLI READS them (version-guarded + resume.enabled-filtered + tier-joined) so
@@ -30,7 +30,7 @@ import * as os from "os";
 import * as fs from "fs";
 import * as path from "path";
 
-const CLI = path.resolve(__dirname, "resume-lanes.ts");
+const CLI = path.resolve(__dirname, "../src/runtime/cli/resume-lanes.ts");
 
 /** Build a repo with a runDir; optionally set defaults.resume.enabled. */
 function makeRepo(opts: { resumeEnabled?: boolean } = {}): { repo: string; runDir: string } {

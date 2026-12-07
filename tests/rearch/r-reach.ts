@@ -368,13 +368,13 @@ function prove(): void {
     "a plain-prose invocation mention (skill doc 'npx tsx scripts/foo.ts') counts as a real reference",
   );
 
-  // (4) basename boundary correctness: "scripts/lib/retention.ts" must not be
+  // (4) basename boundary correctness: "src/domains/lifecycle/runs/lifetime/retention.ts" must not be
   // falsely matched by unrelated prose containing the bare word "retention".
   const corpusFalsePositiveGuard: CorpusFile[] = [
-    { relPath: "scripts/lib/retention.ts", content: "// candidate itself" },
+    { relPath: "src/domains/lifecycle/runs/lifetime/retention.ts", content: "// candidate itself" },
     { relPath: "docs/some-doc.md", content: "The retention window for old data is 90 days." },
   ];
-  const refsFalsePositive = findReferences("scripts/lib/retention.ts", corpusFalsePositiveGuard);
+  const refsFalsePositive = findReferences("src/domains/lifecycle/runs/lifetime/retention.ts", corpusFalsePositiveGuard);
   proveAssert(
     refsFalsePositive.length === 0,
     "a bare English word ('retention window') is NOT matched as a path reference (boundary-anchored regex)",

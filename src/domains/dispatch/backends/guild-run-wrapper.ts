@@ -21,7 +21,7 @@
  *   ADR: guild-inventory-and-parity-contracts (workspace wiki) (L0 ADR)
  *
  * PURITY: no I/O, no spawn, no clock. The spawn + capture + repair loop live in
- * scripts/guild-run.ts; this module is fully unit-testable (L6 SC-5).
+ * src/runtime/cli/guild-run.ts; this module is fully unit-testable (L6 SC-5).
  *
  * CODEX ARGV CAVEAT (L0 followup): Codex launch flags + the `exec` invocation
  * shape are INFERRED off-box. They are confirmed on the live Codex host

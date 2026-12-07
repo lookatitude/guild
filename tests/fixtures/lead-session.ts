@@ -6,7 +6,7 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 
-import { moveSessionToRun } from "../../src/domains/lifecycle/session-run";
+import { moveSessionToRun } from "../../src/domains/lifecycle/runs/record/session-run";
 import { resolveGuildRoot } from "../../src/domains/state";
 
 export const LEAD_SESSION = "lead-session";

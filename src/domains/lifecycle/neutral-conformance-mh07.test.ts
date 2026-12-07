@@ -259,6 +259,7 @@ const MH07_DESTINATION_CLASSES: readonly string[] = [
   "intra_module",
   "module_public_index",
   "module_private",
+  "module_allowlisted_deep",
   "host_facing_mirror",
   "node_builtin",
   "external_package",

@@ -10,17 +10,8 @@ import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
 
-import {
-  genSpanId,
-  normalizeTokens,
-  isLlmCallEvent,
-  resolveTraceV2Fields,
-  pruneUndefined,
-  writePayloadSidecar,
-  payloadSidecarPath,
-  TRACE_PAYLOAD_SCHEMA,
-  TRACE_V2_SIDECAR_MAX_BYTES as SIDECAR_MAX_BYTES,
-} from "../../../src/domains/lifecycle/index.js";
+import { payloadSidecarPath, TRACE_PAYLOAD_SCHEMA, TRACE_V2_SIDECAR_MAX_BYTES as SIDECAR_MAX_BYTES } from "../../../src/domains/telemetry/index.js";
+import { genSpanId, normalizeTokens, isLlmCallEvent, resolveTraceV2Fields, pruneUndefined, writePayloadSidecar } from "../../../src/domains/telemetry/index.js";
 
 describe("genSpanId (D-OBS-6)", () => {
   it("is deterministic for identical inputs", () => {
