@@ -15572,7 +15572,7 @@ function resolveSettings2(opts) {
   try {
     const assembled = result2.config;
     if (_traceRunDir && _telemetry) {
-      const _fingerprint = crypto9.createHash("sha256").update(JSON.stringify(assembled)).digest("hex").slice(0, 16);
+      const _fingerprint = crypto8.createHash("sha256").update(JSON.stringify(assembled)).digest("hex").slice(0, 16);
       const sources = result2.sources;
       _telemetry.emitTraceEvent(
         _telemetry.makeConfigResolutionEvent({
@@ -15599,12 +15599,12 @@ function resolveSettings2(opts) {
   }
   return result2;
 }
-var fs25, path32, crypto9, _telemetryApi;
+var fs25, path32, crypto8, _telemetryApi;
 var init_settings_resolver = __esm({
   "src/domains/config/settings/settings-resolver.ts"() {
     fs25 = __toESM(require("fs"));
     path32 = __toESM(require("path"));
-    crypto9 = __toESM(require("crypto"));
+    crypto8 = __toESM(require("crypto"));
     init_settings_reader();
     init_settings_reader();
     init_state();
@@ -16742,10 +16742,237 @@ var init_permission_policy = __esm({
     init_permission_policy_schema();
     init_launch_mode();
     init_host_registry();
-    RUNTIME_DEFAULT_CONFIG = {
-      auto_approve: [],
+    RUNTIME_DEFAULT_CONFIG = Object.freeze({
+      auto_approve: Object.freeze([]),
       bypass_permissions_policy: "audit"
-    };
+    });
+  }
+});
+
+// src/domains/config/capability/project-definition-ref.ts
+function layerAgreesWithPath(layer, path70) {
+  const segments = path70.split("/");
+  const hasClaude = segments.includes(".claude");
+  const hasGuild = segments.includes(GUILD_DIR_NAME);
+  if (hasClaude && hasGuild) return false;
+  if (hasClaude) return layer === "dot-claude-agents";
+  if (hasGuild) return layer === "project-guild" || layer === "umbrella-guild";
+  return true;
+}
+function isPlainDataObject(v) {
+  if (v === null || typeof v !== "object" || Array.isArray(v)) return false;
+  if (import_util.types.isProxy(v)) return false;
+  const proto = Object.getPrototypeOf(v);
+  return proto === Object.prototype || proto === null;
+}
+function ownDataProp(o, key) {
+  const desc = Object.getOwnPropertyDescriptor(o, key);
+  if (!desc) return { kind: "absent" };
+  if (!("value" in desc)) return { kind: "accessor" };
+  return { kind: "data", value: desc.value };
+}
+function hasExactKeys(o, keys) {
+  if (Object.getOwnPropertySymbols(o).length > 0) return false;
+  const own4 = Object.getOwnPropertyNames(o);
+  if (own4.length !== keys.length) return false;
+  for (const k of keys) if (!own4.includes(k)) return false;
+  return true;
+}
+function isBoundedScalar(v, max) {
+  if (typeof v !== "string" || v.length === 0) return false;
+  if (CONTROL_RE.test(v)) return false;
+  return Buffer.byteLength(v, "utf8") <= max;
+}
+function isIdentityToken(v, max) {
+  return isBoundedScalar(v, max) && IDENTITY_TOKEN_RE.test(v);
+}
+function isValidContentHash(v) {
+  return typeof v === "string" && CONTENT_HASH_RE.test(v);
+}
+function isProjectRelativePath(v) {
+  if (!isBoundedScalar(v, MAX_RELATIVE_PATH)) return false;
+  if (v.includes("\\")) return false;
+  if (v.startsWith("/")) return false;
+  if (/^[A-Za-z]:/.test(v)) return false;
+  if (v.endsWith("/")) return false;
+  const segments = v.split("/");
+  for (const seg of segments) {
+    if (seg.length === 0) return false;
+    if (seg === ".") return false;
+    if (seg === "..") return false;
+  }
+  return true;
+}
+function validatePinnedSkillRefInner(obj) {
+  if (!isPlainDataObject(obj)) return null;
+  if (!hasExactKeys(obj, PINNED_SKILL_KEYS)) return null;
+  const idProp = ownDataProp(obj, "id");
+  const pathProp = ownDataProp(obj, "relative_path");
+  const hashProp = ownDataProp(obj, "content_hash");
+  if (idProp.kind !== "data" || pathProp.kind !== "data" || hashProp.kind !== "data") return null;
+  if (!isIdentityToken(idProp.value, MAX_DEFINITION_ID)) return null;
+  if (!isProjectRelativePath(pathProp.value)) return null;
+  if (!isValidContentHash(hashProp.value)) return null;
+  const segments = pathProp.value.split("/");
+  if (segments.length < 2) return null;
+  if (segments[segments.length - 1] !== SKILL_BODY_FILENAME) return null;
+  if (segments[segments.length - 2] !== idProp.value) return null;
+  const underProjectSkills = segments[0] === GUILD_DIR_NAME && segments[1] === "skills";
+  const underPluginSkills = segments[0] === "skills";
+  if (!underProjectSkills && !underPluginSkills) return null;
+  return {
+    id: idProp.value,
+    relative_path: pathProp.value,
+    content_hash: hashProp.value
+  };
+}
+function sanitizeSkillArr(v) {
+  if (!Array.isArray(v)) return null;
+  if (import_util.types.isProxy(v)) return null;
+  if (Object.getPrototypeOf(v) !== Array.prototype) return null;
+  const lenDesc = Object.getOwnPropertyDescriptor(v, "length");
+  if (!lenDesc || !("value" in lenDesc) || typeof lenDesc.value !== "number" || !Number.isInteger(lenDesc.value) || lenDesc.value < 0) {
+    return null;
+  }
+  if (lenDesc.value > MAX_SKILLS) return null;
+  if (Object.getOwnPropertySymbols(v).length > 0) return null;
+  const ownNames = Object.getOwnPropertyNames(v);
+  if (ownNames.length > MAX_SKILLS + 1) return null;
+  for (const k of ownNames) {
+    if (k === "length") continue;
+    const n = Number(k);
+    if (!Number.isInteger(n) || n < 0 || String(n) !== k) return null;
+    if (n >= lenDesc.value) return null;
+  }
+  const out = [];
+  const seen = /* @__PURE__ */ new Set();
+  for (let i = 0; i < lenDesc.value; i++) {
+    const desc = Object.getOwnPropertyDescriptor(v, i);
+    if (!desc || !("value" in desc)) return null;
+    const skill = validatePinnedSkillRefInner(desc.value);
+    if (skill === null) return null;
+    if (seen.has(skill.id)) return null;
+    seen.add(skill.id);
+    out.push(skill);
+  }
+  return out;
+}
+function validateProjectDefinitionRefV1Inner(obj) {
+  if (!isPlainDataObject(obj)) return null;
+  if (!hasExactKeys(obj, REF_KEYS)) return null;
+  const schemaProp = ownDataProp(obj, "schema_version");
+  if (schemaProp.kind !== "data" || schemaProp.value !== PROJECT_DEFINITION_REF_SCHEMA) return null;
+  const projectProp = ownDataProp(obj, "project_id");
+  const layerProp = ownDataProp(obj, "layer");
+  const kindProp = ownDataProp(obj, "kind");
+  const idProp = ownDataProp(obj, "id");
+  const pathProp = ownDataProp(obj, "relative_path");
+  const hashProp = ownDataProp(obj, "content_hash");
+  const commitProp = ownDataProp(obj, "source_commit");
+  const profileHashProp = ownDataProp(obj, "specialist_profile_hash");
+  const typeHashProp = ownDataProp(obj, "specialist_type_hash");
+  const skillsProp = ownDataProp(obj, "skills");
+  if (projectProp.kind !== "data") return null;
+  if (layerProp.kind !== "data") return null;
+  if (kindProp.kind !== "data") return null;
+  if (idProp.kind !== "data") return null;
+  if (pathProp.kind !== "data") return null;
+  if (hashProp.kind !== "data") return null;
+  if (commitProp.kind !== "data") return null;
+  if (profileHashProp.kind !== "data") return null;
+  if (typeHashProp.kind !== "data") return null;
+  if (skillsProp.kind !== "data") return null;
+  if (!isIdentityToken(projectProp.value, MAX_PROJECT_ID)) return null;
+  if (typeof layerProp.value !== "string" || !DEFINITION_LAYER_SET.has(layerProp.value)) {
+    return null;
+  }
+  if (typeof kindProp.value !== "string" || !DEFINITION_KIND_SET.has(kindProp.value)) return null;
+  const kind = kindProp.value;
+  if (!isIdentityToken(idProp.value, MAX_DEFINITION_ID)) return null;
+  if (!isProjectRelativePath(pathProp.value)) return null;
+  if (!isValidContentHash(hashProp.value)) return null;
+  if (commitProp.value !== null) {
+    if (typeof commitProp.value !== "string") return null;
+    if (!SOURCE_COMMIT_RE.test(commitProp.value)) return null;
+  }
+  const isIdentityHash = (x) => typeof x === "string" && /^[0-9a-f]{64}$/.test(x);
+  if (kind === "agent") {
+    if (!isIdentityHash(profileHashProp.value)) return null;
+    if (!isIdentityHash(typeHashProp.value)) return null;
+  } else {
+    if (profileHashProp.value !== null) return null;
+    if (typeHashProp.value !== null) return null;
+  }
+  if (!layerAgreesWithPath(layerProp.value, pathProp.value)) return null;
+  const skills = sanitizeSkillArr(skillsProp.value);
+  if (skills === null) return null;
+  return {
+    schema_version: PROJECT_DEFINITION_REF_SCHEMA,
+    project_id: projectProp.value,
+    layer: layerProp.value,
+    kind,
+    id: idProp.value,
+    relative_path: pathProp.value,
+    content_hash: hashProp.value,
+    source_commit: commitProp.value,
+    specialist_profile_hash: kind === "agent" ? profileHashProp.value : null,
+    specialist_type_hash: kind === "agent" ? typeHashProp.value : null,
+    skills
+  };
+}
+function validateProjectDefinitionRefV1(obj) {
+  try {
+    return validateProjectDefinitionRefV1Inner(obj);
+  } catch {
+    return null;
+  }
+}
+var import_util, PROJECT_DEFINITION_REF_SCHEMA, DEFINITION_KINDS, DEFINITION_KIND_SET, DEFINITION_LAYERS, DEFINITION_LAYER_SET, MAX_SKILLS, MAX_PROJECT_ID, MAX_DEFINITION_ID, MAX_RELATIVE_PATH, SOURCE_COMMIT_RE, CONTROL_RE, IDENTITY_TOKEN_RE, SKILL_BODY_FILENAME, CONTENT_HASH_RE, PINNED_SKILL_KEYS, REF_KEYS, REF_VERIFICATION_FAILURES;
+var init_project_definition_ref = __esm({
+  "src/domains/config/capability/project-definition-ref.ts"() {
+    import_util = require("util");
+    init_state();
+    PROJECT_DEFINITION_REF_SCHEMA = "guild.project_definition_ref.v1";
+    DEFINITION_KINDS = Object.freeze(["agent", "skill"]);
+    DEFINITION_KIND_SET = new Set(DEFINITION_KINDS);
+    DEFINITION_LAYERS = Object.freeze([
+      "plugin-shipped",
+      "dot-claude-agents",
+      "project-guild",
+      "umbrella-guild"
+    ]);
+    DEFINITION_LAYER_SET = new Set(DEFINITION_LAYERS);
+    MAX_SKILLS = 256;
+    MAX_PROJECT_ID = 128;
+    MAX_DEFINITION_ID = 128;
+    MAX_RELATIVE_PATH = 1024;
+    SOURCE_COMMIT_RE = /^[0-9a-f]{7,64}$/;
+    CONTROL_RE = /[\u0000-\u001f\u007f-\u009f\u2028\u2029]/;
+    IDENTITY_TOKEN_RE = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
+    SKILL_BODY_FILENAME = "SKILL.md";
+    CONTENT_HASH_RE = /^sha256:[0-9a-f]{64}$/;
+    PINNED_SKILL_KEYS = ["id", "relative_path", "content_hash"];
+    REF_KEYS = [
+      "schema_version",
+      "project_id",
+      "layer",
+      "kind",
+      "id",
+      "relative_path",
+      "content_hash",
+      "source_commit",
+      "specialist_profile_hash",
+      "specialist_type_hash",
+      "skills"
+    ];
+    REF_VERIFICATION_FAILURES = Object.freeze([
+      /** The ref itself is malformed → transport `invalid_request`. */
+      "invalid_ref",
+      /** Bytes were supplied but their hash does not match → transport `invalid_request`. */
+      "hash_mismatch",
+      /** The definition could not be read at `relative_path` → transport `capability_absent`. */
+      "bytes_absent"
+    ]);
   }
 });
 
@@ -16810,6 +17037,7 @@ var init_config2 = __esm({
     init_remote_store_policy();
     init_launch_mode();
     init_permission_policy();
+    init_project_definition_ref();
   }
 });
 
@@ -18275,232 +18503,9 @@ function rungLossesAsRecordedLosses(plan2) {
 }
 
 // src/domains/dispatch/backends/adoption-manifest.ts
-var crypto8 = __toESM(require("crypto"));
+var crypto9 = __toESM(require("crypto"));
 var import_util2 = require("util");
-
-// src/domains/dispatch/backends/project-definition-ref.ts
-var import_util = require("util");
-init_state();
-var PROJECT_DEFINITION_REF_SCHEMA = "guild.project_definition_ref.v1";
-var DEFINITION_KINDS = Object.freeze(["agent", "skill"]);
-var DEFINITION_KIND_SET = new Set(DEFINITION_KINDS);
-var DEFINITION_LAYERS = Object.freeze([
-  "plugin-shipped",
-  "dot-claude-agents",
-  "project-guild",
-  "umbrella-guild"
-]);
-var DEFINITION_LAYER_SET = new Set(DEFINITION_LAYERS);
-function layerAgreesWithPath(layer, path70) {
-  const segments = path70.split("/");
-  const hasClaude = segments.includes(".claude");
-  const hasGuild = segments.includes(GUILD_DIR_NAME);
-  if (hasClaude && hasGuild) return false;
-  if (hasClaude) return layer === "dot-claude-agents";
-  if (hasGuild) return layer === "project-guild" || layer === "umbrella-guild";
-  return true;
-}
-function isPlainDataObject(v) {
-  if (v === null || typeof v !== "object" || Array.isArray(v)) return false;
-  if (import_util.types.isProxy(v)) return false;
-  const proto = Object.getPrototypeOf(v);
-  return proto === Object.prototype || proto === null;
-}
-function ownDataProp(o, key) {
-  const desc = Object.getOwnPropertyDescriptor(o, key);
-  if (!desc) return { kind: "absent" };
-  if (!("value" in desc)) return { kind: "accessor" };
-  return { kind: "data", value: desc.value };
-}
-function hasExactKeys(o, keys) {
-  if (Object.getOwnPropertySymbols(o).length > 0) return false;
-  const own4 = Object.getOwnPropertyNames(o);
-  if (own4.length !== keys.length) return false;
-  for (const k of keys) if (!own4.includes(k)) return false;
-  return true;
-}
-var MAX_SKILLS = 256;
-var MAX_PROJECT_ID = 128;
-var MAX_DEFINITION_ID = 128;
-var MAX_RELATIVE_PATH = 1024;
-var SOURCE_COMMIT_RE = /^[0-9a-f]{7,64}$/;
-var CONTROL_RE = /[\u0000-\u001f\u007f-\u009f\u2028\u2029]/;
-function isBoundedScalar(v, max) {
-  if (typeof v !== "string" || v.length === 0) return false;
-  if (CONTROL_RE.test(v)) return false;
-  return Buffer.byteLength(v, "utf8") <= max;
-}
-var IDENTITY_TOKEN_RE = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
-function isIdentityToken(v, max) {
-  return isBoundedScalar(v, max) && IDENTITY_TOKEN_RE.test(v);
-}
-var SKILL_BODY_FILENAME = "SKILL.md";
-var CONTENT_HASH_RE = /^sha256:[0-9a-f]{64}$/;
-function isValidContentHash(v) {
-  return typeof v === "string" && CONTENT_HASH_RE.test(v);
-}
-function isProjectRelativePath(v) {
-  if (!isBoundedScalar(v, MAX_RELATIVE_PATH)) return false;
-  if (v.includes("\\")) return false;
-  if (v.startsWith("/")) return false;
-  if (/^[A-Za-z]:/.test(v)) return false;
-  if (v.endsWith("/")) return false;
-  const segments = v.split("/");
-  for (const seg of segments) {
-    if (seg.length === 0) return false;
-    if (seg === ".") return false;
-    if (seg === "..") return false;
-  }
-  return true;
-}
-var PINNED_SKILL_KEYS = ["id", "relative_path", "content_hash"];
-var REF_KEYS = [
-  "schema_version",
-  "project_id",
-  "layer",
-  "kind",
-  "id",
-  "relative_path",
-  "content_hash",
-  "source_commit",
-  "specialist_profile_hash",
-  "specialist_type_hash",
-  "skills"
-];
-function validatePinnedSkillRefInner(obj) {
-  if (!isPlainDataObject(obj)) return null;
-  if (!hasExactKeys(obj, PINNED_SKILL_KEYS)) return null;
-  const idProp = ownDataProp(obj, "id");
-  const pathProp = ownDataProp(obj, "relative_path");
-  const hashProp = ownDataProp(obj, "content_hash");
-  if (idProp.kind !== "data" || pathProp.kind !== "data" || hashProp.kind !== "data") return null;
-  if (!isIdentityToken(idProp.value, MAX_DEFINITION_ID)) return null;
-  if (!isProjectRelativePath(pathProp.value)) return null;
-  if (!isValidContentHash(hashProp.value)) return null;
-  const segments = pathProp.value.split("/");
-  if (segments.length < 2) return null;
-  if (segments[segments.length - 1] !== SKILL_BODY_FILENAME) return null;
-  if (segments[segments.length - 2] !== idProp.value) return null;
-  const underProjectSkills = segments[0] === GUILD_DIR_NAME && segments[1] === "skills";
-  const underPluginSkills = segments[0] === "skills";
-  if (!underProjectSkills && !underPluginSkills) return null;
-  return {
-    id: idProp.value,
-    relative_path: pathProp.value,
-    content_hash: hashProp.value
-  };
-}
-function sanitizeSkillArr(v) {
-  if (!Array.isArray(v)) return null;
-  if (import_util.types.isProxy(v)) return null;
-  if (Object.getPrototypeOf(v) !== Array.prototype) return null;
-  const lenDesc = Object.getOwnPropertyDescriptor(v, "length");
-  if (!lenDesc || !("value" in lenDesc) || typeof lenDesc.value !== "number" || !Number.isInteger(lenDesc.value) || lenDesc.value < 0) {
-    return null;
-  }
-  if (lenDesc.value > MAX_SKILLS) return null;
-  if (Object.getOwnPropertySymbols(v).length > 0) return null;
-  const ownNames = Object.getOwnPropertyNames(v);
-  if (ownNames.length > MAX_SKILLS + 1) return null;
-  for (const k of ownNames) {
-    if (k === "length") continue;
-    const n = Number(k);
-    if (!Number.isInteger(n) || n < 0 || String(n) !== k) return null;
-    if (n >= lenDesc.value) return null;
-  }
-  const out = [];
-  const seen = /* @__PURE__ */ new Set();
-  for (let i = 0; i < lenDesc.value; i++) {
-    const desc = Object.getOwnPropertyDescriptor(v, i);
-    if (!desc || !("value" in desc)) return null;
-    const skill = validatePinnedSkillRefInner(desc.value);
-    if (skill === null) return null;
-    if (seen.has(skill.id)) return null;
-    seen.add(skill.id);
-    out.push(skill);
-  }
-  return out;
-}
-function validateProjectDefinitionRefV1Inner(obj) {
-  if (!isPlainDataObject(obj)) return null;
-  if (!hasExactKeys(obj, REF_KEYS)) return null;
-  const schemaProp = ownDataProp(obj, "schema_version");
-  if (schemaProp.kind !== "data" || schemaProp.value !== PROJECT_DEFINITION_REF_SCHEMA) return null;
-  const projectProp = ownDataProp(obj, "project_id");
-  const layerProp = ownDataProp(obj, "layer");
-  const kindProp = ownDataProp(obj, "kind");
-  const idProp = ownDataProp(obj, "id");
-  const pathProp = ownDataProp(obj, "relative_path");
-  const hashProp = ownDataProp(obj, "content_hash");
-  const commitProp = ownDataProp(obj, "source_commit");
-  const profileHashProp = ownDataProp(obj, "specialist_profile_hash");
-  const typeHashProp = ownDataProp(obj, "specialist_type_hash");
-  const skillsProp = ownDataProp(obj, "skills");
-  if (projectProp.kind !== "data") return null;
-  if (layerProp.kind !== "data") return null;
-  if (kindProp.kind !== "data") return null;
-  if (idProp.kind !== "data") return null;
-  if (pathProp.kind !== "data") return null;
-  if (hashProp.kind !== "data") return null;
-  if (commitProp.kind !== "data") return null;
-  if (profileHashProp.kind !== "data") return null;
-  if (typeHashProp.kind !== "data") return null;
-  if (skillsProp.kind !== "data") return null;
-  if (!isIdentityToken(projectProp.value, MAX_PROJECT_ID)) return null;
-  if (typeof layerProp.value !== "string" || !DEFINITION_LAYER_SET.has(layerProp.value)) {
-    return null;
-  }
-  if (typeof kindProp.value !== "string" || !DEFINITION_KIND_SET.has(kindProp.value)) return null;
-  const kind = kindProp.value;
-  if (!isIdentityToken(idProp.value, MAX_DEFINITION_ID)) return null;
-  if (!isProjectRelativePath(pathProp.value)) return null;
-  if (!isValidContentHash(hashProp.value)) return null;
-  if (commitProp.value !== null) {
-    if (typeof commitProp.value !== "string") return null;
-    if (!SOURCE_COMMIT_RE.test(commitProp.value)) return null;
-  }
-  const isIdentityHash = (x) => typeof x === "string" && /^[0-9a-f]{64}$/.test(x);
-  if (kind === "agent") {
-    if (!isIdentityHash(profileHashProp.value)) return null;
-    if (!isIdentityHash(typeHashProp.value)) return null;
-  } else {
-    if (profileHashProp.value !== null) return null;
-    if (typeHashProp.value !== null) return null;
-  }
-  if (!layerAgreesWithPath(layerProp.value, pathProp.value)) return null;
-  const skills = sanitizeSkillArr(skillsProp.value);
-  if (skills === null) return null;
-  return {
-    schema_version: PROJECT_DEFINITION_REF_SCHEMA,
-    project_id: projectProp.value,
-    layer: layerProp.value,
-    kind,
-    id: idProp.value,
-    relative_path: pathProp.value,
-    content_hash: hashProp.value,
-    source_commit: commitProp.value,
-    specialist_profile_hash: kind === "agent" ? profileHashProp.value : null,
-    specialist_type_hash: kind === "agent" ? typeHashProp.value : null,
-    skills
-  };
-}
-function validateProjectDefinitionRefV1(obj) {
-  try {
-    return validateProjectDefinitionRefV1Inner(obj);
-  } catch {
-    return null;
-  }
-}
-var REF_VERIFICATION_FAILURES = Object.freeze([
-  /** The ref itself is malformed → transport `invalid_request`. */
-  "invalid_ref",
-  /** Bytes were supplied but their hash does not match → transport `invalid_request`. */
-  "hash_mismatch",
-  /** The definition could not be read at `relative_path` → transport `capability_absent`. */
-  "bytes_absent"
-]);
-
-// src/domains/dispatch/backends/adoption-manifest.ts
+init_config2();
 var ADOPTION_MANIFEST_SCHEMA = "guild.adoption_manifest.v1";
 var ADOPTION_REASONS = Object.freeze([
   "migrated",
@@ -18599,7 +18604,7 @@ function entryDigest(entry) {
   try {
     const valid = validateAdoptionEntry(entry);
     if (valid === null) return INVALID_DIGEST;
-    return crypto8.createHash("sha256").update(JSON.stringify(canonicalize(valid)), "utf8").digest("hex");
+    return crypto9.createHash("sha256").update(JSON.stringify(canonicalize(valid)), "utf8").digest("hex");
   } catch {
     return INVALID_DIGEST;
   }
@@ -18615,7 +18620,7 @@ function manifestCommitment(manifest) {
     const payload = COMMITMENT_DOMAIN + JSON.stringify([m.schema_version, m.project_id, m.entries.length, tip]);
     return {
       ok: true,
-      digest: crypto8.createHash("sha256").update(payload, "utf8").digest("hex"),
+      digest: crypto9.createHash("sha256").update(payload, "utf8").digest("hex"),
       empty: m.entries.length === 0
     };
   } catch {
@@ -30364,6 +30369,7 @@ var TmuxTaskCellWorkerPort = class {
 };
 
 // src/domains/dispatch/backends/cmux-backend.ts
+init_config2();
 init_config2();
 init_kernel();
 init_security();
@@ -46729,6 +46735,7 @@ init_state();
 var crypto15 = __toESM(require("node:crypto"));
 var fs54 = __toESM(require("node:fs"));
 var path68 = __toESM(require("node:path"));
+init_config2();
 
 // scripts/lib/frontmatter.ts
 init_state();
@@ -46914,6 +46921,7 @@ init_telemetry();
 var fs53 = __toESM(require("fs"));
 var path67 = __toESM(require("path"));
 init_kernel();
+init_config2();
 
 // scripts/lib/config-reconcile-contract.ts
 var RECONCILE_MODES = Object.freeze(["check", "sync", "repair"]);
@@ -47052,6 +47060,7 @@ init_telemetry();
 init_telemetry();
 
 // scripts/lib/core/contracts/project-capability-profile.ts
+init_config2();
 var RESOLVER_MODES = Object.freeze(["legacy", "observe", "shadow", "project-local", "strict"]);
 var RESOLVER_MODE_SET2 = new Set(RESOLVER_MODES);
 var CONFIDENCE_GRADES = Object.freeze(["high", "medium", "low"]);

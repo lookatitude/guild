@@ -10814,12 +10814,42 @@ var init_permission_policy_schema = __esm({
 });
 
 // src/domains/config/policy/permission-policy.ts
+var RUNTIME_DEFAULT_CONFIG;
 var init_permission_policy = __esm({
   "src/domains/config/policy/permission-policy.ts"() {
     init_settings_reader();
     init_permission_policy_schema();
     init_launch_mode();
     init_host_registry();
+    RUNTIME_DEFAULT_CONFIG = Object.freeze({
+      auto_approve: Object.freeze([]),
+      bypass_permissions_policy: "audit"
+    });
+  }
+});
+
+// src/domains/config/capability/project-definition-ref.ts
+var DEFINITION_KINDS, DEFINITION_KIND_SET, DEFINITION_LAYERS, DEFINITION_LAYER_SET, REF_VERIFICATION_FAILURES;
+var init_project_definition_ref = __esm({
+  "src/domains/config/capability/project-definition-ref.ts"() {
+    init_state();
+    DEFINITION_KINDS = Object.freeze(["agent", "skill"]);
+    DEFINITION_KIND_SET = new Set(DEFINITION_KINDS);
+    DEFINITION_LAYERS = Object.freeze([
+      "plugin-shipped",
+      "dot-claude-agents",
+      "project-guild",
+      "umbrella-guild"
+    ]);
+    DEFINITION_LAYER_SET = new Set(DEFINITION_LAYERS);
+    REF_VERIFICATION_FAILURES = Object.freeze([
+      /** The ref itself is malformed → transport `invalid_request`. */
+      "invalid_ref",
+      /** Bytes were supplied but their hash does not match → transport `invalid_request`. */
+      "hash_mismatch",
+      /** The definition could not be read at `relative_path` → transport `capability_absent`. */
+      "bytes_absent"
+    ]);
   }
 });
 
@@ -10884,6 +10914,7 @@ var init_config2 = __esm({
     init_remote_store_policy();
     init_launch_mode();
     init_permission_policy();
+    init_project_definition_ref();
   }
 });
 
@@ -13753,6 +13784,209 @@ init_kernel();
 init_telemetry();
 init_telemetry();
 
+// scripts/lib/core/contracts/project-capability-profile.ts
+init_config2();
+var RESOLVER_MODES = Object.freeze(["legacy", "observe", "shadow", "project-local", "strict"]);
+var RESOLVER_MODE_SET2 = new Set(RESOLVER_MODES);
+var CONFIDENCE_GRADES = Object.freeze(["high", "medium", "low"]);
+var CONFIDENCE_SET = new Set(CONFIDENCE_GRADES);
+var CANDIDATE_ACTIONS = Object.freeze(["propose", "observe", "defer"]);
+var CANDIDATE_ACTION_SET = new Set(CANDIDATE_ACTIONS);
+var CANDIDATE_KINDS = Object.freeze(["agent", "skill"]);
+var CANDIDATE_KIND_SET = new Set(CANDIDATE_KINDS);
+var EVIDENCE_SOURCES = Object.freeze([
+  "codebase_map",
+  "knowledge_graph",
+  "run",
+  "reflection",
+  "roster"
+]);
+var EVIDENCE_SOURCE_SET = new Set(EVIDENCE_SOURCES);
+var MUTATION_WINDOWS = Object.freeze(["run", "emission"]);
+var MUTATION_WINDOW_SET = new Set(MUTATION_WINDOWS);
+var HISTORICAL_EVIDENCE_SOURCES = Object.freeze(["run", "reflection"]);
+var HISTORICAL_SOURCE_SET = new Set(HISTORICAL_EVIDENCE_SOURCES);
+var MAX_PROFILE_BYTES = 256 * 1024;
+
+// scripts/lib/capability/profile-emit.ts
+init_state();
+var import_crypto = require("crypto");
+var fs17 = __toESM(require("fs"));
+init_kernel();
+
+// scripts/lib/capability/candidate-surface.ts
+var path23 = __toESM(require("path"));
+var PROFILE_LEAF = path23.join("capability", "profile.json");
+var PROFILE_MAX_BYTES = 256 * 1024;
+var EMPTY_REASONS = Object.freeze([
+  "no_runs_directory",
+  "no_profile_found",
+  "profile_invalid",
+  "profile_too_large",
+  "invalid_options",
+  "profile_has_no_candidates",
+  "all_candidates_satisfied"
+]);
+var EMPTY_TEXT = Object.freeze({
+  no_runs_directory: "no runs yet \u2014 capability profiling has not run",
+  no_profile_found: "no capability profile emitted yet (run /guild:learn)",
+  profile_invalid: "the newest capability profile FAILED validation \u2014 treat it as absent",
+  profile_too_large: "the newest capability profile exceeds the size bound \u2014 not read",
+  invalid_options: "the surfacing options were malformed \u2014 nothing was read",
+  profile_has_no_candidates: "profiled, no candidates proposed",
+  all_candidates_satisfied: "all proposed candidates already exist in the roster"
+});
+
+// scripts/lib/capability/context-manager-contract.ts
+var CONTEXT_MANAGER_TOOLS = Object.freeze([
+  "Read",
+  "Grep",
+  "Glob",
+  "Write",
+  "Edit"
+]);
+var CONTEXT_MANAGER_WITHHELD_TOOLS = Object.freeze([
+  "Bash",
+  // a shell is a universal write primitive — it would void the path allowlist
+  "Task",
+  // spawning lanes is orchestration; this role assembles, it does not dispatch
+  "WebFetch",
+  // context comes from the project, not the internet
+  "WebSearch"
+]);
+var CONTEXT_MANAGER_CAPABILITY_SCOPE = Object.freeze([
+  "assemble_context_bundle",
+  "summarize_for_bundle",
+  "resolve_recall_query",
+  "record_context_receipt",
+  "emit_capability_profile"
+]);
+var CAPABILITY_SCOPE_SET = new Set(
+  CONTEXT_MANAGER_CAPABILITY_SCOPE
+);
+var CONTEXT_MANAGER_FORBIDDEN_OPERATIONS = Object.freeze([
+  "write_agent_definition",
+  "write_skill_definition",
+  "promote_knowledge",
+  "register_capability",
+  "approve_candidate",
+  "decide_project_question",
+  "advance_resolver_mode"
+]);
+var FORBIDDEN_OPERATION_SET = new Set(
+  CONTEXT_MANAGER_FORBIDDEN_OPERATIONS
+);
+var CONTEXT_MANAGER_WRITE_ROOTS = Object.freeze([
+  ".guild/context",
+  ".guild/artifacts",
+  ".guild/runs"
+]);
+var CONTEXT_MANAGER_FORBIDDEN_WRITE_ROOTS = Object.freeze([
+  ".guild/agents",
+  // may NOT write agent definitions
+  ".guild/skills",
+  // may NOT write skill definitions
+  ".guild/wiki",
+  // may NOT promote knowledge
+  ".guild/knowledge",
+  ".guild/memory",
+  ".guild/teams",
+  ".guild/initiatives",
+  ".guild/settings.json",
+  ".guild/guild.yaml",
+  ".guild/workspace.json"
+]);
+var CONTEXT_MANAGER_READ_ROOTS = Object.freeze([
+  ".guild",
+  "docs",
+  "src",
+  "scripts"
+]);
+var CONTEXT_MANAGER_DENY_REASONS = Object.freeze([
+  "malformed_path",
+  "forbidden_root",
+  "outside_write_roots"
+]);
+
+// scripts/lib/capability/profile-emit.ts
+var HASHED_TREES = Object.freeze([
+  ".guild/agents",
+  ".guild/skills"
+]);
+var HASHED_REGISTRIES = Object.freeze([
+  ".guild/agents/registry.yaml",
+  ".guild/skills/registry.yaml"
+]);
+var EMPTY_TREE_HASH = (0, import_crypto.createHash)("sha256").update("").digest("hex");
+function baselineBinding(projectRoot) {
+  try {
+    return (0, import_crypto.createHash)("sha256").update(fs17.realpathSync(projectRoot)).digest("hex");
+  } catch {
+    return null;
+  }
+}
+var FEEDSTOCK_INPUTS = Object.freeze([
+  Object.freeze({ name: "codebase_map", rel: ".guild/indexes/codebase-map.json" }),
+  Object.freeze({ name: "knowledge_graph", rel: ".guild/indexes/knowledge-graph.json" }),
+  Object.freeze({ name: "roster", rel: ".guild/agents/registry.yaml" })
+]);
+var EMIT_REFUSAL_CODES = Object.freeze([
+  "resolver_mode_disabled",
+  "invalid_run_id",
+  "invalid_project_id",
+  "invalid_generated_at",
+  "invalid_options",
+  "invalid_baseline",
+  "hash_incomplete",
+  "escapes_project_root",
+  "mutation_detected",
+  "profile_invalid",
+  "write_forbidden",
+  "write_failed",
+  "post_write_mutation"
+]);
+var MAX_PRIOR_PROFILE_BYTES = 256 * 1024;
+var PROFILE_EMITTING_MODES = Object.freeze([
+  "observe",
+  "shadow",
+  "project-local",
+  "strict"
+]);
+var EMITTING_MODE_SET = new Set(PROFILE_EMITTING_MODES);
+
+// scripts/lib/frontmatter.ts
+init_state();
+var parseYaml2 = parseYaml;
+
+// src/domains/review/receipts/advisory-record.ts
+init_config2();
+var ADVISORY_BACKENDS = Object.freeze([
+  "tmux_team",
+  "host_subagents",
+  "single_agent"
+]);
+var ADVISORY_CONFIDENCE = Object.freeze(["high", "medium", "low"]);
+var ADVISORY_PHASES = Object.freeze([
+  "init",
+  "ideation",
+  "planning",
+  "execution",
+  "review",
+  "ops",
+  "reflect"
+]);
+var BACKEND_SET = new Set(ADVISORY_BACKENDS);
+var CONFIDENCE_SET2 = new Set(ADVISORY_CONFIDENCE);
+var SUBSTRATE_SET = new Set(ADVISORY_SUBSTRATES);
+
+// src/domains/review/broker/codex-review-trail.ts
+var ALLOWED_FINAL_STATUS = Object.freeze([
+  "satisfied",
+  "skipped-codex-unavailable",
+  "cap-pushback-recorded",
+  "cap-verification-only"
+]);
+
 // src/domains/dispatch/backends/adapter-rungs.ts
 init_kernel();
 init_telemetry();
@@ -13784,27 +14018,8 @@ var MISSING_RUNG_BEHAVIOUR = deepFreeze({
   tool_projection: "isolated spawn refused; lead_only in the parent with the isolation loss recorded"
 });
 
-// src/domains/dispatch/backends/project-definition-ref.ts
-init_state();
-var DEFINITION_KINDS = Object.freeze(["agent", "skill"]);
-var DEFINITION_KIND_SET = new Set(DEFINITION_KINDS);
-var DEFINITION_LAYERS = Object.freeze([
-  "plugin-shipped",
-  "dot-claude-agents",
-  "project-guild",
-  "umbrella-guild"
-]);
-var DEFINITION_LAYER_SET = new Set(DEFINITION_LAYERS);
-var REF_VERIFICATION_FAILURES = Object.freeze([
-  /** The ref itself is malformed → transport `invalid_request`. */
-  "invalid_ref",
-  /** Bytes were supplied but their hash does not match → transport `invalid_request`. */
-  "hash_mismatch",
-  /** The definition could not be read at `relative_path` → transport `capability_absent`. */
-  "bytes_absent"
-]);
-
 // src/domains/dispatch/backends/adoption-manifest.ts
+init_config2();
 var ADOPTION_REASONS = Object.freeze([
   "migrated",
   "collapsed",
@@ -17082,23 +17297,23 @@ var MH08_DEFAULT_SCOPE = neutralFreeze({
 });
 
 // src/domains/lifecycle/runs/record/run-state.ts
+var fs19 = __toESM(require("node:fs"));
+var path27 = __toESM(require("node:path"));
+init_state();
+
+// src/domains/lifecycle/runs/record/run-write.ts
 var fs18 = __toESM(require("node:fs"));
 var path26 = __toESM(require("node:path"));
 init_state();
 
-// src/domains/lifecycle/runs/record/run-write.ts
-var fs17 = __toESM(require("node:fs"));
-var path25 = __toESM(require("node:path"));
-init_state();
-
 // src/domains/lifecycle/runs/controller/run-binding.ts
 var fsReal = __toESM(require("fs"));
-var path24 = __toESM(require("path"));
+var path25 = __toESM(require("path"));
 init_kernel();
 
 // src/domains/lifecycle/runs/controller/run-binding-fields.ts
-var path23 = __toESM(require("path"));
-var LOGICAL_RUN_MANIFEST_RELPATH = path23.join("lineage", "logical-run.json");
+var path24 = __toESM(require("path"));
+var LOGICAL_RUN_MANIFEST_RELPATH = path24.join("lineage", "logical-run.json");
 var RUN_BINDING_V1_FIELDS = Object.freeze(["schema_version", "run_id", "binding_ref", "state"]);
 
 // src/domains/lifecycle/runs/controller/run-binding.ts
@@ -17125,11 +17340,11 @@ function realBindingFs() {
     writeFileAtomicContained: (root, p, c) => {
       const result2 = writeContainedFile(root, p, Buffer.from(c, "utf8"), { policy: "physical" });
       if (!result2.written) {
-        throw new Error(`run record write refused for ${path24.basename(p)} [${result2.code}]: ${result2.detail}`);
+        throw new Error(`run record write refused for ${path25.basename(p)} [${result2.code}]: ${result2.detail}`);
       }
     },
     writeFileExclusive: (p, c) => {
-      fsReal.mkdirSync(path24.dirname(p), { recursive: true });
+      fsReal.mkdirSync(path25.dirname(p), { recursive: true });
       try {
         fsReal.writeFileSync(p, c, { encoding: "utf8", flag: "wx", mode: PRIVATE_BINDING_MODE });
         fsReal.chmodSync(p, PRIVATE_BINDING_MODE);
@@ -17144,7 +17359,7 @@ function realBindingFs() {
   };
 }
 function runBindingPath(root, runId) {
-  return path24.join(durableGuildDir(root), "runs", runId, "binding.json");
+  return path25.join(durableGuildDir(root), "runs", runId, "binding.json");
 }
 function withRunBindingExclusion(root, runId, fn) {
   if (!/^run-[A-Za-z0-9][A-Za-z0-9._-]{0,191}$/.test(runId)) {
@@ -17153,7 +17368,7 @@ function withRunBindingExclusion(root, runId, fn) {
   const persisted = readRunBindingRecord({ root, run_id: runId });
   if (persisted.status === "absent") throw new BindingRejectedError("binding_not_minted", runId);
   if (persisted.status === "malformed") throw new BindingRejectedError("binding_malformed", runId);
-  return withStableLock(path24.join(durableGuildDir(root), "runs", runId), fn);
+  return withStableLock(path25.join(durableGuildDir(root), "runs", runId), fn);
 }
 function validateRunBindingRecord(parsed, expectedRunId) {
   if (parsed === null || typeof parsed !== "object") return null;
@@ -17175,7 +17390,7 @@ function readRunBindingRecord(opts) {
   const fs21 = opts.fs ?? realBindingFs();
   const raw = fs21.readFile(runBindingPath(opts.root, opts.run_id));
   if (raw === null) return { status: "absent" };
-  const kindRaw = fs21.readFile(path24.join(path24.dirname(runBindingPath(opts.root, opts.run_id)), RUN_KIND_FILE));
+  const kindRaw = fs21.readFile(path25.join(path25.dirname(runBindingPath(opts.root, opts.run_id)), RUN_KIND_FILE));
   const kind = parseRunKind(kindRaw);
   if (kind !== null && kind !== "v1") return { status: "malformed" };
   let parsed;
@@ -17215,10 +17430,10 @@ provideRunBindingPort({ readRunBindingRecord, assertWritableBinding });
 
 // src/domains/lifecycle/runs/record/run-write.ts
 function runDirFor(root, runId) {
-  return path25.join(durableGuildDir(root), "runs", runId);
+  return path26.join(durableGuildDir(root), "runs", runId);
 }
 function hasCloseRecord(root, runId) {
-  return fs17.existsSync(path25.join(runDirFor(root, runId), RUN_CLOSE_RECORD_FILE));
+  return fs18.existsSync(path26.join(runDirFor(root, runId), RUN_CLOSE_RECORD_FILE));
 }
 function withRunWrite(auth, change, faults = {}) {
   faults.beforeLock?.();
@@ -17235,12 +17450,12 @@ init_state();
 init_state();
 var RUN_STATE_SCHEMA_VERSION = "guild.run_state.v1";
 function runStatePath(runDir4) {
-  return path26.join(runDir4, "run-state.json");
+  return path27.join(runDir4, "run-state.json");
 }
 function loadRunState(runDir4) {
   let raw;
   try {
-    raw = fs18.readFileSync(runStatePath(runDir4), "utf8");
+    raw = fs19.readFileSync(runStatePath(runDir4), "utf8");
   } catch {
     return null;
   }
@@ -17258,14 +17473,14 @@ function loadRunState(runDir4) {
 function writeRunStateAtomic(runDir4, state) {
   const finalPath = runStatePath(runDir4);
   guardRunWrite(finalPath, () => {
-    fs18.mkdirSync(runDir4, { recursive: true });
+    fs19.mkdirSync(runDir4, { recursive: true });
     const tmpPath = `${finalPath}.tmp-${process.pid}-${Date.now()}-${Math.random().toString(36).slice(2)}`;
-    fs18.writeFileSync(tmpPath, JSON.stringify(state, null, 2) + "\n", "utf8");
+    fs19.writeFileSync(tmpPath, JSON.stringify(state, null, 2) + "\n", "utf8");
     try {
-      fs18.renameSync(tmpPath, finalPath);
+      fs19.renameSync(tmpPath, finalPath);
     } catch (err) {
       try {
-        fs18.unlinkSync(tmpPath);
+        fs19.unlinkSync(tmpPath);
       } catch {
       }
       throw err;
@@ -17333,12 +17548,12 @@ function markLaneInProgress(runDir4, init2, laneId2, opts = {}) {
 }
 var LANE_RESUME_SCHEMA_VERSION = "guild.lane_resume.v1";
 function laneResumeCheckpointPath(runDir4, laneId2) {
-  return path26.join(runDir4, "lanes", laneId2, "resume.json");
+  return path27.join(runDir4, "lanes", laneId2, "resume.json");
 }
 function readResumeEnabled(cwd) {
-  const settingsPath = path26.join(durableGuildDir(resolveGuildRoot(cwd)), "settings.json");
+  const settingsPath = path27.join(durableGuildDir(resolveGuildRoot(cwd)), "settings.json");
   try {
-    const raw = fs18.readFileSync(settingsPath, "utf8");
+    const raw = fs19.readFileSync(settingsPath, "utf8");
     const parsed = JSON.parse(raw);
     const defs = parsed["defaults"];
     if (typeof defs === "object" && defs !== null && !Array.isArray(defs)) {
@@ -17354,7 +17569,7 @@ function readResumeEnabled(cwd) {
 }
 function loadLaneResumeCheckpoint(runDir4, laneId2) {
   try {
-    const raw = fs18.readFileSync(laneResumeCheckpointPath(runDir4, laneId2), "utf8");
+    const raw = fs19.readFileSync(laneResumeCheckpointPath(runDir4, laneId2), "utf8");
     const parsed = JSON.parse(raw);
     if (parsed?.schema_version !== LANE_RESUME_SCHEMA_VERSION) return null;
     return parsed;
@@ -17363,8 +17578,8 @@ function loadLaneResumeCheckpoint(runDir4, laneId2) {
   }
 }
 function markLaneDead(runDir4, init2, laneId2, signal, cwd, binding_ref) {
-  const root = path26.resolve(runDir4, "..", "..", "..");
-  if (path26.resolve(runDir4) !== runDirFor(root, init2.runId)) {
+  const root = path27.resolve(runDir4, "..", "..", "..");
+  if (path27.resolve(runDir4) !== runDirFor(root, init2.runId)) {
     throw new Error(`mark-lane-dead: ${runDir4} is not the directory of run ${init2.runId}`);
   }
   const resumeEnabled = readResumeEnabled(cwd);
@@ -17381,10 +17596,10 @@ function markLaneDead(runDir4, init2, laneId2, signal, cwd, binding_ref) {
         ...typeof signal.lastError === "string" ? { last_error: signal.lastError } : {}
       };
       const checkpointPath = laneResumeCheckpointPath(runDir4, laneId2);
-      fs18.mkdirSync(path26.dirname(checkpointPath), { recursive: true });
+      fs19.mkdirSync(path27.dirname(checkpointPath), { recursive: true });
       const tmp = `${checkpointPath}.${process.pid}.tmp`;
-      fs18.writeFileSync(tmp, JSON.stringify(checkpoint, null, 2) + "\n", "utf8");
-      fs18.renameSync(tmp, checkpointPath);
+      fs19.writeFileSync(tmp, JSON.stringify(checkpoint, null, 2) + "\n", "utf8");
+      fs19.renameSync(tmp, checkpointPath);
     }
     return state;
   });
@@ -17421,10 +17636,10 @@ var RUN_EFFECTIVE_STATES = Object.freeze([
 ]);
 
 // src/domains/lifecycle/runs/controller/worker-claims.ts
-var path27 = __toESM(require("node:path"));
+var path28 = __toESM(require("node:path"));
 init_state();
-var CLAIM_LEDGER_REL = path27.join("ledger", "claims.jsonl");
-var RETRIEVAL_LEDGER_REL = path27.join("ledger", "retrieval.jsonl");
+var CLAIM_LEDGER_REL = path28.join("ledger", "claims.jsonl");
+var RETRIEVAL_LEDGER_REL = path28.join("ledger", "retrieval.jsonl");
 
 // src/domains/lifecycle/runs/record/run-lifecycle.ts
 var crypto7 = __toESM(require("crypto"));
@@ -17677,11 +17892,11 @@ var VERDICT_ROUTE = Object.freeze({
 });
 
 // src/domains/lifecycle/workflows/graphs/workflow-graph-load.ts
-var path28 = __toESM(require("node:path"));
+var path29 = __toESM(require("node:path"));
 init_kernel();
 init_state();
 var PLUGIN_GRAPH_DIRS = Object.freeze([
-  path28.join("src", "surfaces", "graphs"),
+  path29.join("src", "surfaces", "graphs"),
   "graphs"
 ]);
 
@@ -18117,7 +18332,7 @@ var P05_READS = sealSet(["initiative.list", "initiative.inspect", "initiative.cl
 var P05_WRITES = sealSet(["initiative.create", "initiative.revise", "initiative.link", "initiative.unlink", "initiative.pause", "initiative.close", "initiative.archive", "initiative.restore", "decision.propose", "decision.approve", "decision.reject", "decision.supersede"], "P05_WRITES");
 
 // src/domains/lifecycle/runs/controller/execution-identity.ts
-var path29 = __toESM(require("node:path"));
+var path30 = __toESM(require("node:path"));
 init_kernel();
 init_state();
 init_config2();
@@ -18330,7 +18545,7 @@ var SHAPES = {
     evidence: array2(evidence2, 100)
   })
 };
-var ATTEMPT_INDEX = path29.join("runs", "_lineage-index", "attempts");
+var ATTEMPT_INDEX = path30.join("runs", "_lineage-index", "attempts");
 var EXECUTION_IDENTITY_CAPABILITY = Object.freeze({
   id: "guild.execution_identity",
   version: 1,
@@ -18653,6 +18868,7 @@ var GENERATED_PRE_GUARD_EXPORTS2 = Object.freeze([
 
 // src/domains/dispatch/backends/cmux-backend.ts
 init_config2();
+init_config2();
 init_kernel();
 init_security();
 init_state();
@@ -18694,10 +18910,10 @@ init_state();
 init_state();
 
 // src/domains/dispatch/backends/pane-dispatch-trace.ts
-var path30 = __toESM(require("node:path"));
+var path31 = __toESM(require("node:path"));
 init_telemetry();
 init_state();
-var EVENTS_RELPATH = path30.join("logs", "v1.4-events.jsonl");
+var EVENTS_RELPATH = path31.join("logs", "v1.4-events.jsonl");
 var SURFACE_TO_BACKEND = {
   tmux: "tmux",
   cmux: "cmux",
@@ -19874,208 +20090,6 @@ init_state();
 // src/domains/dispatch/taskcell/tool-run.ts
 init_state();
 init_state();
-
-// scripts/lib/core/contracts/project-capability-profile.ts
-var RESOLVER_MODES = Object.freeze(["legacy", "observe", "shadow", "project-local", "strict"]);
-var RESOLVER_MODE_SET2 = new Set(RESOLVER_MODES);
-var CONFIDENCE_GRADES = Object.freeze(["high", "medium", "low"]);
-var CONFIDENCE_SET = new Set(CONFIDENCE_GRADES);
-var CANDIDATE_ACTIONS = Object.freeze(["propose", "observe", "defer"]);
-var CANDIDATE_ACTION_SET = new Set(CANDIDATE_ACTIONS);
-var CANDIDATE_KINDS = Object.freeze(["agent", "skill"]);
-var CANDIDATE_KIND_SET = new Set(CANDIDATE_KINDS);
-var EVIDENCE_SOURCES = Object.freeze([
-  "codebase_map",
-  "knowledge_graph",
-  "run",
-  "reflection",
-  "roster"
-]);
-var EVIDENCE_SOURCE_SET = new Set(EVIDENCE_SOURCES);
-var MUTATION_WINDOWS = Object.freeze(["run", "emission"]);
-var MUTATION_WINDOW_SET = new Set(MUTATION_WINDOWS);
-var HISTORICAL_EVIDENCE_SOURCES = Object.freeze(["run", "reflection"]);
-var HISTORICAL_SOURCE_SET = new Set(HISTORICAL_EVIDENCE_SOURCES);
-var MAX_PROFILE_BYTES = 256 * 1024;
-
-// scripts/lib/capability/profile-emit.ts
-init_state();
-var import_crypto = require("crypto");
-var fs19 = __toESM(require("fs"));
-init_kernel();
-
-// scripts/lib/capability/candidate-surface.ts
-var path31 = __toESM(require("path"));
-var PROFILE_LEAF = path31.join("capability", "profile.json");
-var PROFILE_MAX_BYTES = 256 * 1024;
-var EMPTY_REASONS = Object.freeze([
-  "no_runs_directory",
-  "no_profile_found",
-  "profile_invalid",
-  "profile_too_large",
-  "invalid_options",
-  "profile_has_no_candidates",
-  "all_candidates_satisfied"
-]);
-var EMPTY_TEXT = Object.freeze({
-  no_runs_directory: "no runs yet \u2014 capability profiling has not run",
-  no_profile_found: "no capability profile emitted yet (run /guild:learn)",
-  profile_invalid: "the newest capability profile FAILED validation \u2014 treat it as absent",
-  profile_too_large: "the newest capability profile exceeds the size bound \u2014 not read",
-  invalid_options: "the surfacing options were malformed \u2014 nothing was read",
-  profile_has_no_candidates: "profiled, no candidates proposed",
-  all_candidates_satisfied: "all proposed candidates already exist in the roster"
-});
-
-// scripts/lib/capability/context-manager-contract.ts
-var CONTEXT_MANAGER_TOOLS = Object.freeze([
-  "Read",
-  "Grep",
-  "Glob",
-  "Write",
-  "Edit"
-]);
-var CONTEXT_MANAGER_WITHHELD_TOOLS = Object.freeze([
-  "Bash",
-  // a shell is a universal write primitive — it would void the path allowlist
-  "Task",
-  // spawning lanes is orchestration; this role assembles, it does not dispatch
-  "WebFetch",
-  // context comes from the project, not the internet
-  "WebSearch"
-]);
-var CONTEXT_MANAGER_CAPABILITY_SCOPE = Object.freeze([
-  "assemble_context_bundle",
-  "summarize_for_bundle",
-  "resolve_recall_query",
-  "record_context_receipt",
-  "emit_capability_profile"
-]);
-var CAPABILITY_SCOPE_SET = new Set(
-  CONTEXT_MANAGER_CAPABILITY_SCOPE
-);
-var CONTEXT_MANAGER_FORBIDDEN_OPERATIONS = Object.freeze([
-  "write_agent_definition",
-  "write_skill_definition",
-  "promote_knowledge",
-  "register_capability",
-  "approve_candidate",
-  "decide_project_question",
-  "advance_resolver_mode"
-]);
-var FORBIDDEN_OPERATION_SET = new Set(
-  CONTEXT_MANAGER_FORBIDDEN_OPERATIONS
-);
-var CONTEXT_MANAGER_WRITE_ROOTS = Object.freeze([
-  ".guild/context",
-  ".guild/artifacts",
-  ".guild/runs"
-]);
-var CONTEXT_MANAGER_FORBIDDEN_WRITE_ROOTS = Object.freeze([
-  ".guild/agents",
-  // may NOT write agent definitions
-  ".guild/skills",
-  // may NOT write skill definitions
-  ".guild/wiki",
-  // may NOT promote knowledge
-  ".guild/knowledge",
-  ".guild/memory",
-  ".guild/teams",
-  ".guild/initiatives",
-  ".guild/settings.json",
-  ".guild/guild.yaml",
-  ".guild/workspace.json"
-]);
-var CONTEXT_MANAGER_READ_ROOTS = Object.freeze([
-  ".guild",
-  "docs",
-  "src",
-  "scripts"
-]);
-var CONTEXT_MANAGER_DENY_REASONS = Object.freeze([
-  "malformed_path",
-  "forbidden_root",
-  "outside_write_roots"
-]);
-
-// scripts/lib/capability/profile-emit.ts
-var HASHED_TREES = Object.freeze([
-  ".guild/agents",
-  ".guild/skills"
-]);
-var HASHED_REGISTRIES = Object.freeze([
-  ".guild/agents/registry.yaml",
-  ".guild/skills/registry.yaml"
-]);
-var EMPTY_TREE_HASH = (0, import_crypto.createHash)("sha256").update("").digest("hex");
-function baselineBinding(projectRoot) {
-  try {
-    return (0, import_crypto.createHash)("sha256").update(fs19.realpathSync(projectRoot)).digest("hex");
-  } catch {
-    return null;
-  }
-}
-var FEEDSTOCK_INPUTS = Object.freeze([
-  Object.freeze({ name: "codebase_map", rel: ".guild/indexes/codebase-map.json" }),
-  Object.freeze({ name: "knowledge_graph", rel: ".guild/indexes/knowledge-graph.json" }),
-  Object.freeze({ name: "roster", rel: ".guild/agents/registry.yaml" })
-]);
-var EMIT_REFUSAL_CODES = Object.freeze([
-  "resolver_mode_disabled",
-  "invalid_run_id",
-  "invalid_project_id",
-  "invalid_generated_at",
-  "invalid_options",
-  "invalid_baseline",
-  "hash_incomplete",
-  "escapes_project_root",
-  "mutation_detected",
-  "profile_invalid",
-  "write_forbidden",
-  "write_failed",
-  "post_write_mutation"
-]);
-var MAX_PRIOR_PROFILE_BYTES = 256 * 1024;
-var PROFILE_EMITTING_MODES = Object.freeze([
-  "observe",
-  "shadow",
-  "project-local",
-  "strict"
-]);
-var EMITTING_MODE_SET = new Set(PROFILE_EMITTING_MODES);
-
-// scripts/lib/frontmatter.ts
-init_state();
-var parseYaml2 = parseYaml;
-
-// src/domains/review/receipts/advisory-record.ts
-init_config2();
-var ADVISORY_BACKENDS = Object.freeze([
-  "tmux_team",
-  "host_subagents",
-  "single_agent"
-]);
-var ADVISORY_CONFIDENCE = Object.freeze(["high", "medium", "low"]);
-var ADVISORY_PHASES = Object.freeze([
-  "init",
-  "ideation",
-  "planning",
-  "execution",
-  "review",
-  "ops",
-  "reflect"
-]);
-var BACKEND_SET = new Set(ADVISORY_BACKENDS);
-var CONFIDENCE_SET2 = new Set(ADVISORY_CONFIDENCE);
-var SUBSTRATE_SET = new Set(ADVISORY_SUBSTRATES);
-
-// src/domains/review/broker/codex-review-trail.ts
-var ALLOWED_FINAL_STATUS = Object.freeze([
-  "satisfied",
-  "skipped-codex-unavailable",
-  "cap-pushback-recorded",
-  "cap-verification-only"
-]);
 
 // src/domains/review/receipts/result-contracts.ts
 init_kernel();

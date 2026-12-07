@@ -20152,8 +20152,8 @@ var init_permission_policy = __esm({
 });
 
 // src/domains/config/capability/project-definition-ref.ts
-function layerAgreesWithPath(layer, path70) {
-  const segments = path70.split("/");
+function layerAgreesWithPath(layer, path69) {
+  const segments = path69.split("/");
   const hasClaude = segments.includes(".claude");
   const hasGuild = segments.includes(GUILD_DIR_NAME);
   if (hasClaude && hasGuild) return false;
