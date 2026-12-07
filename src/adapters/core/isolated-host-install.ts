@@ -21,7 +21,7 @@ import { createHash } from "node:crypto";
 import { existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, realpathSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { basename, dirname, isAbsolute, join, relative, resolve } from "node:path";
-import { envVar } from "../../domains/state";
+import { envVar, GUILD_DIR_NAME } from "../../domains/state";
 import { ISOLATED_INSTALL_EVIDENCE_PREFIX, type SmokeCheck } from "./host-public-state";
 
 export type IsolatedInstallHost = "claude-code-cli" | "codex-cli";
@@ -220,7 +220,9 @@ function claudeFlow(o: IsolatedInstallOptions, hostRoot: string, env: NodeJS.Pro
   const pkg = join(o.packagesRoot, "claude-code");
   const pluginId = `guild@${marketplaceName(join(pkg, ".claude-plugin", "marketplace.json"))}`;
   const work = join(hostRoot, "work");
-  mkdirSync(work, { recursive: true });
+  // The hook kernel is silent outside a Guild root, so the session must start in one
+  // for the SessionStart hook to report.
+  mkdirSync(join(work, GUILD_DIR_NAME), { recursive: true });
   const add = runHost(o.bin, ["plugin", "marketplace", "add", pkg], work, env);
   if (add.status !== 0) return { verdict: { ok: false, code: "marketplace_add_failed", detail: failDetail("claude plugin marketplace add", add) } };
   const install = runHost(o.bin, ["plugin", "install", pluginId], work, env);
