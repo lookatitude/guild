@@ -33,10 +33,7 @@
  */
 
 import * as fs from "node:fs";
-import {
-  validateProjectDefinitionRefV1,
-  type ProjectDefinitionRefV1,
-} from "../src/domains/dispatch/index";
+import { validateProjectDefinitionRefV1, type ProjectDefinitionRefV1 } from "../src/domains/config/index";
 import { ensureStorageLayout } from "./lib/state/ensure-storage-layout";
 
 // ── Constants (mirror the SKILL.md budget — bound by pointer) ────────────────

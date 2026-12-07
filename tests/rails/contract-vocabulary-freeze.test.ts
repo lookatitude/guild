@@ -43,11 +43,7 @@
  */
 
 import { describe, it, expect } from "bun:test";
-import {
-  DEFINITION_KINDS,
-  REF_VERIFICATION_FAILURES,
-  validateProjectDefinitionRefV1,
-} from "../../src/domains/dispatch/index";
+import { DEFINITION_KINDS, REF_VERIFICATION_FAILURES, validateProjectDefinitionRefV1 } from "../../src/domains/config/index";
 import {
   ADOPTION_REASONS,
   ADOPTION_RESOLUTIONS,

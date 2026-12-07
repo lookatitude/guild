@@ -691,3 +691,17 @@ export {
   resolveHostLaunch,
   resolvePermissionPolicy,
 } from "./policy/permission-policy";
+export {
+  DEFINITION_KINDS,
+  DEFINITION_LAYERS,
+  layerAgreesWithPath,
+  MAX_DEFINITION_ID,
+  MAX_PROJECT_ID,
+  MAX_RELATIVE_PATH,
+  MAX_SKILLS,
+  type DefinitionLayer,
+  PROJECT_DEFINITION_REF_SCHEMA,
+  type ProjectDefinitionRefV1,
+  REF_VERIFICATION_FAILURES,
+  validateProjectDefinitionRefV1,
+} from "./capability/project-definition-ref";

@@ -32,7 +32,7 @@ import { isTeamLaunchRequestLike } from "./execution-transport-ports";
 import {
   validateProjectDefinitionRefV1,
   type ProjectDefinitionRefV1,
-} from "./project-definition-ref";
+} from "../../config/index";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";

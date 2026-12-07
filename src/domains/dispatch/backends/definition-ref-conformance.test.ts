@@ -29,7 +29,7 @@ import {
   PROJECT_DEFINITION_REF_SCHEMA,
   validateProjectDefinitionRefV1,
   type ProjectDefinitionRefV1,
-} from "./project-definition-ref";
+} from "../../config/index";
 import { portHonoredInjection, type DefinitionRefLike } from "./execution-transport-ports";
 
 const H = (c: string) => `sha256:${c.repeat(64)}`;

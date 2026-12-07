@@ -71,10 +71,7 @@
 
 import { types as nodeTypes } from "util";
 
-import {
-  validateProjectDefinitionRefV1,
-  type ProjectDefinitionRefV1,
-} from "../../../../src/domains/dispatch/index";
+import { validateProjectDefinitionRefV1, type ProjectDefinitionRefV1 } from "../../../../src/domains/config/index";
 
 // ── Frozen schema string ─────────────────────────────────────────────────────
 

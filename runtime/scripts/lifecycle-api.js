@@ -33555,16 +33555,243 @@ var init_permission_policy = __esm({
     init_permission_policy_schema();
     init_launch_mode();
     init_host_registry();
-    RUNTIME_DEFAULT_CONFIG = {
-      auto_approve: [],
+    RUNTIME_DEFAULT_CONFIG = Object.freeze({
+      auto_approve: Object.freeze([]),
       bypass_permissions_policy: "audit"
-    };
+    });
     AUTO_APPROVE_TOKEN_TO_PHASE = {
       spec: "ideate",
       plan: "plan",
       build: "build"
       // "all" intentionally NOT mapped here — passed through as the sentinel.
     };
+  }
+});
+
+// src/domains/config/capability/project-definition-ref.ts
+function layerAgreesWithPath(layer, path152) {
+  const segments = path152.split("/");
+  const hasClaude = segments.includes(".claude");
+  const hasGuild = segments.includes(GUILD_DIR_NAME);
+  if (hasClaude && hasGuild) return false;
+  if (hasClaude) return layer === "dot-claude-agents";
+  if (hasGuild) return layer === "project-guild" || layer === "umbrella-guild";
+  return true;
+}
+function isPlainDataObject2(v) {
+  if (v === null || typeof v !== "object" || Array.isArray(v)) return false;
+  if (import_util4.types.isProxy(v)) return false;
+  const proto = Object.getPrototypeOf(v);
+  return proto === Object.prototype || proto === null;
+}
+function ownDataProp2(o, key) {
+  const desc = Object.getOwnPropertyDescriptor(o, key);
+  if (!desc) return { kind: "absent" };
+  if (!("value" in desc)) return { kind: "accessor" };
+  return { kind: "data", value: desc.value };
+}
+function hasExactKeys(o, keys) {
+  if (Object.getOwnPropertySymbols(o).length > 0) return false;
+  const own3 = Object.getOwnPropertyNames(o);
+  if (own3.length !== keys.length) return false;
+  for (const k of keys) if (!own3.includes(k)) return false;
+  return true;
+}
+function isBoundedScalar(v, max) {
+  if (typeof v !== "string" || v.length === 0) return false;
+  if (CONTROL_RE.test(v)) return false;
+  return Buffer.byteLength(v, "utf8") <= max;
+}
+function isIdentityToken(v, max) {
+  return isBoundedScalar(v, max) && IDENTITY_TOKEN_RE.test(v);
+}
+function isValidContentHash(v) {
+  return typeof v === "string" && CONTENT_HASH_RE.test(v);
+}
+function isProjectRelativePath(v) {
+  if (!isBoundedScalar(v, MAX_RELATIVE_PATH)) return false;
+  if (v.includes("\\")) return false;
+  if (v.startsWith("/")) return false;
+  if (/^[A-Za-z]:/.test(v)) return false;
+  if (v.endsWith("/")) return false;
+  const segments = v.split("/");
+  for (const seg of segments) {
+    if (seg.length === 0) return false;
+    if (seg === ".") return false;
+    if (seg === "..") return false;
+  }
+  return true;
+}
+function validatePinnedSkillRefInner(obj2) {
+  if (!isPlainDataObject2(obj2)) return null;
+  if (!hasExactKeys(obj2, PINNED_SKILL_KEYS)) return null;
+  const idProp = ownDataProp2(obj2, "id");
+  const pathProp = ownDataProp2(obj2, "relative_path");
+  const hashProp = ownDataProp2(obj2, "content_hash");
+  if (idProp.kind !== "data" || pathProp.kind !== "data" || hashProp.kind !== "data") return null;
+  if (!isIdentityToken(idProp.value, MAX_DEFINITION_ID)) return null;
+  if (!isProjectRelativePath(pathProp.value)) return null;
+  if (!isValidContentHash(hashProp.value)) return null;
+  const segments = pathProp.value.split("/");
+  if (segments.length < 2) return null;
+  if (segments[segments.length - 1] !== SKILL_BODY_FILENAME) return null;
+  if (segments[segments.length - 2] !== idProp.value) return null;
+  const underProjectSkills = segments[0] === GUILD_DIR_NAME && segments[1] === "skills";
+  const underPluginSkills = segments[0] === "skills";
+  if (!underProjectSkills && !underPluginSkills) return null;
+  return {
+    id: idProp.value,
+    relative_path: pathProp.value,
+    content_hash: hashProp.value
+  };
+}
+function sanitizeSkillArr(v) {
+  if (!Array.isArray(v)) return null;
+  if (import_util4.types.isProxy(v)) return null;
+  if (Object.getPrototypeOf(v) !== Array.prototype) return null;
+  const lenDesc = Object.getOwnPropertyDescriptor(v, "length");
+  if (!lenDesc || !("value" in lenDesc) || typeof lenDesc.value !== "number" || !Number.isInteger(lenDesc.value) || lenDesc.value < 0) {
+    return null;
+  }
+  if (lenDesc.value > MAX_SKILLS) return null;
+  if (Object.getOwnPropertySymbols(v).length > 0) return null;
+  const ownNames = Object.getOwnPropertyNames(v);
+  if (ownNames.length > MAX_SKILLS + 1) return null;
+  for (const k of ownNames) {
+    if (k === "length") continue;
+    const n = Number(k);
+    if (!Number.isInteger(n) || n < 0 || String(n) !== k) return null;
+    if (n >= lenDesc.value) return null;
+  }
+  const out = [];
+  const seen = /* @__PURE__ */ new Set();
+  for (let i = 0; i < lenDesc.value; i++) {
+    const desc = Object.getOwnPropertyDescriptor(v, i);
+    if (!desc || !("value" in desc)) return null;
+    const skill = validatePinnedSkillRefInner(desc.value);
+    if (skill === null) return null;
+    if (seen.has(skill.id)) return null;
+    seen.add(skill.id);
+    out.push(skill);
+  }
+  return out;
+}
+function validateProjectDefinitionRefV1Inner(obj2) {
+  if (!isPlainDataObject2(obj2)) return null;
+  if (!hasExactKeys(obj2, REF_KEYS)) return null;
+  const schemaProp = ownDataProp2(obj2, "schema_version");
+  if (schemaProp.kind !== "data" || schemaProp.value !== PROJECT_DEFINITION_REF_SCHEMA) return null;
+  const projectProp = ownDataProp2(obj2, "project_id");
+  const layerProp = ownDataProp2(obj2, "layer");
+  const kindProp = ownDataProp2(obj2, "kind");
+  const idProp = ownDataProp2(obj2, "id");
+  const pathProp = ownDataProp2(obj2, "relative_path");
+  const hashProp = ownDataProp2(obj2, "content_hash");
+  const commitProp = ownDataProp2(obj2, "source_commit");
+  const profileHashProp = ownDataProp2(obj2, "specialist_profile_hash");
+  const typeHashProp = ownDataProp2(obj2, "specialist_type_hash");
+  const skillsProp = ownDataProp2(obj2, "skills");
+  if (projectProp.kind !== "data") return null;
+  if (layerProp.kind !== "data") return null;
+  if (kindProp.kind !== "data") return null;
+  if (idProp.kind !== "data") return null;
+  if (pathProp.kind !== "data") return null;
+  if (hashProp.kind !== "data") return null;
+  if (commitProp.kind !== "data") return null;
+  if (profileHashProp.kind !== "data") return null;
+  if (typeHashProp.kind !== "data") return null;
+  if (skillsProp.kind !== "data") return null;
+  if (!isIdentityToken(projectProp.value, MAX_PROJECT_ID)) return null;
+  if (typeof layerProp.value !== "string" || !DEFINITION_LAYER_SET.has(layerProp.value)) {
+    return null;
+  }
+  if (typeof kindProp.value !== "string" || !DEFINITION_KIND_SET.has(kindProp.value)) return null;
+  const kind = kindProp.value;
+  if (!isIdentityToken(idProp.value, MAX_DEFINITION_ID)) return null;
+  if (!isProjectRelativePath(pathProp.value)) return null;
+  if (!isValidContentHash(hashProp.value)) return null;
+  if (commitProp.value !== null) {
+    if (typeof commitProp.value !== "string") return null;
+    if (!SOURCE_COMMIT_RE.test(commitProp.value)) return null;
+  }
+  const isIdentityHash = (x) => typeof x === "string" && /^[0-9a-f]{64}$/.test(x);
+  if (kind === "agent") {
+    if (!isIdentityHash(profileHashProp.value)) return null;
+    if (!isIdentityHash(typeHashProp.value)) return null;
+  } else {
+    if (profileHashProp.value !== null) return null;
+    if (typeHashProp.value !== null) return null;
+  }
+  if (!layerAgreesWithPath(layerProp.value, pathProp.value)) return null;
+  const skills = sanitizeSkillArr(skillsProp.value);
+  if (skills === null) return null;
+  return {
+    schema_version: PROJECT_DEFINITION_REF_SCHEMA,
+    project_id: projectProp.value,
+    layer: layerProp.value,
+    kind,
+    id: idProp.value,
+    relative_path: pathProp.value,
+    content_hash: hashProp.value,
+    source_commit: commitProp.value,
+    specialist_profile_hash: kind === "agent" ? profileHashProp.value : null,
+    specialist_type_hash: kind === "agent" ? typeHashProp.value : null,
+    skills
+  };
+}
+function validateProjectDefinitionRefV1(obj2) {
+  try {
+    return validateProjectDefinitionRefV1Inner(obj2);
+  } catch {
+    return null;
+  }
+}
+var import_util4, PROJECT_DEFINITION_REF_SCHEMA, DEFINITION_KINDS, DEFINITION_KIND_SET, DEFINITION_LAYERS, DEFINITION_LAYER_SET, MAX_SKILLS, MAX_PROJECT_ID, MAX_DEFINITION_ID, MAX_RELATIVE_PATH, SOURCE_COMMIT_RE, CONTROL_RE, IDENTITY_TOKEN_RE, SKILL_BODY_FILENAME, CONTENT_HASH_RE, PINNED_SKILL_KEYS, REF_KEYS, REF_VERIFICATION_FAILURES;
+var init_project_definition_ref = __esm({
+  "src/domains/config/capability/project-definition-ref.ts"() {
+    import_util4 = require("util");
+    init_state();
+    PROJECT_DEFINITION_REF_SCHEMA = "guild.project_definition_ref.v1";
+    DEFINITION_KINDS = Object.freeze(["agent", "skill"]);
+    DEFINITION_KIND_SET = new Set(DEFINITION_KINDS);
+    DEFINITION_LAYERS = Object.freeze([
+      "plugin-shipped",
+      "dot-claude-agents",
+      "project-guild",
+      "umbrella-guild"
+    ]);
+    DEFINITION_LAYER_SET = new Set(DEFINITION_LAYERS);
+    MAX_SKILLS = 256;
+    MAX_PROJECT_ID = 128;
+    MAX_DEFINITION_ID = 128;
+    MAX_RELATIVE_PATH = 1024;
+    SOURCE_COMMIT_RE = /^[0-9a-f]{7,64}$/;
+    CONTROL_RE = /[\u0000-\u001f\u007f-\u009f\u2028\u2029]/;
+    IDENTITY_TOKEN_RE = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
+    SKILL_BODY_FILENAME = "SKILL.md";
+    CONTENT_HASH_RE = /^sha256:[0-9a-f]{64}$/;
+    PINNED_SKILL_KEYS = ["id", "relative_path", "content_hash"];
+    REF_KEYS = [
+      "schema_version",
+      "project_id",
+      "layer",
+      "kind",
+      "id",
+      "relative_path",
+      "content_hash",
+      "source_commit",
+      "specialist_profile_hash",
+      "specialist_type_hash",
+      "skills"
+    ];
+    REF_VERIFICATION_FAILURES = Object.freeze([
+      /** The ref itself is malformed → transport `invalid_request`. */
+      "invalid_ref",
+      /** Bytes were supplied but their hash does not match → transport `invalid_request`. */
+      "hash_mismatch",
+      /** The definition could not be read at `relative_path` → transport `capability_absent`. */
+      "bytes_absent"
+    ]);
   }
 });
 
@@ -33610,6 +33837,8 @@ __export(config_exports, {
   DEFAULT_LIFETIME_POLICY: () => DEFAULT_LIFETIME_POLICY,
   DEFAULT_REMOTE_STORE_POLICY: () => DEFAULT_REMOTE_STORE_POLICY,
   DEFAULT_RUNTIME_POLICY: () => DEFAULT_RUNTIME_POLICY,
+  DEFINITION_KINDS: () => DEFINITION_KINDS,
+  DEFINITION_LAYERS: () => DEFINITION_LAYERS,
   DEPENDENCE_COMPATIBILITY_READ_REASONS: () => DEPENDENCE_COMPATIBILITY_READ_REASONS,
   DERIVED_HOST_CAPABILITY_ROWS: () => DERIVED_HOST_CAPABILITY_ROWS,
   DIALECTS_DIRNAME: () => DIALECTS_DIRNAME,
@@ -33636,6 +33865,10 @@ __export(config_exports, {
   LEGAL_EVIDENCE_TRANSITIONS: () => LEGAL_EVIDENCE_TRANSITIONS,
   LISTING_AUTHORITY: () => LISTING_AUTHORITY,
   LOG_ROTATION_THRESHOLD_BYTES: () => LOG_ROTATION_THRESHOLD_BYTES,
+  MAX_DEFINITION_ID: () => MAX_DEFINITION_ID,
+  MAX_PROJECT_ID: () => MAX_PROJECT_ID,
+  MAX_RELATIVE_PATH: () => MAX_RELATIVE_PATH,
+  MAX_SKILLS: () => MAX_SKILLS,
   MODEL_CATALOG_CACHE_DIRNAME: () => MODEL_CATALOG_CACHE_DIRNAME,
   MODEL_CATALOG_CACHE_REL: () => MODEL_CATALOG_CACHE_REL,
   MODEL_CATALOG_CACHE_REL_SEGMENTS: () => MODEL_CATALOG_CACHE_REL_SEGMENTS,
@@ -33655,9 +33888,11 @@ __export(config_exports, {
   POLICY_OVERLAY_FILE: () => POLICY_OVERLAY_FILE,
   POLICY_PURPOSES: () => POLICY_PURPOSES,
   POLICY_TIERS: () => POLICY_TIERS,
+  PROJECT_DEFINITION_REF_SCHEMA: () => PROJECT_DEFINITION_REF_SCHEMA,
   PROMPTS_DIRNAME: () => PROMPTS_DIRNAME,
   PolicyRejectedError: () => PolicyRejectedError,
   PromptRejectedError: () => PromptRejectedError,
+  REF_VERIFICATION_FAILURES: () => REF_VERIFICATION_FAILURES,
   REQUIRED_HOOK_EVENTS: () => REQUIRED_HOOK_EVENTS,
   RESOLUTION_STATUSES: () => RESOLUTION_STATUSES,
   RESOLVER_AUTHORITIES: () => RESOLVER_AUTHORITIES,
@@ -33780,6 +34015,7 @@ __export(config_exports, {
   isSnapshotStale: () => isSnapshotStale,
   isUnknownHost: () => isUnknownHost,
   isValidCapabilityValue: () => isValidCapabilityValue,
+  layerAgreesWithPath: () => layerAgreesWithPath,
   lazyEntriesFor: () => lazyEntriesFor,
   legacyModelCatalogCacheDir: () => legacyModelCatalogCacheDir,
   lifetimePolicyFrom: () => lifetimePolicyFrom,
@@ -33905,6 +34141,7 @@ __export(config_exports, {
   validateModelPolicy: () => validateModelPolicy,
   validateModels: () => validateModels,
   validatePolicyValue: () => validatePolicyValue,
+  validateProjectDefinitionRefV1: () => validateProjectDefinitionRefV1,
   validateRoleResolutionSet: () => validateRoleResolutionSet,
   validateSecretsPolicy: () => validateSecretsPolicy,
   validateSecurity: () => validateSecurity,
@@ -33976,6 +34213,7 @@ var init_config2 = __esm({
     init_remote_store_policy();
     init_launch_mode();
     init_permission_policy();
+    init_project_definition_ref();
     MODULE_PUBLIC_API_VERSION = "guild.module.public-api.v1";
   }
 });
@@ -49677,7 +49915,7 @@ function ownData(o, key) {
   return d && Object.prototype.hasOwnProperty.call(d, "value") ? d.value : NOT_OWN_DATA;
 }
 function isPlainObject8(v) {
-  return v !== null && typeof v === "object" && !Array.isArray(v) && !import_util4.types.isProxy(v);
+  return v !== null && typeof v === "object" && !Array.isArray(v) && !import_util5.types.isProxy(v);
 }
 function isCompositionTraceV1(v) {
   if (!isPlainObject8(v)) return false;
@@ -49735,7 +49973,7 @@ function validateTeamPlanV1(obj2) {
 }
 function validateTeamPlanV1Inner(obj2) {
   if (obj2 === null || typeof obj2 !== "object") return null;
-  if (import_util4.types.isProxy(obj2)) return null;
+  if (import_util5.types.isProxy(obj2)) return null;
   const o = obj2;
   if (o["schema_version"] !== TEAM_PLAN_SCHEMA) return null;
   if (!isStation(o["station"])) return null;
@@ -49784,10 +50022,10 @@ function validateTeamResultV1Inner(obj2) {
   if (new Set(ids).size !== ids.length) return null;
   return o;
 }
-var import_util4, STATIONS, STATION_SET, COST_GATE_POLICY, COMPOSITION_TRACE_SCHEMA, DISCIPLINE_SIGNALS, FANOUT_RANK, DOC, IMPLIED_RULES, STATION_POLICY_SCHEMA, DEFAULTS_ANCHOR, EMPTY_ADVISORY_PANEL, QA_ADVISORY_PANEL, OPS_ADVISORY_PANEL, STATION_POLICY, TEAM_SIZE_POLICY, TEAM_PLAN_SCHEMA, TEAM_RESULT_SCHEMA, MODEL_TIERS, CELL_FANOUTS, LANE_SOURCES, isStr4, isNonBlankStr, isStrArr3, STATION_SEGMENT, ROLE_SEGMENT, IMPLIED_RULE_IDS, COST_BANDS, LEAD_BINDINGS, NOT_OWN_DATA;
+var import_util5, STATIONS, STATION_SET, COST_GATE_POLICY, COMPOSITION_TRACE_SCHEMA, DISCIPLINE_SIGNALS, FANOUT_RANK, DOC, IMPLIED_RULES, STATION_POLICY_SCHEMA, DEFAULTS_ANCHOR, EMPTY_ADVISORY_PANEL, QA_ADVISORY_PANEL, OPS_ADVISORY_PANEL, STATION_POLICY, TEAM_SIZE_POLICY, TEAM_PLAN_SCHEMA, TEAM_RESULT_SCHEMA, MODEL_TIERS, CELL_FANOUTS, LANE_SOURCES, isStr4, isNonBlankStr, isStrArr3, STATION_SEGMENT, ROLE_SEGMENT, IMPLIED_RULE_IDS, COST_BANDS, LEAD_BINDINGS, NOT_OWN_DATA;
 var init_station_composer = __esm({
   "src/domains/teams/compose/station-composer.ts"() {
-    import_util4 = require("util");
+    import_util5 = require("util");
     init_kernel();
     init_state();
     STATIONS = Object.freeze([
@@ -50023,7 +50261,7 @@ var init_station_composer = __esm({
 });
 
 // src/domains/teams/compose/station-signals.ts
-function isPlainDataObject2(v) {
+function isPlainDataObject3(v) {
   if (v === null || typeof v !== "object" || Array.isArray(v)) return false;
   const proto = Object.getPrototypeOf(v);
   return proto === Object.prototype || proto === null;
@@ -50041,35 +50279,35 @@ function validateStationSignalsV1(obj2) {
     return null;
   }
 }
-function ownDataProp2(o, key) {
+function ownDataProp3(o, key) {
   const desc = Object.getOwnPropertyDescriptor(o, key);
   if (!desc) return { kind: "absent" };
   if (!("value" in desc)) return { kind: "accessor" };
   return { kind: "data", value: desc.value };
 }
 function validateStationSignalsV1Inner(obj2) {
-  if (!isPlainDataObject2(obj2)) return null;
+  if (!isPlainDataObject3(obj2)) return null;
   const o = obj2;
   if (Object.getOwnPropertySymbols(o).length > 0) return null;
   for (const k of Object.getOwnPropertyNames(o)) {
     if (k !== "schema_version" && k !== "signals" && k !== "source_ref") return null;
   }
-  const schema = ownDataProp2(o, "schema_version");
+  const schema = ownDataProp3(o, "schema_version");
   if (schema.kind !== "data" || schema.value !== STATION_SIGNALS_SCHEMA) return null;
-  const signalsProp = ownDataProp2(o, "signals");
+  const signalsProp = ownDataProp3(o, "signals");
   if (signalsProp.kind !== "data") return null;
   const signals = signalsProp.value;
-  if (!isPlainDataObject2(signals)) return null;
+  if (!isPlainDataObject3(signals)) return null;
   if (Object.getOwnPropertySymbols(signals).length > 0) return null;
   const cleanSignals = /* @__PURE__ */ Object.create(null);
   for (const k of Object.getOwnPropertyNames(signals)) {
     if (!SIGNAL_KEY_SET.has(k)) return null;
-    const prop = ownDataProp2(signals, k);
+    const prop = ownDataProp3(signals, k);
     if (prop.kind !== "data") return null;
     if (typeof prop.value !== "boolean") return null;
     cleanSignals[k] = prop.value;
   }
-  const srProp = ownDataProp2(o, "source_ref");
+  const srProp = ownDataProp3(o, "source_ref");
   if (srProp.kind === "accessor") return null;
   let sourceRef;
   if (srProp.kind === "data") {
@@ -65099,36 +65337,11 @@ var init_adapter_rungs = __esm({
   }
 });
 
-// src/domains/dispatch/backends/project-definition-ref.ts
-var DEFINITION_KINDS, DEFINITION_KIND_SET, DEFINITION_LAYERS, DEFINITION_LAYER_SET, REF_VERIFICATION_FAILURES;
-var init_project_definition_ref = __esm({
-  "src/domains/dispatch/backends/project-definition-ref.ts"() {
-    init_state();
-    DEFINITION_KINDS = Object.freeze(["agent", "skill"]);
-    DEFINITION_KIND_SET = new Set(DEFINITION_KINDS);
-    DEFINITION_LAYERS = Object.freeze([
-      "plugin-shipped",
-      "dot-claude-agents",
-      "project-guild",
-      "umbrella-guild"
-    ]);
-    DEFINITION_LAYER_SET = new Set(DEFINITION_LAYERS);
-    REF_VERIFICATION_FAILURES = Object.freeze([
-      /** The ref itself is malformed → transport `invalid_request`. */
-      "invalid_ref",
-      /** Bytes were supplied but their hash does not match → transport `invalid_request`. */
-      "hash_mismatch",
-      /** The definition could not be read at `relative_path` → transport `capability_absent`. */
-      "bytes_absent"
-    ]);
-  }
-});
-
 // src/domains/dispatch/backends/adoption-manifest.ts
 var ADOPTION_REASONS, ADOPTION_REASON_SET, LEGACY_HOMES, LEGACY_HOME_SET, ADOPTION_RESOLUTIONS;
 var init_adoption_manifest = __esm({
   "src/domains/dispatch/backends/adoption-manifest.ts"() {
-    init_project_definition_ref();
+    init_config2();
     ADOPTION_REASONS = Object.freeze([
       "migrated",
       "collapsed",
@@ -65302,7 +65515,7 @@ var init_execution_transport_support = __esm({
 });
 
 // src/domains/dispatch/backends/execution-transport-adapters.ts
-var DEFINITION_REF_KEYS, PINNED_SKILL_KEYS;
+var DEFINITION_REF_KEYS, PINNED_SKILL_KEYS2;
 var init_execution_transport_adapters = __esm({
   "src/domains/dispatch/backends/execution-transport-adapters.ts"() {
     init_execution_transport_ports();
@@ -65322,7 +65535,7 @@ var init_execution_transport_adapters = __esm({
       "specialist_type_hash",
       "skills"
     ]);
-    PINNED_SKILL_KEYS = Object.freeze(["id", "relative_path", "content_hash"]);
+    PINNED_SKILL_KEYS2 = Object.freeze(["id", "relative_path", "content_hash"]);
   }
 });
 
@@ -65378,7 +65591,7 @@ var init_cmux_backend = __esm({
     init_team_backend();
     init_tmux_backend();
     init_config2();
-    init_project_definition_ref();
+    init_config2();
     init_kernel();
     init_security();
     init_state();
@@ -65840,16 +66053,16 @@ var init_progress_ledger = __esm({
 function isPlainObject9(v) {
   return typeof v === "object" && v !== null && !Array.isArray(v);
 }
-function hasExactKeys(o, keys) {
+function hasExactKeys2(o, keys) {
   const own3 = Object.keys(o);
   return own3.length === keys.length && keys.every((k) => Object.prototype.hasOwnProperty.call(o, k));
 }
 function isFinding(v) {
-  if (!isPlainObject9(v) || !hasExactKeys(v, [...FINDING_STRING_KEYS, "line"])) return false;
+  if (!isPlainObject9(v) || !hasExactKeys2(v, [...FINDING_STRING_KEYS, "line"])) return false;
   return FINDING_STRING_KEYS.every((k) => typeof v[k] === "string") && Number.isInteger(v["line"]);
 }
 function validateReviewResultV1Strict(value) {
-  if (!isPlainObject9(value) || !hasExactKeys(value, RESULT_KEYS)) return null;
+  if (!isPlainObject9(value) || !hasExactKeys2(value, RESULT_KEYS)) return null;
   if (value["schema_version"] !== "review_result.v1") return null;
   if (typeof value["packet_id"] !== "string" || typeof value["artifact_sha256_reviewed"] !== "string") return null;
   if (value["verdict"] !== "satisfied" && value["verdict"] !== "issues") return null;
@@ -66271,7 +66484,6 @@ var init_dispatch = __esm({
     init_inprocess_backend();
     init_pane_adapter();
     init_pane_dispatch_trace();
-    init_project_definition_ref();
     init_remote_backend();
     init_shadow_routing();
     init_specialist_identity();

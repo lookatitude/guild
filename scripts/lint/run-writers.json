@@ -103,7 +103,7 @@
       "kind": "host_tool"
     },
     {
-      "file": "src/runtime/cli/agent-team-launcher.ts",
+      "file": "src/runtime/cli/agent-team-launcher-support.ts",
       "function": "writeManifest",
       "kind": "controller"
     },

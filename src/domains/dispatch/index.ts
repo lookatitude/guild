@@ -196,14 +196,6 @@ export {
   parseCliArgs,
 } from "./backends/pane-dispatch-trace";
 export {
-  DEFINITION_KINDS,
-  type DefinitionLayer,
-  PROJECT_DEFINITION_REF_SCHEMA,
-  type ProjectDefinitionRefV1,
-  REF_VERIFICATION_FAILURES,
-  validateProjectDefinitionRefV1,
-} from "./backends/project-definition-ref";
-export {
   MockTransport,
   RemoteTeamBackend,
   SshRemoteTransport,

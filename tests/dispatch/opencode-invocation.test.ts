@@ -15,10 +15,11 @@
  */
 
 import { describe, it, expect } from "bun:test";
-import { planWrapperInvocation } from "./guild-run-wrapper";
-import { WrappedCliPaneAdapter } from "./pane-adapter";
-import { HOST_REGISTRY_ROWS } from "../../config/index";
-import type { HostKind } from "../../config/index";
+// Loading src/adapters provides the kernel rung-env port planWrapperInvocation reads.
+import "../../src/adapters";
+import { planWrapperInvocation, WrappedCliPaneAdapter } from "../../src/domains/dispatch";
+import { HOST_REGISTRY_ROWS } from "../../src/domains/config/index";
+import type { HostKind } from "../../src/domains/config/index";
 
 function planArgs(host: string): string[] {
   const plan = planWrapperInvocation({ host, prompt: "hello world", cwd: "/tmp" } as never) as {

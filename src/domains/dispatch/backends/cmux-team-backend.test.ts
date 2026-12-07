@@ -9,7 +9,7 @@ import type {
   RunFn,
   Specialist,
 } from "./team-backend";
-import type { ProjectDefinitionRefV1 } from "./project-definition-ref";
+import type { ProjectDefinitionRefV1 } from "../../config/index";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";

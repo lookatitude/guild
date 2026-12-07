@@ -28,7 +28,7 @@ import {
 import {
   PROJECT_DEFINITION_REF_SCHEMA,
   type ProjectDefinitionRefV1,
-} from "./project-definition-ref";
+} from "../../config/index";
 
 const H = (c: string) => `sha256:${c.repeat(64)}`;
 const IDENT = (c: string) => c.repeat(64);

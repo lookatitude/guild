@@ -92,10 +92,7 @@ import {
   entryDigest,
   type AdoptionManifestV1,
 } from "../../domains/dispatch/index";
-import {
-  PROJECT_DEFINITION_REF_SCHEMA,
-  type ProjectDefinitionRefV1,
-} from "../../domains/dispatch/index";
+import { PROJECT_DEFINITION_REF_SCHEMA, type ProjectDefinitionRefV1 } from "../../domains/config/index";
 import { commitAdoptionManifest } from "../../../scripts/lib/capability/adoption-migrate";
 import {
   hashSpecialistProfile,

@@ -13,12 +13,7 @@ import {
   validateSpecialistProfileV1,
   validateSpecialistTypeV2,
 } from "../../../src/domains/dispatch/index";
-import {
-  PROJECT_DEFINITION_REF_SCHEMA,
-  validateProjectDefinitionRefV1,
-  type DefinitionLayer,
-  type ProjectDefinitionRefV1,
-} from "../../../src/domains/dispatch/index";
+import { PROJECT_DEFINITION_REF_SCHEMA, validateProjectDefinitionRefV1, type DefinitionLayer, type ProjectDefinitionRefV1 } from "../../../src/domains/config/index";
 import {
   ADOPTION_MANIFEST_SCHEMA,
   entryDigest,

@@ -17,19 +17,19 @@ import { mintRunBinding } from ".";
 const REPO = path.resolve(__dirname, "../../..");
 const SCRIPTS = path.join(REPO, "scripts");
 const TSX = path.join(SCRIPTS, "node_modules", ".bin", "tsx");
-const CURRENT_LAUNCHER = path.join(SCRIPTS, "agent-team-launcher.ts");
+const CURRENT_LAUNCHER = path.join(REPO, "src", "runtime", "cli", "agent-team-launcher.ts");
 
 const MH04 = "6bfac1668e914eed9c6e9d07c933915f25ec274d";
 const ORACLE_COMMIT = "fe07587e420c51fbc864225c69a984c71a0b89c8";
 const CURRENT_BASE = "1ad54903684f59eb3b87895a7c2becd69e799a47";
 const PINS = [
   {
-    path: "src/runtime/cli/agent-team-launcher.ts",
+    path: "scripts/agent-team-launcher.ts",
     blob: "52732fdfa058eb3db73759d9d6c7b285a0728108",
     sha256: "6b65f5616748f5b179c69643490bc5558f7499f72a2147aea0b3d08864e5b74f",
   },
   {
-    path: "src/domains/dispatch/index.ts",
+    path: "scripts/lib/team-backend.ts",
     blob: "cf5ce08f918704390694cdb2f56931938dbbe1d3",
     sha256: "2aea429a4ca2b43b35b959964ea271ea772c991eb964b64294dc9846e4ddea70",
   },
@@ -339,7 +339,7 @@ describe("MH-08 pinned historical fixture replay", () => {
     (lifecycleVersion) => {
       const oracleEffects = { count: 0 };
       const oracle = executeLauncher(
-        path.join(oracleRoot, "src", "runtime", "cli", "agent-team-launcher.ts"),
+        path.join(oracleRoot, "scripts", "agent-team-launcher.ts"),
         path.join(oracleRoot, "scripts"),
         lifecycleVersion,
         oracleEffects
@@ -373,7 +373,7 @@ describe("MH-08 pinned historical fixture replay", () => {
     "mode %s / %s applies the current launch effect exactly once",
     (lifecycleVersion, mode) => {
       const oracle = executeLauncher(
-        path.join(oracleRoot, "src", "runtime", "cli", "agent-team-launcher.ts"),
+        path.join(oracleRoot, "scripts", "agent-team-launcher.ts"),
         path.join(oracleRoot, "scripts"),
         lifecycleVersion,
         { count: 0 }
@@ -397,7 +397,7 @@ describe("MH-08 pinned historical fixture replay", () => {
     expect(descendsFromCurrentBase(foreignCommit)).toBe(false);
 
     const oracle = executeLauncher(
-      path.join(oracleRoot, "src", "runtime", "cli", "agent-team-launcher.ts"),
+      path.join(oracleRoot, "scripts", "agent-team-launcher.ts"),
       path.join(oracleRoot, "scripts"),
       "1.0.0",
       { count: 0 }

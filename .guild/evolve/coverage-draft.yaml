@@ -11,9 +11,9 @@ source_tree: "plugin/ at branch plr/T01-pattern-lock"
 counts:
   command: 13
   skill: 116
-  module_export: 4058
+  module_export: 4064
   eval: 228
-  total: 4415
+  total: 4421
   unmapped: 0
   domain_orphans: 0
   domain_targets_missing: 0
@@ -24,12 +24,12 @@ domains:
   - id: "config"
     tree: "src/domains/config"
     modules: ["capability", "config", "prompting"]
-    exports: 572
+    exports: 584
     orphans: []
   - id: "dispatch"
     tree: "src/domains/dispatch"
     modules: ["communication", "dispatch"]
-    exports: 493
+    exports: 487
     orphans: []
   - id: "distribution"
     tree: "src/domains/distribution"
@@ -12920,11 +12920,26 @@ entries:
     target: "domain:config#DEFAULT_RUNTIME_POLICY"
     disposition: domain-export
     note: "imported outside the domain by scripts/lib/state/upgrade-chain.ts"
+  - id: "export:config#DEFINITION_KINDS"
+    kind: module_export
+    target: "domain:config#DEFINITION_KINDS"
+    disposition: domain-export
+    note: "imported outside the domain by tests/rails/contract-vocabulary-freeze.test.ts"
+  - id: "export:config#DEFINITION_LAYERS"
+    kind: module_export
+    target: "domain:config#DEFINITION_LAYERS"
+    disposition: domain-export
+    note: "imported outside the domain by src/domains/dispatch/backends/adoption-manifest-open-defects.test.ts"
   - id: "export:config#DERIVED_HOST_CAPABILITY_ROWS"
     kind: module_export
     target: "domain:config#DERIVED_HOST_CAPABILITY_ROWS"
     disposition: domain-export
     note: "imported outside the domain by src/domains/dispatch/backends/guild-run-wrapper.ts"
+  - id: "export:config#DefinitionLayer"
+    kind: module_export
+    target: "domain:config#DefinitionLayer"
+    disposition: domain-export
+    note: "imported outside the domain by src/domains/dispatch/backends/adoption-manifest.ts"
   - id: "export:config#EmbeddingsPolicy"
     kind: module_export
     target: "domain:config#EmbeddingsPolicy"
@@ -12965,16 +12980,51 @@ entries:
     target: "domain:config#LifetimePolicy"
     disposition: domain-export
     note: "imported outside the domain by src/domains/lifecycle/lifetime-sweep.ts"
+  - id: "export:config#MAX_DEFINITION_ID"
+    kind: module_export
+    target: "domain:config#MAX_DEFINITION_ID"
+    disposition: domain-export
+    note: "imported outside the domain by src/domains/dispatch/backends/adoption-manifest-open-defects.test.ts"
+  - id: "export:config#MAX_PROJECT_ID"
+    kind: module_export
+    target: "domain:config#MAX_PROJECT_ID"
+    disposition: domain-export
+    note: "imported outside the domain by src/domains/dispatch/backends/adoption-manifest-open-defects.test.ts"
+  - id: "export:config#MAX_RELATIVE_PATH"
+    kind: module_export
+    target: "domain:config#MAX_RELATIVE_PATH"
+    disposition: domain-export
+    note: "imported outside the domain by src/domains/dispatch/backends/adoption-manifest-open-defects.test.ts"
+  - id: "export:config#MAX_SKILLS"
+    kind: module_export
+    target: "domain:config#MAX_SKILLS"
+    disposition: domain-export
+    note: "imported outside the domain by src/domains/dispatch/backends/adoption-manifest-open-defects.test.ts"
   - id: "export:config#NativeConfigParseError"
     kind: module_export
     target: "domain:config#NativeConfigParseError"
     disposition: domain-export
     note: "imported outside the domain by scripts/lib/update-check.test.ts"
+  - id: "export:config#PROJECT_DEFINITION_REF_SCHEMA"
+    kind: module_export
+    target: "domain:config#PROJECT_DEFINITION_REF_SCHEMA"
+    disposition: domain-export
+    note: "imported outside the domain by src/domains/dispatch/backends/adoption-manifest-hardening.test.ts"
   - id: "export:config#PermissionMode"
     kind: module_export
     target: "domain:config#PermissionMode"
     disposition: domain-export
     note: "imported outside the domain by src/domains/dispatch/backends/guild-run-wrapper.ts"
+  - id: "export:config#ProjectDefinitionRefV1"
+    kind: module_export
+    target: "domain:config#ProjectDefinitionRefV1"
+    disposition: domain-export
+    note: "imported outside the domain by src/domains/dispatch/backends/adoption-manifest-hardening.test.ts"
+  - id: "export:config#REF_VERIFICATION_FAILURES"
+    kind: module_export
+    target: "domain:config#REF_VERIFICATION_FAILURES"
+    disposition: domain-export
+    note: "imported outside the domain by tests/rails/contract-vocabulary-freeze.test.ts"
   - id: "export:config#REQUIRED_HOOK_EVENTS"
     kind: module_export
     target: "domain:config#REQUIRED_HOOK_EVENTS"
@@ -13085,6 +13135,11 @@ entries:
     target: "domain:config#isHostRegistryEntry"
     disposition: domain-export
     note: "imported outside the domain by tests/universal-host/p1-sc1-2-registry-parity.test.ts"
+  - id: "export:config#layerAgreesWithPath"
+    kind: module_export
+    target: "domain:config#layerAgreesWithPath"
+    disposition: domain-export
+    note: "imported outside the domain by src/domains/dispatch/backends/adoption-manifest-open-defects.test.ts"
   - id: "export:config#lazyEntriesFor"
     kind: module_export
     target: "domain:config#lazyEntriesFor"
@@ -13245,6 +13300,11 @@ entries:
     target: "domain:config#validateLadderTableComplete"
     disposition: domain-export
     note: "imported outside the domain by tests/universal-host/p1-sc8-adapter-ladder.test.ts"
+  - id: "export:config#validateProjectDefinitionRefV1"
+    kind: module_export
+    target: "domain:config#validateProjectDefinitionRefV1"
+    disposition: domain-export
+    note: "imported outside the domain by src/domains/dispatch/backends/adoption-manifest-open-defects.test.ts"
   - id: "export:dispatch#ADOPTION_MANIFEST_SCHEMA"
     kind: module_export
     target: "domain:dispatch#ADOPTION_MANIFEST_SCHEMA"
@@ -13340,11 +13400,6 @@ entries:
     target: "domain:dispatch#ControllerRefusal"
     disposition: domain-export
     note: "imported outside the domain by tests/e00/e00-public-surface-ta.test.ts"
-  - id: "export:dispatch#DEFINITION_KINDS"
-    kind: module_export
-    target: "domain:dispatch#DEFINITION_KINDS"
-    disposition: domain-export
-    note: "imported outside the domain by tests/rails/contract-vocabulary-freeze.test.ts"
   - id: "export:dispatch#DISPATCH_PRODUCER_ENV"
     kind: module_export
     target: "domain:dispatch#DISPATCH_PRODUCER_ENV"
@@ -13360,11 +13415,6 @@ entries:
     target: "domain:dispatch#DecodeExecutableTargetResult"
     disposition: domain-export
     note: "imported outside the domain by tests/e00/e00-public-surface-ta.test.ts"
-  - id: "export:dispatch#DefinitionLayer"
-    kind: module_export
-    target: "domain:dispatch#DefinitionLayer"
-    disposition: domain-export
-    note: "imported outside the domain by scripts/lib/capability/adoption-migrate.ts"
   - id: "export:dispatch#EVENTS_RELPATH"
     kind: module_export
     target: "domain:dispatch#EVENTS_RELPATH"
@@ -13510,11 +13560,6 @@ entries:
     target: "domain:dispatch#PANE_IDENTITY_SCHEMA"
     disposition: domain-export
     note: "imported outside the domain by src/runtime/cli/agent-team-launcher-support.ts"
-  - id: "export:dispatch#PROJECT_DEFINITION_REF_SCHEMA"
-    kind: module_export
-    target: "domain:dispatch#PROJECT_DEFINITION_REF_SCHEMA"
-    disposition: domain-export
-    note: "imported outside the domain by src/runtime/cli/agent-team-launcher.test.ts"
   - id: "export:dispatch#PaneIdentityCarrierV1"
     kind: module_export
     target: "domain:dispatch#PaneIdentityCarrierV1"
@@ -13570,21 +13615,11 @@ entries:
     target: "domain:dispatch#ProductionDispatchModelOutcome"
     disposition: domain-export
     note: "imported outside the domain by src/runtime/cli/agent-team-launcher-support.ts"
-  - id: "export:dispatch#ProjectDefinitionRefV1"
-    kind: module_export
-    target: "domain:dispatch#ProjectDefinitionRefV1"
-    disposition: domain-export
-    note: "imported outside the domain by src/runtime/cli/agent-team-launcher.test.ts"
   - id: "export:dispatch#QualificationVerdict"
     kind: module_export
     target: "domain:dispatch#QualificationVerdict"
     disposition: domain-export
     note: "imported outside the domain by tests/e00/e00-public-surface-ta.test.ts"
-  - id: "export:dispatch#REF_VERIFICATION_FAILURES"
-    kind: module_export
-    target: "domain:dispatch#REF_VERIFICATION_FAILURES"
-    disposition: domain-export
-    note: "imported outside the domain by tests/rails/contract-vocabulary-freeze.test.ts"
   - id: "export:dispatch#REMOTE_ORPHAN_EVENT"
     kind: module_export
     target: "domain:dispatch#REMOTE_ORPHAN_EVENT"
@@ -13789,7 +13824,7 @@ entries:
     kind: module_export
     target: "domain:dispatch#WrappedCliPaneAdapter"
     disposition: domain-export
-    note: "imported outside the domain by tests/dispatch/slice3-cli-dispatch.test.ts"
+    note: "imported outside the domain by tests/dispatch/opencode-invocation.test.ts"
   - id: "export:dispatch#WrapperPlan"
     kind: module_export
     target: "domain:dispatch#WrapperPlan"
@@ -14355,11 +14390,6 @@ entries:
     target: "domain:dispatch#validateLegacyLocator"
     disposition: domain-export
     note: "imported outside the domain by scripts/lib/capability/self-build-canonicalize.ts"
-  - id: "export:dispatch#validateProjectDefinitionRefV1"
-    kind: module_export
-    target: "domain:dispatch#validateProjectDefinitionRefV1"
-    disposition: domain-export
-    note: "imported outside the domain by src/runtime/cli/agent-team-launcher-support.ts"
   - id: "export:dispatch#validateReviewInvocationV1"
     kind: module_export
     target: "domain:dispatch#validateReviewInvocationV1"

@@ -8,7 +8,7 @@ import { InProcessTeamBackend, probeTmuxAvailable, type Specialist, type LaunchM
 import { resolvedSpecialistCapabilityScope, specialistDispatchKey } from "../../domains/dispatch/index";
 import { buildStationTaskCellResult, type TaskCellLaunchLane } from "../../domains/dispatch/index";
 import type { TaskCellSubstrate } from "../../domains/kernel";
-import { validateProjectDefinitionRefV1 } from "../../domains/dispatch/index";
+import { validateProjectDefinitionRefV1 } from "../../domains/config/index";
 import { specialistTypeFromTemplateFrontmatter } from "../../domains/dispatch/index";
 import { parseFrontmatter } from "../../domains/state";
 import { inlineSpecialistIdentity } from "../../../scripts/lib/capability/inline-specialist-identity";

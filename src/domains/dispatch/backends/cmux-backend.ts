@@ -35,7 +35,7 @@ import {
   type ClaudePluginActivation,
 } from "./tmux-backend";
 import { readRuntimePermissionConfig } from "../../config/index";
-import { validateProjectDefinitionRefV1 } from "./project-definition-ref";
+import { validateProjectDefinitionRefV1 } from "../../config/index";
 import * as path from "node:path";
 import { ownPluginRoot } from "../../kernel";
 import { claimIsolatedLaunches } from "../../security";
