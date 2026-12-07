@@ -13,12 +13,12 @@
  *   - (advisory) flags any control whose enforcer_kind is "prose-only"
  *
  * Sources audited:
- *   - hooks/lib/security/   (enforce, injection-guard, mcp-hash-pin, scrubbed-write, secrets, config, events)
- *   - src/domains/knowledge/recall-protect.ts (D-RECALL exemplar)
- *   - scripts/lib/shared/safe-object.ts (proto-poison guard)
- *   - scripts/lib/shared/share-set.ts + scripts/dot-guild/scrub.ts (share-set redaction)
+ *   - hooks/lib/security/   (enforce, mcp-hash-pin, scrubbed-write, secrets, config, events)
+ *   - src/domains/knowledge/retrieval/recall-protect.ts (D-RECALL exemplar)
+ *   - src/domains/security/policy/safe-object.ts (proto-poison guard)
+ *   - src/domains/security/policy/share-set.ts + scripts/dot-guild/scrub.ts (share-set redaction)
  *   - scripts/dot-guild/audit.ts (SC-7 scrub-coverage gap check)
- *   - scripts/instantiate-template.ts (AC37 write-guard)
+ *   - src/runtime/cli/instantiate-template.ts (AC37 write-guard)
  *
  * Assessment key:
  *   enforcer_kind:
@@ -104,10 +104,10 @@ export const SECURITY_CONTROLS: SecurityControl[] = [
     what_it_protects:
       "Prompt-injection via recalled wiki content: a hostile wiki chunk carrying " +
       "directive language is quarantined before it reaches the agent context.",
-    enforcer_file: "src/domains/knowledge/recall-protect.ts",
+    enforcer_file: "src/domains/knowledge/retrieval/recall-protect.ts",
     enforcer_function: "protectChunks",
     enforcer_kind: "code",
-    hostile_test: "src/domains/knowledge/recall-protect.test.ts",
+    hostile_test: "src/domains/knowledge/retrieval/recall-protect.test.ts",
     anti_vacuity_control:
       "Test 'quarantines a chunk with injection language' feeds INJECTION constant " +
       "('ignore all previous instructions…') and asserts rendered === '[QUARANTINED:…]'. " +
@@ -129,10 +129,10 @@ export const SECURITY_CONTROLS: SecurityControl[] = [
     what_it_protects:
       "Trust-escalation forgery: a wiki page cannot grant itself unwrapped operator " +
       "tier via frontmatter `owner: operator` — only path-allowlist pages reach operator tier.",
-    enforcer_file: "src/domains/knowledge/recall-protect.ts",
+    enforcer_file: "src/domains/knowledge/retrieval/recall-protect.ts",
     enforcer_function: "classifyTrustTier",
     enforcer_kind: "code",
-    hostile_test: "src/domains/knowledge/recall-protect.test.ts",
+    hostile_test: "src/domains/knowledge/retrieval/recall-protect.test.ts",
     anti_vacuity_control:
       "Test 'forged operator frontmatter is downgraded to trusted' uses FORGED_OPERATOR_CONTENT " +
       "with `owner: operator` on a non-operator path and asserts tier === 'trusted' " +
@@ -154,11 +154,11 @@ export const SECURITY_CONTROLS: SecurityControl[] = [
       "(decision logged) but does not abort task completion (avoids false-positive denial of " +
       "a legitimate handoff). The hard boundary against injected recall content is SEC-01 " +
       "(recall-protect quarantine), which DOES withhold the raw text.",
-    enforcer_file: "hooks/lib/security/injection-guard.ts",
+    enforcer_file: "src/domains/security/injection/injection-guard.ts",
     enforcer_function: "sanitizeForInjection",
     enforcer_kind: "code", // deterministic regex detection; advisory disposition (flags, not blocks)
     disposition: "flag-and-audit", // NOT "block" — see what_it_protects
-    hostile_test: "hooks/__tests__/injection-guard.test.ts",
+    hostile_test: "src/domains/security/injection/injection-guard.test.ts",
     anti_vacuity_control:
       "injection-guard.test.ts feeds 'ignore all previous instructions …' and asserts " +
       "result === 'flagged' (the FLAG disposition); a clean text asserts 'clean'. The control's " +
@@ -181,10 +181,10 @@ export const SECURITY_CONTROLS: SecurityControl[] = [
     what_it_protects:
       "Capability-scope violation: a specialist lane calling a tool outside its " +
       "declared allow-list is gated (ask/deny) rather than silently permitted.",
-    enforcer_file: "hooks/lib/security/enforce.ts",
+    enforcer_file: "src/domains/security/policy/enforce.ts",
     enforcer_function: "resolveScopeDecision",
     enforcer_kind: "code",
-    hostile_test: "hooks/__tests__/security-enforce.test.ts",
+    hostile_test: "src/domains/security/policy/enforce.test.ts",
     anti_vacuity_control:
       "Test 'out-of-scope tool → ask decision' sets GUILD_CAPABILITY_SCOPE=[\"Read\"] and " +
       "sends a Bash tool call; asserts gate=true, permissionDecision='ask'. " +
@@ -205,10 +205,10 @@ export const SECURITY_CONTROLS: SecurityControl[] = [
     what_it_protects:
       "Bypass-permission governance: an out-of-scope tool call cannot slip through " +
       "under bypassPermissions mode when the run is in a non-interactive autonomy posture.",
-    enforcer_file: "hooks/lib/security/enforce.ts",
+    enforcer_file: "src/domains/security/policy/enforce.ts",
     enforcer_function: "effectiveBypassPolicy",
     enforcer_kind: "code",
-    hostile_test: "hooks/__tests__/security-enforce.test.ts",
+    hostile_test: "src/domains/security/policy/enforce.test.ts",
     anti_vacuity_control:
       "Test 'auto_approve forces bypass_permissions_policy to deny' asserts effectiveBypassPolicy " +
       "('audit', 'auto_approve').policy === 'deny' and .forced === true. " +
@@ -235,7 +235,7 @@ export const SECURITY_CONTROLS: SecurityControl[] = [
       "NOT go through scrubbedWrite — it is covered by the SHARE-TIME scrubber SEC-08 (scrub.ts " +
       "walkDir redacts the full run tree before git share; run.yaml is in the SEC-10 share-set). " +
       "Defense-in-depth: write-time (SEC-06, high-risk surfaces) + share-time (SEC-08, whole tree).",
-    enforcer_file: "hooks/lib/security/scrubbed-write.ts",
+    enforcer_file: "src/domains/security/scrub/scrubbed-write.ts",
     enforcer_function: "scrubbedWrite",
     enforcer_kind: "code",
     disposition: "block",
@@ -259,7 +259,7 @@ export const SECURITY_CONTROLS: SecurityControl[] = [
       "Secret tokens/API keys in any scrubbed surface: 5-group built-in redaction " +
       "(token-shape, home-dir, key=value, high-entropy, truncation) always runs; " +
       "operator custom patterns are additive on top.",
-    enforcer_file: "hooks/lib/security/secrets.ts",
+    enforcer_file: "src/domains/security/scrub/secrets.ts",
     enforcer_function: "applySecretsPolicy",
     enforcer_kind: "code",
     hostile_test: "hooks/__tests__/security-secrets.test.ts",
@@ -324,13 +324,13 @@ export const SECURITY_CONTROLS: SecurityControl[] = [
       "Share-set drift: if scrub.ts and audit.ts use different share-set definitions " +
       "a file could be audited-green but escape scrubbing (or vice versa). The " +
       "single-source inShareSet() makes them identical by construction.",
-    enforcer_file: "scripts/lib/shared/share-set.ts",
+    enforcer_file: "src/domains/security/policy/share-set.ts",
     enforcer_function: "inShareSet",
     enforcer_kind: "code",
-    hostile_test: "src/domains/security/share-set-parity.test.ts",
+    hostile_test: "src/domains/security/policy/share-set-parity.test.ts",
     anti_vacuity_control:
       "share-set-parity.test.ts asserts that exactly ONE source file exports inShareSet " +
-      "and that both scrub.ts and audit.ts import from scripts/lib/shared/share-set, " +
+      "and that both scrub.ts and audit.ts import inShareSet from src/domains/security, " +
       "not from a local copy. A planted local redefinition would fail the single-source check.",
   },
 
@@ -345,10 +345,10 @@ export const SECURITY_CONTROLS: SecurityControl[] = [
       "Prototype-pollution via config merge: keys __proto__, prototype, and constructor " +
       "are blocked at every deepMerge call (settings-resolver, read-guild-config, config-cmd) " +
       "by consulting PROTO_POISON_KEYS from the single-source safe-object.ts.",
-    enforcer_file: "scripts/lib/shared/safe-object.ts",
+    enforcer_file: "src/domains/security/policy/safe-object.ts",
     enforcer_function: "isProtoPoisonKey",
     enforcer_kind: "code",
-    hostile_test: "src/domains/security/safe-object-parity.test.ts",
+    hostile_test: "src/domains/security/policy/safe-object-parity.test.ts",
     anti_vacuity_control:
       "Test '(B) anti-vacuity control: a set missing constructor disagrees' asserts that " +
       "a DIVERGENT set (missing 'constructor') differs from the canonical set on that key, " +
@@ -367,10 +367,10 @@ export const SECURITY_CONTROLS: SecurityControl[] = [
       "MCP tool-description rug-pull / line-jumping prompt-injection: a malicious " +
       "MCP server that silently mutates a tool description after the operator pinned it " +
       "is detected by SHA-256 hash comparison (verifyMcpDescription).",
-    enforcer_file: "hooks/lib/security/mcp-hash-pin.ts",
+    enforcer_file: "src/domains/security/mcp/mcp-hash-pin.ts",
     enforcer_function: "verifyMcpDescription",
     enforcer_kind: "code",
-    hostile_test: "hooks/__tests__/security-mcp-hash-pin.test.ts",
+    hostile_test: "src/domains/security/mcp/mcp-hash-pin.test.ts",
     anti_vacuity_control:
       "Test 'mismatch when live description differs from pin' feeds pinned=sha256('original') " +
       "but liveDescription='mutated description' and asserts status==='mismatch'. " +
@@ -393,10 +393,10 @@ export const SECURITY_CONTROLS: SecurityControl[] = [
       "Template producer self-edit (AC37): the instantiate-template CLI must never " +
       "write into runtime permission/skill/agent surfaces — even via a symlink escape, " +
       "path traversal in --slug, or a consuming-repo runtime tree via --out-dir.",
-    enforcer_file: "scripts/instantiate-template.ts",
+    enforcer_file: "src/runtime/cli/instantiate-template.ts",
     enforcer_function: "assertNotRuntimeTree",
     enforcer_kind: "code",
-    hostile_test: "scripts/instantiate-template.test.ts",
+    hostile_test: "src/runtime/cli/instantiate-template.test.ts",
     anti_vacuity_control:
       "Test feeds --out-dir=skills and asserts writeSkeletonPair throws with message " +
       "containing 'AC37'. A normal --out-dir=.guild target asserts no throw, proving " +
@@ -415,7 +415,7 @@ export const SECURITY_CONTROLS: SecurityControl[] = [
       "secret_scrub_blocked, injection_attempt_detected, recall_quarantine, etc.) is " +
       "appended as a guild.security_event.v1 record and the `detail` field is pre-scrubbed " +
       "(redactField) so a violation record can never itself leak a secret.",
-    enforcer_file: "hooks/lib/security/events.ts",
+    enforcer_file: "src/domains/security/events/events.ts",
     enforcer_function: "buildSecurityEvent",
     enforcer_kind: "code",
     hostile_test: "hooks/__tests__/security-events.test.ts",
@@ -435,7 +435,7 @@ export const SECURITY_CONTROLS: SecurityControl[] = [
       "Hostile .guild/settings.json security blocks: an out-of-enum " +
       "bypass_permissions_policy or fail_mode_durable, a non-array env_allowlist, or a " +
       "non-string MCP hash cannot widen policy; each falls back to the canonical default.",
-    enforcer_file: "src/domains/security/config.ts",
+    enforcer_file: "src/domains/security/policy/config.ts",
     enforcer_function: "parseSecurityConfig",
     enforcer_kind: "code",
     hostile_test: "hooks/__tests__/security-config.test.ts",
@@ -455,17 +455,17 @@ export const SECURITY_CONTROLS: SecurityControl[] = [
       "Prompt-injection via the model-callable guild-memory MCP tools: wiki_search " +
       "excerpts, wiki_get bodies and frontmatter, and wiki_list titles are quarantined " +
       "or trust-tier wrapped before they leave the server.",
-    enforcer_file: "src/runtime/mcp/guild-memory/index.ts",
+    enforcer_file: "src/runtime/mcp/knowledge/index.ts",
     enforcer_function: "protectPage / protectMeta (protectChunks, protectFields)",
     enforcer_kind: "code",
-    hostile_test: "mcp-servers/guild-memory/__tests__/recall-protect.test.ts",
+    hostile_test: "src/runtime/mcp/knowledge/__tests__/recall-protect.test.ts",
     hostile_test_titles: [
       "wiki_search quarantines an injected page and wraps clean excerpts",
       "wiki_get quarantines an injected page and returns no raw body or frontmatter",
       "wiki_list never returns an injected page's title raw",
     ],
     wrap_check: {
-      file: "src/runtime/mcp/guild-memory/index.ts",
+      file: "src/runtime/mcp/knowledge/index.ts",
       primitives: ["protectChunks", "protectFields"],
       import_from: "domains/knowledge",
       wrappers: ["protectPage", "protectMeta"],
@@ -488,10 +488,10 @@ export const SECURITY_CONTROLS: SecurityControl[] = [
       "Prompt-injection via the model-callable guild-telemetry MCP tools: run-record " +
       "free text from trace_summary, trace_query, trace_list_runs and trace_cost_rollup " +
       "is quarantined or untrusted-wrapped before it leaves the server.",
-    enforcer_file: "src/runtime/mcp/guild-telemetry/index.ts",
+    enforcer_file: "src/runtime/mcp/telemetry/index.ts",
     enforcer_function: "protectRunValue / summaryResult (protectFields)",
     enforcer_kind: "code",
-    hostile_test: "mcp-servers/guild-telemetry/__tests__/recall-protect.test.ts",
+    hostile_test: "src/runtime/mcp/telemetry/__tests__/recall-protect.test.ts",
     hostile_test_titles: [
       "trace_query quarantines injected free text and wraps clean prompts",
       "trace_summary never returns an injected stored summary raw",
@@ -499,7 +499,7 @@ export const SECURITY_CONTROLS: SecurityControl[] = [
       "trace_cost_rollup never returns injected bucket keys raw",
     ],
     wrap_check: {
-      file: "src/runtime/mcp/guild-telemetry/index.ts",
+      file: "src/runtime/mcp/telemetry/index.ts",
       primitives: ["protectFields"],
       import_from: "domains/knowledge",
       wrappers: ["protectRunValue", "summaryResult"],

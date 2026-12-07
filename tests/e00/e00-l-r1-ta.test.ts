@@ -27,13 +27,13 @@ import * as crypto from "crypto";
 import * as fs from "fs";
 import * as path from "path";
 
-import { TmuxTaskCellWorkerPort, TmuxTeamBackend, processStartOf, terminateBoundPane, tmuxServerIdentity } from "../../scripts/lib/host/tmux-backend";
-import { resolveAdoptedDefinition } from "../../scripts/task-cell-controller";
+import { TmuxTaskCellWorkerPort, TmuxTeamBackend, processStartOf, terminateBoundPane, tmuxServerIdentity } from "../../src/domains/dispatch/index";
+import { resolveAdoptedDefinition } from "../../src/runtime/cli/task-cell-controller-cli";
 import {
   buildAcceptance, buildTaskCell, markAttemptOrphaned, readAttemptForInstance, runDeterministicFloor, writeAcceptanceRecord, writeTaskCell,
   type TaskCellDispatchInput,
 } from "../../src/domains/dispatch";
-import { taskCellPaths } from "../../src/domains/dispatch";
+import { taskCellPaths } from "../../src/domains/state";
 import { loadRunBinding, mintRunBinding } from "../../src/domains/lifecycle";
 import { PLUGIN, ownChild, ownedTempDir, teardownOwned } from "./support/e00-harness";
 import { TEST_PROFILE_HASH, TEST_TYPE_HASH, adoptDefinition } from "./support/adopted-definition";
@@ -375,7 +375,7 @@ const sessionWith = (runId: string, paneId: string) => ({ run_id: runId, backend
 
 /** The author-plane runner for the launcher CLI (process.execPath is node under bun test). */
 const BUN = (globalThis as { Bun?: { which(n: string): string | null } }).Bun?.which("bun") ?? "bun";
-function launcherArgs(op: "--reap" | "--dismiss-completed", root: string, runId: string) { return [path.join(PLUGIN, "scripts", "agent-team-launcher.ts"), op, "--run-id", runId, "--cwd", root]; }
+function launcherArgs(op: "--reap" | "--dismiss-completed", root: string, runId: string) { return [path.join(PLUGIN, "src", "runtime", "cli", "agent-team-launcher.ts"), op, "--run-id", runId, "--cwd", root]; }
 function launcherEnv(e: Env): Record<string, string> {
   return { PATH: `${e.bin}:${process.env["PATH"] ?? "/usr/bin:/bin"}`, HOME: process.env["HOME"] ?? e.root, GUILD_PLUGIN_ROOT: PLUGIN };
 }

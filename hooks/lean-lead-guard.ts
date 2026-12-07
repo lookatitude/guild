@@ -16,7 +16,7 @@
  *          ADVISORY, NOT A HARD BLOCK — it never denies a tool call and
  *          never forces a specific corrective action, unlike a PreToolUse
  *          deny. It emits `hookSpecificOutput.additionalContext` (the same
- *          envelope `hooks/lib/reanchor.ts` uses for the PreCompact/
+ *          envelope `src/runtime/hooks/reanchor.ts` uses for the PreCompact/
  *          SessionStart re-anchor). Per Claude Code's Stop-hook contract,
  *          `additionalContext` on Stop IS non-error, model-visible feedback
  *          that continues the conversation for one more turn so the lead can
@@ -26,7 +26,7 @@
  *          one more turn to see the advisory and decide what to do with it;
  *          nothing about the advisory forces WHAT it does next. All detection
  *          logic (open-lane count, hands-on-edit count, compaction boundary,
- *          fire-once/override gating) lives in `hooks/lib/lean-lead-guard.ts`
+ *          fire-once/override gating) lives in `src/runtime/hooks/lean-lead-guard.ts`
  *          — this file is stdin/stdout wiring only, mirroring
  *          `hooks/pre-compact.ts` / `hooks/session-reanchor.ts`.
  *
@@ -40,15 +40,10 @@
  * Runner:  bundled to dist/lean-lead-guard.js via esbuild (hooks/package.json).
  */
 
-import { resolveGuildRoot } from "./lib/guild-root.js";
-import { resolveRunIdForTrace } from "./lib/run-trace.js";
-// Observational guard (emits a Stop additionalContext envelope; no run-tree
-// write under a redirectable identity): resolve the active run from the
-// current-run-id sentinel intake surface when GUILD_RUN_ID is absent.
-// resolveRunIdForTrace is the WRITER-identity resolver (env-only, T3b §5).
-import { locateCandidateRunId } from "./lib/hook-binding.js";
-import { evaluateLeanLeadGuard } from "./lib/lean-lead-guard.js";
-import { buildAdditionalContextEnvelope } from "./lib/reanchor.js";
+import { defineHook, hookExit, kernelStdin } from "../src/runtime/hooks/hook-io.js";
+import { resolveGuildRoot } from "../src/domains/state/index.js";
+import { evaluateLeanLeadGuard } from "../src/runtime/hooks/lean-lead-guard.js";
+import { buildAdditionalContextEnvelope, resolveActiveRunId } from "../src/runtime/hooks/reanchor.js";
 
 interface StopPayload {
   cwd?: string;
@@ -57,6 +52,8 @@ interface StopPayload {
 }
 
 async function readStdin(): Promise<string> {
+  const fromKernel = kernelStdin();
+  if (fromKernel !== null) return fromKernel;
   return new Promise((resolve) => {
     const chunks: Buffer[] = [];
     process.stdin.on("data", (c: Buffer) => chunks.push(c));
@@ -86,10 +83,8 @@ export async function main(): Promise<void> {
   const cwd = process.env["GUILD_CWD"] ?? payloadCwd ?? process.cwd();
   const guildRoot = resolveGuildRoot(cwd);
 
-  const runId =
-    resolveRunIdForTrace(guildRoot, { GUILD_RUN_ID: process.env["GUILD_RUN_ID"] }) ??
-    locateCandidateRunId(guildRoot)?.run_id ??
-    null;
+  // GUILD_RUN_ID, else the run of the event's session; no pointer file is read.
+  const runId = resolveActiveRunId(guildRoot) ?? null;
   if (!runId) return; // no active run to guard — zero noise.
 
   try {
@@ -106,11 +101,13 @@ export async function main(): Promise<void> {
   }
 }
 
-if (require.main === module) {
-  main().catch((err: unknown) => {
+export const hook = defineHook({
+  name: "lean-lead-guard",
+  main,
+  fatal: (err: unknown) => {
     process.stderr.write(
       `[lean-lead-guard] FATAL: ${err instanceof Error ? err.message : String(err)}\n`,
     );
-    process.exit(0); // never block session end
-  });
-}
+    hookExit(0); // never block session end
+  },
+});

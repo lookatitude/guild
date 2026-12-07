@@ -29,7 +29,7 @@ There is no version tree, and nothing in this flow creates one.
 
 ## Walk the stack
 
-Delegates to `scripts/rollback-walker.ts`. Without `--apply` it writes nothing:
+Delegates to `src/runtime/cli/rollback-walker.ts`. Without `--apply` it writes nothing:
 
 ```
 node "$(r='${CLAUDE_PLUGIN_ROOT}'; case $r in ('${'*) r=${CLAUDE_PLUGIN_ROOT-};; esac; printf %s "${GUILD_PLUGIN_ROOT:-${r:-$HOME/.local/share/guild/dist/claude-code}}")/runtime/scripts/rollback-walker.js" --skill <key> --steps <n> --cwd <repo-root>

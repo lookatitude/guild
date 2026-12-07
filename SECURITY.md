@@ -15,7 +15,7 @@ This document explains the trust model and how we handle security.
   the Guild docs site → `https://guildstack.dev/docs/architecture` for each event's purpose.
 - **Tooling scripts** under `scripts/` run only when invoked by a skill
   or by `/guild evolve`, `/guild rollback`, etc. They are not auto-run.
-- **MCP servers** under `mcp-servers/` run as long-lived stdio subprocesses
+- **MCP servers** under `src/runtime/mcp/` run as long-lived stdio subprocesses
   when Claude Code loads the plugin. Both are **read-only** — verified
   mechanically (no `writeFile` / `appendFile` calls in `src/`).
 - **Skills** are Markdown with YAML frontmatter. They contain no
@@ -40,6 +40,24 @@ This document explains the trust model and how we handle security.
   `.guild/wiki/` are **project-local** and never leave your machine.
 - No auto-updates. Version changes flow through the standard
   `/plugin update guild@guild` path under your explicit control.
+
+### The authorization table
+
+Guild's PreToolUse hook decides each tool call from one table, keyed by actor
+(the lead session, a lane worker, or a machinery agent), resource class (every
+storage area names one), and operation (read, write, call a project tool,
+approve one). Each cell is allow, ask, or deny, or allow under named checks;
+a check that cannot run is a deny. The table lives in
+`src/domains/security/policy/authorization.ts`.
+
+The table is a lexical check, not a sandbox. It reads the tool name, the paths
+and commands the call names, and the actor the host and environment report. It
+stops mistakes by cooperating agents. It does not contain a hostile process: a
+shell command can reach a file without naming it, and an agent that controls
+its own environment can claim another actor. Isolation against untrusted code
+is the host's job (its sandbox and permission prompts), not Guild's. The real
+pin on a project tool is its approval digest, which is checked when the tool
+runs.
 
 ### The `/guild audit` command
 

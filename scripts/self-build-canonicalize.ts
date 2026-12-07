@@ -4,7 +4,7 @@ import {
   federateSelfBuildDefinitions,
   prepareSelfBuildRollbackBundle,
   runSelfBuildRollbackDrill,
-} from "./lib/capability/self-build-canonicalize";
+} from "../src/domains/distribution";
 
 function value(args: string[], name: string): string | null { const i = args.indexOf(name); return i >= 0 && typeof args[i + 1] === "string" ? args[i + 1] : null; }
 export function main(args: string[]): number {

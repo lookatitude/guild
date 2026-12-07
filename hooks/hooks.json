@@ -5,23 +5,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/bootstrap.sh\""
-          },
-          {
-            "type": "command",
-            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/dist/detect-guild-version.js\""
-          },
-          {
-            "type": "command",
-            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/dist/update-check.js\""
-          },
-          {
-            "type": "command",
-            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/dist/using-guild-bootstrap.js\""
-          },
-          {
-            "type": "command",
-            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/dist/session-reanchor.js\""
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/guild-hook.sh\" SessionStart"
           }
         ]
       }
@@ -31,15 +15,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/check-skill-coverage.sh\""
-          },
-          {
-            "type": "command",
-            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/dist/capture-telemetry.js\""
-          },
-          {
-            "type": "command",
-            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/dist/run-trace-start.js\""
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/guild-hook.sh\" UserPromptSubmit"
           }
         ]
       }
@@ -50,7 +26,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/dist/pre-tool-use.js\""
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/guild-hook.sh\" PreToolUse"
           }
         ]
       }
@@ -61,24 +37,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/dist/capture-telemetry.js\""
-          },
-          {
-            "type": "command",
-            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/dist/post-tool-use.js\""
-          }
-        ]
-      },
-      {
-        "matcher": "Write|Edit",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/dist/comms-format-lint.js\""
-          },
-          {
-            "type": "command",
-            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/dist/gate-outcome-writer.js\""
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/guild-hook.sh\" PostToolUse"
           }
         ]
       }
@@ -88,7 +47,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/dist/pre-compact.js\""
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/guild-hook.sh\" PreCompact"
           }
         ]
       }
@@ -98,11 +57,17 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/dist/capture-telemetry.js\""
-          },
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/guild-hook.sh\" SubagentStop"
+          }
+        ]
+      }
+    ],
+    "SubagentStart": [
+      {
+        "hooks": [
           {
             "type": "command",
-            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/dist/maybe-reflect.js\""
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/guild-hook.sh\" SubagentStart"
           }
         ]
       }
@@ -112,23 +77,17 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/dist/maybe-reflect.js\""
-          },
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/guild-hook.sh\" Stop"
+          }
+        ]
+      }
+    ],
+    "SessionEnd": [
+      {
+        "hooks": [
           {
             "type": "command",
-            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/dist/run-trace-close.js\""
-          },
-          {
-            "type": "command",
-            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/dist/learning-backstop.js\""
-          },
-          {
-            "type": "command",
-            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/dist/lean-lead-guard.js\""
-          },
-          {
-            "type": "command",
-            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/dist/lifecycle-gate.js\""
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/guild-hook.sh\" SessionEnd"
           }
         ]
       }
@@ -138,7 +97,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/agent-team/dist/task-created.js\""
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/guild-hook.sh\" TaskCreated"
           }
         ]
       }
@@ -148,7 +107,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/agent-team/dist/task-completed.js\""
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/guild-hook.sh\" TaskCompleted"
           }
         ]
       }
@@ -158,7 +117,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/agent-team/dist/teammate-idle.js\""
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/guild-hook.sh\" TeammateIdle"
           }
         ]
       }

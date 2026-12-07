@@ -332,7 +332,7 @@ const SKILL_FOLDED: Record<string, string> = {
 
 /**
  * Live module -> its domain home. The map is NOT restated here: it is the shipped
- * `MODULE_TO_DOMAIN` from the distribution domain (src/domains/distribution/domain-fold.ts),
+ * `MODULE_TO_DOMAIN` from the distribution domain (src/domains/distribution/inventory/domain-fold.ts),
  * so the fold has exactly one source and the coverage file records it as data (KTD36).
  */
 const MODULE_TO_DOMAIN: Record<string, string> = Object.fromEntries(SHIPPED_MODULE_TO_DOMAIN);
@@ -519,7 +519,8 @@ function domainSurfaces(): Map<string, Set<string>> {
  * The `src/modules/<id>` public surfaces, frozen when T16 deleted the shims: a
  * pre-change id never vanishes (KTD36), and git history holds the shims themselves.
  * A bare name targets the same name in the module's fold domain; `name=>d#n` is a
- * name the fold renamed or re-homed.
+ * name the fold renamed or re-homed; `name=>retired:<why>` is an export deleted
+ * on purpose (the id stays, with disposition `deleted`).
  */
 const MODULE_FOLD_ROWS = path.join(ROOT, "scripts/lint/module-fold-rows.json");
 
@@ -539,6 +540,14 @@ function moduleExports(): Entry[] {
     }
     for (const row of rows) {
       const [name, target] = row.split("=>");
+      // `name=>retired:<why>`: the export was deleted on purpose. The id stays.
+      if (target?.startsWith("retired:")) {
+        out.push({
+          id: `module:${m}#${name}`, kind: "module_export", target,
+          disposition: "deleted", note: target.slice("retired:".length),
+        });
+        continue;
+      }
       out.push({
         id: `module:${m}#${name}`, kind: "module_export",
         target: `domain:${target ?? `${domain}#${name}`}`, disposition: "domain-fold",

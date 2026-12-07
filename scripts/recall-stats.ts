@@ -28,8 +28,8 @@
 
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { durableGuildDir } from "./lib/state/storage";
-import { ensureStorageLayout } from "./lib/state/ensure-storage-layout";
+import { durableGuildDir } from "../src/domains/state";
+import { ensureStorageLayout } from "../src/domains/state/index";
 
 export const RECALL_DECISION_SCHEMA = "guild.trace.recall_decision.v1";
 
@@ -237,7 +237,7 @@ function parseJsonlEvents(filePath: string): RecallDecisionRecord[] {
 
 /** Extract the `guild.handoff.v2` fenced JSON from a receipt's markdown. */
 function extractHandoffFence(content: string): Record<string, unknown> | null {
-  // Mirror of hooks/lib/handoff-v2.ts:extractHandoffEnvelope (kept local so
+  // Mirror of src/domains/lifecycle/documents/handoff-v2.ts:extractHandoffEnvelope (kept local so
   // recall-stats stays self-contained, as reaping.ts does the same).
   const m = /```guild\.handoff\.v2\s*\n([\s\S]*?)```/.exec(content);
   if (!m) return null;

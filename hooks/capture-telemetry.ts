@@ -97,24 +97,22 @@
  *   cat /tmp/guild-smoke/.guild/runs/test-run/events.ndjson
  */
 
+import { defineHook, hookExit } from "../src/runtime/hooks/hook-io.js";
 import * as fs from "fs";
 import * as path from "path";
 import * as crypto from "crypto";
-import { resolveGuildRoot } from "./lib/guild-root.js";
-import {
-  emitClaudeHookEvent,
-  readHookStdin,
-  type GuildHookEvent,
-} from "./lib/guild-hook-event.js";
+import { resolveGuildRoot } from "../src/domains/state/index.js";
+import { emitClaudeHookEvent, type GuildHookEvent } from "../src/domains/kernel/index.js";
+import { readHookStdin } from "../src/runtime/hooks/hook-io.js";
 
 // ── v2 security ADR (D-SECRETS): scrub the one raw free-text field that lands
 // in telemetry (the UserPromptSubmit prompt) through the built-in redaction +
 // the operator's secrets_policy.redaction_patterns, honoring fail_mode_telemetry.
 // Schema/settings bound BY POINTER — see lib/security/* headers.
-import { authorizeHookWrite, formatBindingRejected } from "./lib/hook-binding.js";
-import { readSecurityConfig } from "./lib/security/config.js";
-import { applySecretsPolicy, resolveTelemetryField } from "./lib/security/secrets.js";
-import { appendSecurityEvent, buildSecurityEvent, resolveRunDir } from "./lib/security/events.js";
+import { authorizeHookWrite, formatBindingRejected } from "../src/runtime/hooks/hook-binding.js";
+import { readSecurityConfig } from "../src/domains/security";
+import { applySecretsPolicy, resolveTelemetryField } from "../src/domains/security";
+import { appendSecurityEvent, buildSecurityEvent, resolveRunDir } from "../src/domains/security";
 import {
   emitTraceEvent,
   makeAnalysisTraceEvent,
@@ -133,11 +131,11 @@ import {
   resolveTraceV2Fields,
   writePayloadSidecar,
   type TraceTokens,
-} from "./lib/trace-v2.js";
+} from "../src/domains/telemetry/index.js";
 // T10 (KTD23/R45): the layout bootstrap, fail-open wrapper for hook entries.
-import { ensureStorageLayout } from "./lib/ensure-layout.js";
-import { runDirOverride } from "./lib/run-dir-override.js";
-import { durableGuildDir } from "../src/domains/state";
+import { ensureStorageLayout } from "../src/runtime/hooks/ensure-layout.js";
+import { runDirOverride } from "../src/domains/state/index.js";
+import { durableGuildDir, guardRunWrite } from "../src/domains/state";
 
 // ── Types ──────────────────────────────────────────────────────────────────
 
@@ -231,7 +229,7 @@ async function main(): Promise<void> {
   } catch {
     // Invalid JSON — log to stderr and exit 0 (must not block)
     process.stderr.write("[capture-telemetry] WARN: invalid JSON on stdin; skipping.\n");
-    process.exit(0);
+    hookExit(0);
   }
 
   // Resolve run context — explicit binding env ONLY, verified before any
@@ -251,7 +249,7 @@ async function main(): Promise<void> {
   }
 
   const runId = resolveBoundRunId(cwd);
-  if (runId === null) process.exit(0); // fail closed: no write, never block the session
+  if (runId === null) hookExit(0); // fail closed: no write, never block the session
 
   // Build event
   const eventName = payload.hook_event_name ?? "PostToolUse";
@@ -367,8 +365,8 @@ async function main(): Promise<void> {
 
   Object.assign(
     event,
-    pruneUndefined(
-      resolveTraceV2Fields({
+    pruneUndefined({
+      ...resolveTraceV2Fields({
         runId,
         eventType: eventName,
         ts,
@@ -377,7 +375,7 @@ async function main(): Promise<void> {
         tokens,
         payloadRef,
       }),
-    ),
+    }),
   );
 
   // ── HK-01/HK-02: route to CANONICAL logs/v1.4-events.jsonl (primary) ─────
@@ -398,8 +396,10 @@ async function main(): Promise<void> {
 
   if (eventName !== "PostToolUse") {
     try {
-      fs.mkdirSync(logsDir, { recursive: true });
-      fs.appendFileSync(canonicalFile, eventLine, "utf8");
+      guardRunWrite(canonicalFile, () => {
+        fs.mkdirSync(logsDir, { recursive: true });
+        fs.appendFileSync(canonicalFile, eventLine, "utf8");
+      });
     } catch (err) {
       process.stderr.write(
         `[capture-telemetry] ERROR: failed to write to canonical log (${canonicalFile}): ${
@@ -454,8 +454,10 @@ async function main(): Promise<void> {
 
   // Legacy mirror — best-effort; a mirror failure is informational only.
   try {
-    fs.mkdirSync(runsDir, { recursive: true });
-    fs.appendFileSync(legacyFile, eventLine, "utf8");
+    guardRunWrite(legacyFile, () => {
+      fs.mkdirSync(runsDir, { recursive: true });
+      fs.appendFileSync(legacyFile, eventLine, "utf8");
+    });
   } catch (err) {
     process.stderr.write(
       `[capture-telemetry] WARN: mirror write to events.ndjson failed: ${
@@ -465,9 +467,13 @@ async function main(): Promise<void> {
   }
 }
 
-main().catch((err: unknown) => {
-  process.stderr.write(
-    `[capture-telemetry] FATAL: ${err instanceof Error ? err.message : String(err)}\n`
-  );
-  process.exit(0); // Exit 0 always
+export const hook = defineHook({
+  name: "capture-telemetry",
+  main,
+  fatal: (err: unknown) => {
+    process.stderr.write(
+      `[capture-telemetry] FATAL: ${err instanceof Error ? err.message : String(err)}\n`
+    );
+    hookExit(0); // Exit 0 always
+  },
 });

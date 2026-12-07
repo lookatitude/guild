@@ -1,0 +1,406 @@
+{
+  "$comment": "Every Guild function that writes under .guild/runs/<run>/, with its writer kind (authority channel). lint/run-writers.ts fails on a writer missing here, a row that names no writer, or a binding_writer with a write outside withRunWrite / guardRunWrite.",
+  "schema_version": "guild.run_writers.v1",
+  "writers": [
+    {
+      "file": "hooks/agent-team/task-completed.ts",
+      "function": "persistInjectionAudit",
+      "kind": "controller"
+    },
+    {
+      "file": "hooks/agent-team/task-completed.ts",
+      "function": "scrubHandoffReceipt",
+      "kind": "controller"
+    },
+    {
+      "file": "hooks/capture-telemetry.ts",
+      "function": "main",
+      "kind": "binding_writer"
+    },
+    {
+      "file": "src/domains/evolve/reflect/learning-checkpoint.ts",
+      "function": "writeCheckpoint",
+      "kind": "binding_writer"
+    },
+    {
+      "file": "src/domains/dispatch/backends/backend-degradation.ts",
+      "function": "appendBackendDegradationEvent",
+      "kind": "binding_writer"
+    },
+    {
+      "file": "src/domains/dispatch/communication/bus-emit.ts",
+      "function": "emitBusEvent",
+      "kind": "binding_writer"
+    },
+    {
+      "file": "src/runtime/hooks/compaction-rehydrate.ts",
+      "function": "writeRehydrateHeartbeat",
+      "kind": "binding_writer"
+    },
+    {
+      "file": "src/domains/lifecycle/runs/record/context-compliance.ts",
+      "function": "appendComplianceLog",
+      "kind": "binding_writer"
+    },
+    {
+      "file": "src/runtime/hooks/heartbeat-write.ts",
+      "function": "writeHeartbeat",
+      "kind": "binding_writer"
+    },
+    {
+      "file": "src/runtime/hooks/lean-lead-guard.ts",
+      "function": "writeAdvisoryState",
+      "kind": "binding_writer"
+    },
+    {
+      "file": "src/runtime/hooks/lifecycle-gate.ts",
+      "function": "writeCloseState",
+      "kind": "close"
+    },
+    {
+      "file": "src/runtime/hooks/lifecycle-gate.ts",
+      "function": "writeGateState",
+      "kind": "binding_writer"
+    },
+    {
+      "file": "src/runtime/hooks/run-close.ts",
+      "function": "recoverPrematureClose",
+      "kind": "close"
+    },
+    {
+      "file": "src/runtime/hooks/run-trace.ts",
+      "function": "writeSkippedFiles",
+      "kind": "binding_writer"
+    },
+    {
+      "file": "src/domains/dispatch/communication/task-completed-notice.ts",
+      "function": "writeExclusiveNotice",
+      "kind": "binding_writer"
+    },
+    {
+      "file": "src/domains/dispatch/backends/tier-dispatch.ts",
+      "function": "appendTierDispatchEvent",
+      "kind": "binding_writer"
+    },
+    {
+      "file": "src/runtime/hooks/verify-after-edit.ts",
+      "function": "openLog",
+      "kind": "binding_writer"
+    },
+    {
+      "file": "src/runtime/hooks/verify-after-edit.ts",
+      "function": "writeRungRecord",
+      "kind": "binding_writer"
+    },
+    {
+      "file": "hooks/maybe-reflect.ts",
+      "function": "writeStubSummary",
+      "kind": "binding_writer"
+    },
+    {
+      "file": "hooks/post-tool-use.ts",
+      "function": "runGuildArtifactScrub",
+      "kind": "host_tool"
+    },
+    {
+      "file": "src/runtime/cli/agent-team-launcher-support.ts",
+      "function": "writeManifest",
+      "kind": "controller"
+    },
+    {
+      "file": "scripts/dashboard-launch.ts",
+      "function": "launchDashboard",
+      "kind": "binding_writer"
+    },
+    {
+      "file": "scripts/dot-guild/convert/convert.ts",
+      "function": "convertLegacyRuns",
+      "kind": "reconcile"
+    },
+    {
+      "file": "scripts/dot-guild/scrub.ts",
+      "function": "processRun",
+      "kind": "reconcile"
+    },
+    {
+      "file": "scripts/host-smoke.ts",
+      "function": "main",
+      "kind": "binding_writer"
+    },
+    {
+      "file": "src/domains/distribution/capability/compatibility-loader.ts",
+      "function": "readCompatibilityAsset",
+      "kind": "binding_writer"
+    },
+    {
+      "file": "src/domains/distribution/capability/migration-evidence-support.ts",
+      "function": "createMigrationObservation",
+      "kind": "binding_writer"
+    },
+    {
+      "file": "src/domains/telemetry/capture/emit-readback-degradation.ts",
+      "function": "emitReadbackDegradation",
+      "kind": "binding_writer"
+    },
+    {
+      "file": "src/domains/telemetry/capture/emit-remote-orphan.ts",
+      "function": "emitRemoteOrphan",
+      "kind": "binding_writer"
+    },
+    {
+      "file": "src/runtime/cli/session-verbs.ts",
+      "function": "ensure",
+      "kind": "binding_writer"
+    },
+    {
+      "file": "scripts/lint/hot-path-budget.ts",
+      "function": "makeActiveRunFixture",
+      "kind": "run_start"
+    },
+    {
+      "file": "scripts/shadow-mode.ts",
+      "function": "main",
+      "kind": "binding_writer"
+    },
+    {
+      "file": "scripts/trace-summarize.ts",
+      "function": "summarizeRun",
+      "kind": "binding_writer"
+    },
+    {
+      "file": "scripts/wiki-promote.ts",
+      "function": "runWikiPromoteCli",
+      "kind": "run_start"
+    },
+    {
+      "file": "scripts/wiki-write.ts",
+      "function": "runWikiWriteCli",
+      "kind": "run_start"
+    },
+    {
+      "file": "src/domains/config/policy/independence-record.ts",
+      "function": "persistIndependenceAdjudication",
+      "kind": "binding_writer"
+    },
+    {
+      "file": "src/domains/config/models/inspection-persist.ts",
+      "function": "persistInspectionReport",
+      "kind": "binding_writer"
+    },
+    {
+      "file": "src/domains/config/models/model-resolver.ts",
+      "function": "persistResolutionReceipt",
+      "kind": "binding_writer"
+    },
+    {
+      "file": "src/domains/lifecycle/intake/session-binding.ts",
+      "function": "bindSession",
+      "kind": "run_start"
+    },
+    {
+      "file": "src/domains/lifecycle/intake/session-binding.ts",
+      "function": "bindSessionForRun",
+      "kind": "run_start"
+    },
+    {
+      "file": "src/domains/dispatch/communication/artifact-bus.ts",
+      "function": "casPut",
+      "kind": "binding_writer"
+    },
+    {
+      "file": "src/domains/dispatch/communication/artifact-bus.ts",
+      "function": "processFanout",
+      "kind": "binding_writer"
+    },
+    {
+      "file": "src/domains/dispatch/communication/artifact-bus.ts",
+      "function": "publish",
+      "kind": "binding_writer"
+    },
+    {
+      "file": "src/domains/dispatch/communication/artifact-bus.ts",
+      "function": "withLock",
+      "kind": "binding_writer"
+    },
+    {
+      "file": "src/domains/dispatch/backends/task-assignment.ts",
+      "function": "writeTaskAssignment",
+      "kind": "controller"
+    },
+    {
+      "file": "src/domains/evolve/pipeline/evolve-apply.ts",
+      "function": "applyEvolveDelta",
+      "kind": "binding_writer"
+    },
+    {
+      "file": "src/domains/knowledge/write/harvest.ts",
+      "function": "commitWikiPage",
+      "kind": "binding_writer"
+    },
+    {
+      "file": "src/domains/knowledge/write/harvest.ts",
+      "function": "revertHarvest",
+      "kind": "binding_writer"
+    },
+    {
+      "file": "src/domains/knowledge/retrieval/recall-protect.ts",
+      "function": "emitRecallQuarantineEvent",
+      "kind": "binding_writer"
+    },
+    {
+      "file": "src/domains/knowledge/retrieval/retrieval-spool.ts",
+      "function": "sweepRetrievalSpool",
+      "kind": "reconcile"
+    },
+    {
+      "file": "src/domains/telemetry/trace/event-log-sidecar.ts",
+      "function": "mutateSidecar",
+      "kind": "binding_writer"
+    },
+    {
+      "file": "src/domains/telemetry/trace/event-log-writer.ts",
+      "function": "appendEvent",
+      "kind": "binding_writer"
+    },
+    {
+      "file": "src/domains/telemetry/trace/event-log-writer.ts",
+      "function": "rotateLocked",
+      "kind": "binding_writer"
+    },
+    {
+      "file": "src/domains/lifecycle/phases/gate-inputs.ts",
+      "function": "writeGateManifest",
+      "kind": "binding_writer"
+    },
+    {
+      "file": "src/domains/lifecycle/runs/controller/managed-run.ts",
+      "function": "runManagedWorker",
+      "kind": "controller"
+    },
+    {
+      "file": "src/domains/lifecycle/runs/controller/run-controller.ts",
+      "function": "openRunController",
+      "kind": "controller"
+    },
+    {
+      "file": "src/domains/lifecycle/runs/record/run-lifecycle.ts",
+      "function": "materializeRunStart",
+      "kind": "run_start"
+    },
+    {
+      "file": "src/domains/lifecycle/runs/record/run-lifecycle.ts",
+      "function": "startRun",
+      "kind": "run_start"
+    },
+    {
+      "file": "src/domains/lifecycle/runs/record/run-provenance.ts",
+      "function": "writePluginConfigSnapshot",
+      "kind": "run_start"
+    },
+    {
+      "file": "src/domains/lifecycle/runs/record/run-provenance.ts",
+      "function": "writeResolvedSettingsSnapshot",
+      "kind": "run_start"
+    },
+    {
+      "file": "src/domains/lifecycle/runs/record/run-meta.ts",
+      "function": "writeRunMeta",
+      "kind": "run_start"
+    },
+    {
+      "file": "src/domains/lifecycle/runs/record/run-share.ts",
+      "function": "exportRunShare",
+      "kind": "reconcile"
+    },
+    {
+      "file": "src/domains/lifecycle/runs/record/run-state.ts",
+      "function": "markLaneDead",
+      "kind": "binding_writer"
+    },
+    {
+      "file": "src/domains/lifecycle/runs/record/run-state.ts",
+      "function": "writeRunStateAtomic",
+      "kind": "binding_writer"
+    },
+    {
+      "file": "src/domains/lifecycle/intake/session-intake.ts",
+      "function": "recordClassSuggestion",
+      "kind": "binding_writer"
+    },
+    {
+      "file": "src/domains/lifecycle/runs/record/session-run.ts",
+      "function": "quarantineFailedStart",
+      "kind": "run_start"
+    },
+    {
+      "file": "src/domains/telemetry/trace/trace-v2.ts",
+      "function": "writePayloadSidecar",
+      "kind": "binding_writer"
+    },
+    {
+      "file": "src/domains/lifecycle/workflows/graphs/transition-journal.ts",
+      "function": "append",
+      "kind": "binding_writer"
+    },
+    {
+      "file": "src/domains/lifecycle/workflows/graphs/transition-journal.ts",
+      "function": "replaceCursor",
+      "kind": "binding_writer"
+    },
+    {
+      "file": "src/domains/lifecycle/runs/controller/worker-claims.ts",
+      "function": "writeClaimFile",
+      "kind": "worker_claim"
+    },
+    {
+      "file": "src/domains/lifecycle/workflows/graphs/workflow-router.ts",
+      "function": "writeWorkflowCursor",
+      "kind": "controller"
+    },
+    {
+      "file": "src/domains/security/events/events.ts",
+      "function": "appendSecurityEvent",
+      "kind": "binding_writer"
+    },
+    {
+      "file": "src/domains/security/scrub/scrubbed-write.ts",
+      "function": "proseWrite",
+      "kind": "binding_writer"
+    },
+    {
+      "file": "src/domains/security/scrub/scrubbed-write.ts",
+      "function": "scrubbedWrite",
+      "kind": "binding_writer"
+    },
+    {
+      "file": "src/domains/security/scrub/scrubbed-write.ts",
+      "function": "writeScrubApprovalRequest",
+      "kind": "binding_writer"
+    },
+    {
+      "file": "src/domains/state/migrations/upgrade-steps.ts",
+      "function": "apply",
+      "kind": "reconcile"
+    },
+    {
+      "file": "src/domains/state/storage/run-kind.ts",
+      "function": "claimRunKind",
+      "kind": "run_start"
+    },
+    {
+      "file": "src/domains/teams/compose/dispatch-approval.ts",
+      "function": "recordApprovalOverride",
+      "kind": "binding_writer"
+    },
+    {
+      "file": "src/domains/teams/compose/station-signals.ts",
+      "function": "writeRunArtifact",
+      "kind": "controller"
+    },
+    {
+      "file": "src/domains/telemetry/capture/guild-trace-emit.ts",
+      "function": "emitTraceEvent",
+      "kind": "binding_writer"
+    }
+  ]
+}

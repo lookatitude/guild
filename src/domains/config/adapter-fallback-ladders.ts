@@ -64,6 +64,15 @@ export const FALLBACK_LADDER_TABLE: Record<AdapterSurface, Record<HostId, Rung>>
     kiro: "bridged",
     qoder: "bridged",
     trae: "bridged",
+    // added in 3.4.0 (INFERRED): the CLIs take the wrapped-CLI posture; Devin is an app
+    "gemini-cli": "wrapped",
+    "devin-desktop": "bridged",
+    "factory-droid": "wrapped",
+    "qwen-code": "wrapped",
+    "cline": "wrapped",
+    "amp": "wrapped",
+    "goose": "wrapped",
+    "aider": "wrapped",
   },
   session: {
     "claude-code-cli": "native", // session id/resume
@@ -84,6 +93,15 @@ export const FALLBACK_LADDER_TABLE: Record<AdapterSurface, Record<HostId, Rung>>
     kiro: "emulated",
     qoder: "emulated",
     trae: "emulated",
+    // added in 3.4.0 (INFERRED): the CLIs take the wrapped-CLI posture; Devin is an app
+    "gemini-cli": "emulated",
+    "devin-desktop": "emulated",
+    "factory-droid": "emulated",
+    "qwen-code": "emulated",
+    "cline": "emulated",
+    "amp": "emulated",
+    "goose": "emulated",
+    "aider": "emulated",
   },
   semantic_tool: {
     "claude-code-cli": "native", // tool names
@@ -104,6 +122,15 @@ export const FALLBACK_LADDER_TABLE: Record<AdapterSurface, Record<HostId, Rung>>
     kiro: "bridged",
     qoder: "bridged",
     trae: "bridged",
+    // added in 3.4.0 (INFERRED): the CLIs take the wrapped-CLI posture; Devin is an app
+    "gemini-cli": "bridged",
+    "devin-desktop": "bridged",
+    "factory-droid": "bridged",
+    "qwen-code": "bridged",
+    "cline": "bridged",
+    "amp": "bridged",
+    "goose": "bridged",
+    "aider": "bridged",
   },
   browser: {
     "claude-code-cli": "bridged", // chrome-devtools MCP
@@ -124,6 +151,15 @@ export const FALLBACK_LADDER_TABLE: Record<AdapterSurface, Record<HostId, Rung>>
     kiro: "degraded",
     qoder: "degraded",
     trae: "degraded",
+    // added in 3.4.0 (INFERRED): the CLIs take the wrapped-CLI posture; Devin is an app
+    "gemini-cli": "degraded",
+    "devin-desktop": "degraded",
+    "factory-droid": "degraded",
+    "qwen-code": "degraded",
+    "cline": "degraded",
+    "amp": "degraded",
+    "goose": "degraded",
+    "aider": "degraded",
   },
 };
 
@@ -147,6 +183,15 @@ export const INFERRED_HOSTS = sealSet([
   "kiro",
   "qoder",
   "trae",
+  // added in 3.4.0 (rungs not yet live-verified).
+  "gemini-cli",
+  "devin-desktop",
+  "factory-droid",
+  "qwen-code",
+  "cline",
+  "amp",
+  "goose",
+  "aider",
 ], "INFERRED_HOSTS");
 
 export function isHostInferred(host: HostId): boolean {

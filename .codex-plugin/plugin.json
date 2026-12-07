@@ -1,8 +1,8 @@
 {
   "name": "guild",
-  "version": "3.3.0",
+  "version": "3.4.0",
   "mcpServers": {
-    "guild-memory": {
+    "guild-knowledge": {
       "type": "stdio",
       "command": "node",
       "args": [

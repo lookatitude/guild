@@ -51,9 +51,9 @@ import * as path from "node:path";
 import { buildHostPackages, checkClaudeInstallSurface } from "./build-host-packages";
 // buildInventory (not the private loadInventory) — the latter WRITES
 // guild.inventory.json, the documented side effect that flakes sibling suites.
-import { buildInventory } from "./build-inventory";
-import { verifyGeneratedHostPackages } from "./verify-host-packages";
-import { renderCodexGitInstallManifest, renderCodexPluginJson } from "../src/domains/distribution/index";
+import { buildInventory } from "../src/domains/distribution";
+import { verifyGeneratedHostPackages } from "./package/verify-host-packages";
+import { renderCodexGitInstallManifest, renderCodexPluginJson } from "./package/per-host-packaging";
 
 const PLUGIN_ROOT = path.resolve(__dirname, "..");
 const MANIFEST_REL = path.join(".codex-plugin", "plugin.json");
@@ -67,14 +67,14 @@ type Entry = { type?: string; command?: string; args?: string[]; cwd?: string };
 
 /** The D-MCP id the single binary must be launched under for each server name. */
 const MCP_ID_FOR_SERVER: Record<string, string> = {
-  "guild-memory": "wiki",
+  "guild-knowledge": "wiki",
   "guild-telemetry": "trace",
 };
 
 describe("the repo-root Codex manifest declares servers Codex can actually start", () => {
   it("declares BOTH Guild MCP servers (not an empty map)", () => {
     const m = readJson(MANIFEST_REL) as { mcpServers: Record<string, Entry> };
-    expect(Object.keys(m.mcpServers).sort()).toEqual(["guild-memory", "guild-telemetry"]);
+    expect(Object.keys(m.mcpServers).sort()).toEqual(["guild-knowledge", "guild-telemetry"]);
   });
 
   it("every server uses plugin-relative args + cwd '.' — the only resolvable publishable form", () => {
@@ -263,7 +263,7 @@ describe("the renderer refuses a declaration it cannot make resolvable", () => {
 describe("Claude's contract is untouched", () => {
   it(".mcp.json still uses ${CLAUDE_PLUGIN_ROOT} for both servers", () => {
     const mcp = readJson(".mcp.json") as { mcpServers: Record<string, { args?: string[] }> };
-    expect(Object.keys(mcp.mcpServers).sort()).toEqual(["guild-memory", "guild-telemetry"]);
+    expect(Object.keys(mcp.mcpServers).sort()).toEqual(["guild-knowledge", "guild-telemetry"]);
     for (const n of Object.keys(mcp.mcpServers)) {
       // Claude DOES expand this; the Codex fix must not "fix" Claude's file.
       expect(mcp.mcpServers[n].args?.[0]).toContain("${CLAUDE_PLUGIN_ROOT}");

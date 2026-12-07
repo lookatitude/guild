@@ -53,7 +53,7 @@ type CodexReviewInput = {
 
 > **Alignment with provider detection (Unit 4).** This adapter is the **Codex
 > ADAPTER beneath the broker**, not the lifecycle front door — `--review=cross`
-> routes through `guild:review-broker`, which calls `scripts/lib/provider-detect.ts`
+> routes through `guild:review-broker`, which calls `src/domains/config/models/provider-detect.ts`
 > to decide WHO reviews. That detection models two Codex providers: `codex-plugin`
 > (this `codex:codex-rescue` adapter — `selectable` when detected) and `codex-cli`
 > (`selectable` when authed). The availability check below is the **same probe
@@ -237,7 +237,7 @@ status will believe the artifact was scrutinized N times.
 **Trail + broker disposition.** A `no_verdict` gate writes
 `final_status: no-verdict` verbatim in the trail. Like a bare `cap_hit`, that
 value is NOT in the validator's clean set, so it DELIBERATELY fails
-`scripts/verify-codex-review-trail.ts` as an audit exception — the gate did not
+`src/runtime/cli/verify-codex-review-trail.ts` as an audit exception — the gate did not
 clear and the trail says so. `guild:review-broker` must treat an adapter
 `no_verdict` as a non-clearing outcome that never resolves the gate (see that
 skill's `## Broker action by status`); it is specifically NOT mapped to the
@@ -295,7 +295,7 @@ A review that reaches the cap WITHOUT a `## SATISFIED` may still terminate
 which leaves a complete audit trail. Anything else at the cap (a bare `cap_hit`,
 or `[force-pass]` with no recorded rationale) is an **audit exception**, not a
 clean terminal: it writes its value verbatim and DELIBERATELY fails
-`scripts/verify-codex-review-trail.ts` (`## Trail format`).
+`src/runtime/cli/verify-codex-review-trail.ts` (`## Trail format`).
 
 1. **Cap + reasoned pushback recorded** — `final_status: cap-pushback-recorded`.
    The cap was hit and, rather than an unaudited force-pass, the artifact author
@@ -332,7 +332,7 @@ clean terminal: it writes its value verbatim and DELIBERATELY fails
      this exit, so a refusal can never be recorded as clean exhaustion.
 
    The trail MUST record each verification-only round and which of the four
-   exits fired, or `scripts/verify-codex-review-trail.ts` cannot tell an
+   exits fired, or `src/runtime/cli/verify-codex-review-trail.ts` cannot tell an
    exhausted allowance from an unbounded extension, nor a genuine exhaustion
    from a refusal mis-recorded as one.
 
@@ -389,7 +389,7 @@ rounds: 2
 ```
 
 **`final_status:` is the trail-completeness field** read by the SC11 validator
-`scripts/verify-codex-review-trail.ts` (per
+`src/runtime/cli/verify-codex-review-trail.ts` (per
 `.guild/wiki/standards/codex-adversarial-review.md`). It is the **persisted**
 disposition and is **distinct** from the in-memory `status` of the output shape.
 The validator accepts **exactly four clean terminal values** — two un-capped and

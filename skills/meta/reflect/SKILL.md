@@ -54,6 +54,7 @@ proposals:
   context_issues: [<specialist>/<bundle>, ...]
   followup_backlog: [<specialist>/<taskid>, ...]
 significance: low | medium | high
+lessons: [<one-sentence lesson>, ...]   # optional; analyze-runs writes each to .guild/memory/lessons/ (layout 3)
 codex_review: RAN | SKIPPED   # REQUIRED on self-build runs — see § Codex-review marker
 ---
 ```

@@ -24,17 +24,17 @@ import {
   isValidCapabilityValue,
   isCanonicalRoleSlug,
   roleSlugDedupKey,
-} from "./lib/shared/config-defaults";
-import { CONFIG_SCHEMA, getFieldSpec, isSecuritySensitiveKey } from "./lib/config-schema";
-import { coerceCapabilityBlock, validateCapability } from "./lib/core/config-cli";
+} from "../src/domains/config/index";
+import { CONFIG_SCHEMA, getFieldSpec, isSecuritySensitiveKey } from "../src/domains/config/index";
+import { coerceCapabilityBlock, validateCapability } from "../src/domains/config/index";
 import {
   advanceResolverModeOnApproval,
   mayReconcileWrite,
-} from "./lib/config-reconcile-contract";
-import { CONFIG_UI_METADATA } from "./lib/config-ui-metadata";
-import { renderAllHostConfigs } from "./lib/config-render";
-import { resolveBaselineGolden } from "./lib/permission-policy-schema";
-import { resolveSettings } from "./lib/settings-resolver";
+} from "../src/domains/config/index";
+import { CONFIG_UI_METADATA } from "../src/domains/config/index";
+import { renderAllHostConfigs } from "../src/domains/config/index";
+import { resolveBaselineGolden } from "../src/domains/security/index";
+import { resolveSettings } from "../src/domains/config/index";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
@@ -88,7 +88,12 @@ describe("S5 — the four capability keys exist in the generated schema", () => 
     // +1 (dynamic-host-model-routing T5): capability model_policy (guild.model_policy.v2).
     // +1 (#93): defaults.dispatch.block_unmarked_lanes — the backend-degradation
     // guard's strict rung, promoted from the GUILD_BLOCK_UNMARKED_LANES env flag.
-    expect(CONFIG_SCHEMA.length).toBe(143);
+    // +24 (3.4.0): models.tiers.{cheap,mid,powerful} slots for the 8 new hosts.
+    // +5 (3.4.0 run lifetime core): the lifetime.* policy keys.
+    // +6 (3.4.0 Local vectors): embeddings.{provider,endpoint,model,api_key_env,max_sensitivity,consented_destinations}.
+    // +10 (3.4.0 Remote stores): remote_store.{provider,url,namespace,repo_id,user,credential_env,query_deadline_ms,retention_seconds,max_sensitivity,consented_destinations}.
+    // +3 (3.4.0 Layout 3 release): knowledge.{query_limit,intake_limit}, runtime.bun.
+    expect(CONFIG_SCHEMA.length).toBe(191);
     expect(new Set(CONFIG_SCHEMA.map((s) => s.key)).size).toBe(CONFIG_SCHEMA.length);
   });
 });
@@ -130,7 +135,7 @@ describe("S5 — the shipped resolver_mode default and the F7 precondition", () 
     // S5 §"Hard precondition (from D04)" held this at `legacy` until candidate
     // surfacing existed, because an observe install that emits candidates nobody
     // surfaces is a silent no-op — worse than no default. That surface now ships
-    // (scripts/lib/capability/candidate-surface.ts, printed by commands/status.md,
+    // (src/domains/config/capability/candidate-surface.ts, printed by commands/status.md,
     // round-tripped from a real emission in capability-candidate-surface.test.ts),
     // so the honest default is D04's `observe`.
     expect(CAPABILITY_RESOLVER_MODE_DEFAULT).toBe("observe");
@@ -386,7 +391,7 @@ describe("S5 — UI metadata (CI-gated by config-ui-metadata-coverage.test.ts)",
 describe("S5 codex-round — the RUNTIME resolver must honor the block (BLOCKER)", () => {
   // The schema, the CLI loader and the UI all knew about `capability`, but the
   // resolver every runtime consumer actually reads — settings-resolver, backed by
-  // src/domains/config/settings-reader.ts — has its OWN closed TIER1 key
+  // src/domains/config/settings/settings-reader.ts — has its OWN closed TIER1 key
   // set and its own ResolvedConfig. It omitted `capability`, so a project that
   // configured `resolver_mode: "strict"` silently resolved to the shipped default.
   // Config that cannot be read is config that does not exist.

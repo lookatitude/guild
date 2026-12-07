@@ -60,8 +60,9 @@
 
 import * as fs from "fs";
 import * as path from "path";
-import { durableGuildDir } from "./lib/state/storage";
-import { ensureStorageLayout } from "./lib/state/ensure-storage-layout";
+import { durableGuildDir } from "../src/domains/state";
+import { ensureStorageLayout } from "../src/domains/state/index";
+import { recordReflectionLessons } from "../src/domains/knowledge";
 
 // ── Types ──────────────────────────────────────────────────────────────────
 
@@ -521,6 +522,12 @@ export function run(
 
   // Read signals
   const reflections = loadReflections(resolvedCwd, ifs);
+  // The reflection handler: lessons a reflection lists go to memory (layout 3).
+  try {
+    recordReflectionLessons(resolvedCwd);
+  } catch (e) {
+    process.stderr.write(`[analyze-runs] WARN: lessons not written: ${e instanceof Error ? e.message : String(e)}\n`);
+  }
   const handoffs = loadHandoffs(resolvedCwd, ifs);
 
   // Aggregate

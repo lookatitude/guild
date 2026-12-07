@@ -1,0 +1,11 @@
+{
+  "cwd": "/work/proj",
+  "host_event": "tool.call",
+  "threadId": "T-0000-0001",
+  "tool": "Bash",
+  "toolUseId": "toolu_1",
+  "input": {
+    "cmd": "echo probe > .guild/wiki/probe.md"
+  },
+  "hook_event_name": "PreToolUse"
+}

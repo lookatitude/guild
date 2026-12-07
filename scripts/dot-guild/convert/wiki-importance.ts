@@ -37,7 +37,7 @@
 import * as path from "path";
 import { sealSet } from "../../../src/domains/kernel";
 import type { Fs, WikiGradeRecord, ImportanceGrade } from "./types";
-import { parseYaml } from "../../lib/frontmatter";
+import { parseYaml } from "../../../src/domains/state/index";
 
 /** Marker value stamped into `graded_by:` so accepts/audits can attribute drafts. */
 export const GRADED_BY_STAMP = "guild-migrate";

@@ -10,8 +10,7 @@
   ],
   "owns": {
     "scripts": [
-      "roster-resolve",
-      "lib/roster"
+      "roster-resolve"
     ],
     "agents": [
       "advisor",

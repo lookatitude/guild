@@ -48,7 +48,7 @@ concerns remain". Do not re-introduce it.
 
 2. **Per round, in order:**
    a. Increment `L1` counter via `incrementCounter(runDir, run_id, "L1")`.
-   b. Emit `loop_round_start` event via `scripts/emit-loop-event.ts`:
+   b. Emit `loop_round_start` event via `src/runtime/cli/emit-loop-event.ts`:
       ```bash
       node "$(r='${CLAUDE_PLUGIN_ROOT}'; case $r in ('${'*) r=${CLAUDE_PLUGIN_ROOT-};; esac; printf %s "${GUILD_PLUGIN_ROOT:-${r:-$HOME/.local/share/guild/dist/claude-code}}")/runtime/scripts/emit-loop-event.js" \
         --event loop_round_start --layer L1 --lane phase:brainstorm \
@@ -59,7 +59,7 @@ concerns remain". Do not re-introduce it.
       round N-1 researcher questions).
    d. Dispatch researcher with the architect's output as the round-input.
    e. Inspect researcher's body with the sentinel detector.
-   f. Emit `loop_round_end` event via `scripts/emit-loop-event.ts`:
+   f. Emit `loop_round_end` event via `src/runtime/cli/emit-loop-event.ts`:
       ```bash
       node "$(r='${CLAUDE_PLUGIN_ROOT}'; case $r in ('${'*) r=${CLAUDE_PLUGIN_ROOT-};; esac; printf %s "${GUILD_PLUGIN_ROOT:-${r:-$HOME/.local/share/guild/dist/claude-code}}")/runtime/scripts/emit-loop-event.js" \
         --event loop_round_end --layer L1 --lane phase:brainstorm \
@@ -134,7 +134,7 @@ Per the v1.4-jsonl-schema spec (§5/§6/§11) in the separate guild-benchmark re
   `["force-pass", "extend-cap", "rework"]`; `user_choice` records the user's choice.
 - `assumption_logged` — on `force-pass` (one event per unresolved question).
 
-JSONL events are appended by `scripts/emit-loop-event.ts` (self-contained;
-writes directly to `events.ndjson`). The vendored log lib is at
-`hooks/lib/v1.4/log-jsonl.ts`. T3c has landed; `loop-jsonl-stub.ts` is no
+JSONL events are appended by `src/runtime/cli/emit-loop-event.ts` (self-contained;
+writes directly to `events.ndjson`). The log appender is
+`src/domains/telemetry/trace/event-log-writer.ts`. T3c has landed; `loop-jsonl-stub.ts` is no
 longer needed.

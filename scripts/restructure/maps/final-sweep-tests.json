@@ -1,0 +1,12 @@
+{
+  "domain": "config",
+  "moves": [
+    { "from": "src/domains/config/capability/resolver-advance-production-path.test.ts", "to": "tests/config/resolver-advance-production-path.test.ts" },
+    { "from": "src/domains/config/settings/host-native-settings-ui.test.ts", "to": "tests/config/host-native-settings-ui.test.ts" },
+    { "from": "src/domains/config/host-registry-ab.test.ts", "to": "tests/config/host-registry-ab.test.ts" },
+    { "from": "src/domains/config/host-router-registry-expanded.test.ts", "to": "tests/config/host-router-registry-expanded.test.ts" },
+    { "from": "src/domains/config/settings/host-router.test.ts", "to": "tests/config/host-router.test.ts" },
+    { "from": "src/domains/knowledge/retrieval/recall-kg-scoring-unify.test.ts", "to": "tests/knowledge/recall-kg-scoring-unify.test.ts" },
+    { "from": "src/domains/knowledge/retrieval/recall-emit.test.ts", "to": "tests/knowledge/recall-emit.test.ts" }
+  ]
+}

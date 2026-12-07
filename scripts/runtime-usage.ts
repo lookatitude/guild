@@ -21,9 +21,15 @@ export const RUNTIME_USAGE: Readonly<Record<string, string>> = deepFreeze({
   "trace-summarize": "--run-id <id> [--cwd <path>] [--out <path>]",
   "wiki-revert": "<harvest_op_id> --run <run-id> [--cwd <dir>]\n       --list --run <run-id> [--cwd <dir>]",
   "wiki-promote": "<slug | candidate-path> [--run <run-id>] [--op <op-id>] [--cwd <dir>]",
+  "wiki-write": "<draft.md> --category <c> --path <wiki-rel.md> --approved-by <who> --reason <text> (--new | --expect <sha256>) [--run <run-id>] [--op <op-id>] [--cwd <dir>]\n       --recover --run <run-id> [--cwd <dir>]",
+  "description-optimizer": "--skill <slug> [--cwd <path>]",
   "rollback-walker": "--skill <slug> [--steps <n>] [--apply] [--cwd <path>]",
   "evolve-loop":
     "--skill <slug> --run-id <id> [--proposed-edit <path>] [--cwd <path>]\n       --apply <delta.json> [--run-id <id>] [--auto] [--cwd <path>]",
+  tool:
+    "run <name> [--args <json>] [--cwd <dir>]\n       mcp <name> [--cwd <dir>]\n       dry-run <name> [--args <json>] [--cwd <dir>]\n       approve <name> --approver <who> [--cwd <dir>]   (a person at a terminal)\n       list [--cwd <dir>]\n       verify <name> [--cwd <dir>]",
+  knowledge:
+    "query <text> [--limit <n>] [--candidates] [--workspace] [--child <name>] [--cwd <dir>]\n       get <id> [--cwd <dir>]\n       neighbors <id> [--cwd <dir>]\n       propose --title <t> (--body <text> | --body-file <path>) [--kind <k>] [--cwd <dir>]\n       status [--cwd <dir>]\n       sweep [--cwd <dir>]",
   "work-loop": "<bind|route|redirect|research-packet> --run-id <id> [--cwd <dir>]",
   "capability-adopt": "<verb> [flags]   (`help` lists the verbs)",
   "capability-profile":
@@ -63,8 +69,9 @@ export const RUNTIME_USAGE: Readonly<Record<string, string>> = deepFreeze({
   "explore-schema": LIBRARY,
   "feedback-triage":
     "triage --run-id <id> --findings <findings.json> [--cwd <dir>]\n       file --run-id <id> --finding <finding-id> (--approve <operator> | --deny [reason]) [--cwd <dir>] [--dry-run]",
+  "guild-gate": "inputs <review|verify-done|product.qa> [--slug <plan-slug>] --session <token>",
   "guild-run":
-    "--host claude|codex [--mode <mode>] [--cwd <dir>] [--prompt <text> | --prompt-file <path>] [--contract <wire>] [--dry-run]",
+    "--host claude|codex [--mode <mode>] [--cwd <dir>] [--prompt <text> | --prompt-file <path>] [--contract <wire>] [--dry-run]\n       ensure [--session <token>] [--cwd <root>]\n       close --session <token> [--cwd <root>]\n       continue <run> --session <token> [--cwd <root>]",
   "ideation-min-build-cli": "[--cwd <root>] [--name <n>] [--description <d>] [--language <l>] [--now <iso>]",
   "ingest-similarity": "--category <category> --title <title> --content-file <path> [--cwd <root>]",
   "instantiate-template": "<template-id|path.json> [--slug=<s>] [--out-dir=<d>] [--cwd=<d>] [--stdout]",
@@ -79,7 +86,7 @@ export const RUNTIME_USAGE: Readonly<Record<string, string>> = deepFreeze({
   "learn-staleness": "[--cwd <path>] [--baseline] [--print]",
   "lifecycle-api": LIBRARY,
   "lint-context-bundle": "--bundle <file>",
-  "mark-lane-dead": "<runDir> <laneId> --attempts <n> [--last-error <s>] [--run-id <id>] [--cwd <root>]",
+  "mark-lane-dead": "<runDir> <laneId> --attempts <n> [--last-error <s>] [--run-id <id>] [--cwd <root>] [--session <token>]",
   "lane-receipt-wait":
     "--cwd <repo> --run-id <run> --specialist <role> --task-id <id> --dispatched-at <iso> [--timeout-ms <n>] [--poll-ms <n>] [--no-record]",
   "pane-send": "--target <tmux-target> --message <text> [--host <claude|codex>] [--settle-ms <ms>] [--poll-limit <n>]",
@@ -93,6 +100,7 @@ export const RUNTIME_USAGE: Readonly<Record<string, string>> = deepFreeze({
     "--cwd <projectRoot> [--plugin-root <dir>] [--write-registry] [--check] [--force] [--quiet]\n       mint <name> --class <workflowClass> [--host-native] --cwd <projectRoot>\n       migrate-team-roster --class <workflowClass> --cwd <projectRoot> [--dry-run]\n       --check-workspace-scopes --cwd <workspaceRoot>",
   "run-analysis":
     "run analyze <run-id> [--cwd <root>]\n       run compare <run-id> <run-id...> [--cwd <root>]\n       initiative analyze <initiative-id> [--cwd <root>]\n       artifact inspect <run|comparison> <source-id> [--cwd <root>]",
+  "run-lock": "inspect|clear <run-dir | exclusion-file>",
   "telemetry-api": LIBRARY,
   "adapters-api": LIBRARY,
   "run-lifecycle": LIBRARY,

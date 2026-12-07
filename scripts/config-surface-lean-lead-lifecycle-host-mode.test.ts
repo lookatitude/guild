@@ -5,9 +5,9 @@
  * keys that were read TOLERANTLY by their guards but were NOT registered in the
  * canonical closed config schema, so they were invisible to `config validate/set/
  * resolve/show --sources` and undiscoverable:
- *   - defaults.lean_lead.*      (hooks/lib/lean-lead-guard.ts)
- *   - defaults.lifecycle_gate.* (hooks/lib/lifecycle-gate.ts)
- *   - host_mode                 (scripts/lib/permission-policy.ts RuntimePermissionConfig)
+ *   - defaults.lean_lead.*      (src/runtime/hooks/lean-lead-guard.ts)
+ *   - defaults.lifecycle_gate.* (src/runtime/hooks/lifecycle-gate.ts)
+ *   - host_mode                 (src/domains/config/policy/permission-policy.ts RuntimePermissionConfig)
  *
  * RED-FIRST EVIDENCE (captured before implementation, see rf-wi-01 handoff receipt):
  *   - CONFIG_SCHEMA did not contain any of the 5 flattened keys below.
@@ -24,9 +24,9 @@ import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
 
-import { CONFIG_SCHEMA, getFieldSpec } from "./lib/config-schema";
-import { defaultIsValidValue } from "./lib/config-reconcile-contract";
-import { reconcileConfig, type ReconcileIO } from "./lib/config-reconcile";
+import { CONFIG_SCHEMA, getFieldSpec } from "../src/domains/config/index";
+import { defaultIsValidValue } from "../src/domains/config/index";
+import { reconcileConfig, type ReconcileIO } from "../src/domains/config/index";
 
 const READ_GUILD_CONFIG = path.resolve(__dirname, "read-guild-config.ts");
 const CONFIG_CMD = path.resolve(__dirname, "config-cmd.ts");

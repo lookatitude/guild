@@ -29,7 +29,7 @@ import {
 } from "../../scripts/dot-guild/convert/index";
 import { fixedClock } from "../../scripts/dot-guild/convert/seams";
 import type { Fs, Clock } from "../../scripts/dot-guild/convert/types";
-import { readFrontmatterString, readFrontmatterField } from "../../scripts/lib/frontmatter";
+import { readFrontmatterString, readFrontmatterField } from "../../src/domains/state/index";
 
 // ── In-memory Fs (trimmed copy of the convert.test.ts helper) ────────────────
 

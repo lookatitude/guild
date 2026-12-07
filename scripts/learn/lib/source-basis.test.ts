@@ -24,8 +24,8 @@ import {
   probeWorktree,
   readWorktreeHead,
   sourceWorktreeId,
-} from "../../../src/domains/knowledge/source-basis";
-import { computeFingerprint } from "../../../src/domains/knowledge/working-set";
+} from "../../../src/domains/knowledge/publish/source-basis";
+import { computeFingerprint } from "../../../src/domains/knowledge/context/working-set";
 import { buildImportMap, loadTsAliases } from "./import-map";
 import { resolveTsCalls } from "./resolve-calls-ts";
 import { loadTsconfigChain, parseJsonc } from "./tsconfig-chain";

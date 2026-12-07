@@ -29,7 +29,7 @@ import {
 import { composeSessionPrompt, detectSession } from "../../src/domains/config";
 // Shared js-yaml frontmatter parser (OD-3 compliant) — detect the leading
 // frontmatter block via the parser's splitter, not a hand-rolled startsWith('---').
-import { splitFrontmatter } from "../../scripts/lib/frontmatter";
+import { splitFrontmatter } from "../../src/domains/state/index";
 
 const DIST_JS = path.resolve(__dirname, "../dist/using-guild-bootstrap.js");
 const FIXTURE = path.resolve(__dirname, "../fixtures/session-start.json");
@@ -150,6 +150,8 @@ describe("using-guild-bootstrap.ts (L5b SessionStart injection)", () => {
     const emptyRoot = fs.mkdtempSync(path.join(require("os").tmpdir(), "ug-noskill-"));
     const isoBin = path.join(isoDir, "using-guild-bootstrap.js");
     fs.copyFileSync(DIST_JS, isoBin);
+    // The entry requires the shared bundle from its own directory.
+    fs.copyFileSync(path.join(path.dirname(DIST_JS), "guild-hook.js"), path.join(isoDir, "guild-hook.js"));
     const res = spawnSync("node", [isoBin], {
       input: fixture,
       encoding: "utf8",

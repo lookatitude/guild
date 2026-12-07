@@ -32,8 +32,8 @@ import {
   makeConfigResolutionEvent,
   makeSecurityDecisionEvent,
   makeDegradationEvent,
-} from "../../scripts/lib/guild-trace-events";
-import { writeTaskRun } from "../../scripts/write-task-run";
+} from "../../src/domains/telemetry";
+import { writeTaskRun } from "../../src/runtime/cli/write-task-run";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Emit point manifest — real file:line for each event
@@ -49,34 +49,34 @@ interface EmitPoint {
 const EMIT_POINTS: EmitPoint[] = [
   {
     event: "guild.trace.dispatch.v1",
-    // v2 reorg: the emit moved into the module tree; scripts/write-task-run.ts
+    // v2 reorg: the emit moved into the module tree; src/runtime/cli/write-task-run.ts
     // is now a back-compat shim that re-exports this file (which holds the
     // real emitTraceEvent(makeDispatchEvent(...)) call ~L346).
-    file: "src/domains/lifecycle/write-task-run.ts",
+    file: "src/domains/lifecycle/runs/record/write-task-run.ts",
     line_hint: "~346",
     description: "emitted by writeTaskRun() after the task_run YAML is written (pre-dispatch gate)",
   },
   {
     event: "guild.trace.recall.v1",
-    file: "src/domains/knowledge/recall.ts",
+    file: "src/domains/knowledge/retrieval/recall.ts",
     line_hint: "~519",
     description: "emitted by recall() after result is assembled, measures branch + chunk_count + duration",
   },
   {
     event: "guild.trace.config_resolution.v1",
-    file: "src/domains/config/settings-resolver.ts",
+    file: "src/domains/config/settings/settings-resolver.ts",
     line_hint: "~45",
     description: "emitted by resolveSettings() wrapper in the config module (not pure reader), captures rigor/layers/fingerprint",
   },
   {
     event: "guild.trace.security_decision.v1",
-    file: "src/domains/knowledge/recall-protect.ts",
+    file: "src/domains/knowledge/retrieval/recall-protect.ts",
     line_hint: "~280",
     description: "emitted by protectChunks() when a chunk is quarantined (injection probe deny)",
   },
   {
     event: "guild.trace.degradation.v1",
-    file: "scripts/lib/emit-readback-degradation.ts",
+    file: "src/domains/telemetry/capture/emit-readback-degradation.ts",
     line_hint: "~104",
     description: "emitted by emitReadbackDegradation() when task_run readback fallback is used",
   },
@@ -352,7 +352,7 @@ function prove(): void {
   // (e) Emit-point detector passes when file exists AND has the import
   const realEmitPoint: EmitPoint = {
     event: "guild.trace.recall.v1",
-    file: "src/domains/knowledge/recall.ts",
+    file: "src/domains/knowledge/retrieval/recall.ts",
     line_hint: "~519",
     description: "real recall emit point",
   };

@@ -1,6 +1,6 @@
 ---
 name: guild-product-template
-description: Product-loop TEMPLATE producer — seeds a product idea from a named `guild.template.v1` (cli-tool, web-app, …) into a VALID `guild.explore.v1` + `guild.define.v1` skeleton pair, so the product loop starts from a proven contract. Resolves the template by id, instantiates via the `scripts/instantiate-template.ts` producer (reuses the LW3-1 instantiator + W1 validators, fails closed), and writes the skeletons under `.guild/`. TRIGGER when a product-loop idea matches a known archetype and the operator wants to scaffold from a template ("start from the CLI template", "scaffold a web-app product", "use the <id> template", "seed explore/define from a template"). Seeds artifacts only (refine via guild:product-explore / guild:product-define); never plans, builds, or edits runtime permission/skill/agent files (AC37 no-self-edit). DO NOT TRIGGER for engineering/maintenance prompts, idea exploration with no template (guild:product-explore), PRD authoring (guild:product-define), team composition, or code edits.
+description: Product-loop TEMPLATE producer — seeds a product idea from a named `guild.template.v1` (cli-tool, web-app, …) into a VALID `guild.explore.v1` + `guild.define.v1` skeleton pair, so the product loop starts from a proven contract. Resolves the template by id, instantiates via the `src/runtime/cli/instantiate-template.ts` producer (reuses the LW3-1 instantiator + W1 validators, fails closed), and writes the skeletons under `.guild/`. TRIGGER when a product-loop idea matches a known archetype and the operator wants to scaffold from a template ("start from the CLI template", "scaffold a web-app product", "use the <id> template", "seed explore/define from a template"). Seeds artifacts only (refine via guild:product-explore / guild:product-define); never plans, builds, or edits runtime permission/skill/agent files (AC37 no-self-edit). DO NOT TRIGGER for engineering/maintenance prompts, idea exploration with no template (guild:product-explore), PRD authoring (guild:product-define), team composition, or code edits.
 when_to_use: Inside the product loop, when a vague idea maps to a known product archetype and the operator wants a template-seeded explore/define skeleton rather than authoring from scratch. Runs before — or as the seed for — guild:product-explore / guild:product-define. Skip it when there is no matching template (fall straight through to guild:product-explore).
 type: meta
 ---
@@ -77,7 +77,8 @@ validators.
 Both are **seeds**: they are deliberately generic (the template's archetype defaults). Hand
 them to `guild:product-explore` to pressure-test the idea's specifics, then to
 `guild:product-define` to harden the PRD. The schema sources are
-`${CLAUDE_PLUGIN_ROOT}/scripts/lib/{explore,define,template}-schema.ts`.
+`${CLAUDE_PLUGIN_ROOT}/src/domains/lifecycle/documents/{explore,define}-schema.ts` and
+`${CLAUDE_PLUGIN_ROOT}/src/domains/teams/templates/template-schema.ts`.
 
 ## Hard rules
 - Never edit a runtime permission, skill, or agent file — instantiation is side-effect-free

@@ -46,7 +46,7 @@
  */
 
 import { describe, it, expect } from "bun:test";
-import { NEUTRAL_CONTRACTS_SCHEMA_VERSION, NEUTRAL_CONTRACT_VERSION, NEUTRAL_DISPOSITIONS, NEUTRAL_EVENT_NAMES, NEUTRAL_EVENT_NAMES_INTRODUCED_IN_V2, NEUTRAL_LIFECYCLE_PHASES, NEUTRAL_NORMALIZED_EVENT_VOCABULARY, NEUTRAL_OBSERVATION_STATES, NEUTRAL_OUTCOME_TYPES, NEUTRAL_REASON_CODES, NEUTRAL_SUPERSEDED_EVENT_NAMES_V1, NEUTRAL_SUPPORT_STATES, NEUTRAL_SUPPORT_STATUS_VALUES, isNeutralCleanObservation, isNeutralDisposition, isNeutralEventName, isNeutralLifecyclePhase, isNeutralReasonCode, mapLegacyNeutralEventName, neutralCanonicalDigest, neutralCanonicalJson, neutralFingerprint, neutralOutcome, neutralSha256Hex } from ".";
+import { NEUTRAL_CONTRACTS_SCHEMA_VERSION, NEUTRAL_CONTRACT_VERSION, NEUTRAL_DISPOSITIONS, NEUTRAL_EVENT_NAMES, NEUTRAL_EVENT_NAMES_INTRODUCED_IN_V2, NEUTRAL_EVENT_NAMES_INTRODUCED_IN_V3, NEUTRAL_EVENT_NAMES_V2, NEUTRAL_LIFECYCLE_PHASES, NEUTRAL_NORMALIZED_EVENT_VOCABULARY, NEUTRAL_OBSERVATION_STATES, NEUTRAL_OUTCOME_TYPES, NEUTRAL_REASON_CODES, NEUTRAL_SUPERSEDED_EVENT_NAMES_V1, NEUTRAL_SUPPORT_STATES, NEUTRAL_SUPPORT_STATUS_VALUES, isNeutralCleanObservation, isNeutralDisposition, isNeutralEventName, isNeutralLifecyclePhase, isNeutralReasonCode, mapLegacyNeutralEventName, neutralCanonicalDigest, neutralCanonicalJson, neutralFingerprint, neutralOutcome, neutralSha256Hex } from ".";
 
 import { evaluateNeutralAdmission, evaluateNeutralCapability, evaluateNeutralGate, evaluateNeutralPolicy, freezeNeutralCapabilitySnapshot, neutralCapabilitySnapshotHash } from ".";
 
@@ -158,7 +158,7 @@ describe("neutral runtime contract vocabularies", () => {
     ]);
   });
 
-  it("mirrors the nineteen normalized event names", () => {
+  it("mirrors the twenty-two normalized event names", () => {
     expect([...NEUTRAL_EVENT_NAMES]).toEqual([
       "session.start",
       "prompt.submit",
@@ -169,6 +169,9 @@ describe("neutral runtime contract vocabularies", () => {
       "task.collect",
       "run.resume",
       "run.stop",
+      "session.end",
+      "subagent.start",
+      "tool.batch",
       "package.render",
       "package.install",
       "package.activate",
@@ -312,8 +315,8 @@ describe("MH-02-R1-B05 normalized event vocabulary reconciliation", () => {
    * dropped rule — changes this value and fails here. It is the same value the
    * run-level cross-repository check computes over both frozen W0 artifacts.
    */
-  const PINNED_VOCABULARY_FINGERPRINT = "nfp1:490c8ca92a1c7b43";
-  const PINNED_CANONICAL_LENGTH = 2089;
+  const PINNED_VOCABULARY_FINGERPRINT = "nfp1:2065cc6d3a61b427";
+  const PINNED_CANONICAL_LENGTH = 2637;
 
   it("needs no file, path, or environment input to run", async () => {
     // Guards the fix itself: if a future edit re-introduces a filesystem read,
@@ -332,10 +335,10 @@ describe("MH-02-R1-B05 normalized event vocabulary reconciliation", () => {
     );
   });
 
-  it("declares guild.normalized_event.v2 normative and names its owners", () => {
+  it("declares guild.normalized_event.v3 normative and names its owners", () => {
     const block = NEUTRAL_NORMALIZED_EVENT_VOCABULARY as unknown as Record<string, any>;
-    expect(block.block_id).toBe("guild.normalized_event_vocabulary.v1");
-    expect(block.normative_version).toBe("guild.normalized_event.v2");
+    expect(block.block_id).toBe("guild.normalized_event_vocabulary.v2");
+    expect(block.normative_version).toBe("guild.normalized_event.v3");
     expect(block.reconciles).toBe("MH-02-R1-B05");
     expect(block.vocabulary_owner).toBe("host-neutral-core");
     expect(block.native_mapping_owner).toBe("host-adapters");
@@ -343,10 +346,10 @@ describe("MH-02-R1-B05 normalized event vocabulary reconciliation", () => {
     expect(block.consumer).toBe("host-neutral-core");
   });
 
-  it("carries the 19-name normative list and the superseded v1 list in one block", () => {
+  it("carries the 22-name normative list and both superseded lists in one block", () => {
     const block = NEUTRAL_NORMALIZED_EVENT_VOCABULARY as unknown as Record<string, any>;
     expect(block.normative_event_names).toEqual([...NEUTRAL_EVENT_NAMES]);
-    expect(block.normative_event_names).toHaveLength(19);
+    expect(block.normative_event_names).toHaveLength(22);
     expect(block.superseded_versions).toEqual([
       {
         version: "guild.normalized_event.v1",
@@ -354,7 +357,23 @@ describe("MH-02-R1-B05 normalized event vocabulary reconciliation", () => {
         superseded_by: "guild.normalized_event.v2",
         event_types: [...NEUTRAL_SUPERSEDED_EVENT_NAMES_V1],
       },
+      {
+        version: "guild.normalized_event.v2",
+        status: "superseded",
+        superseded_by: "guild.normalized_event.v3",
+        event_types: [...NEUTRAL_EVENT_NAMES_V2],
+      },
     ]);
+  });
+
+  it("v3 extends v2 without changing it: the v2 list is the v3 list minus the three new names", () => {
+    expect(NEUTRAL_EVENT_NAMES_V2).toHaveLength(19);
+    expect([...NEUTRAL_EVENT_NAMES_INTRODUCED_IN_V3]).toEqual(["session.end", "subagent.start", "tool.batch"]);
+    expect([...NEUTRAL_EVENT_NAMES].filter((n) => !NEUTRAL_EVENT_NAMES_V2.includes(n))).toEqual([...NEUTRAL_EVENT_NAMES_INTRODUCED_IN_V3]);
+    // Every v2 name is still normative, so nothing that spoke v2 is refused.
+    for (const name of NEUTRAL_EVENT_NAMES_V2) expect(isNeutralEventName(name)).toBe(true);
+    const block = NEUTRAL_NORMALIZED_EVENT_VOCABULARY as unknown as Record<string, any>;
+    expect(block.compatibility.introduced_in_v3).toEqual(["session.end", "subagent.start", "tool.batch"]);
   });
 
   it("records the superseded v1 list exactly as the boundary contract used to carry it", () => {
@@ -478,10 +497,11 @@ describe("MH-02-R1-B05 normalized event vocabulary reconciliation", () => {
       for (const candidate of rule.candidates) reachableFromV1.add(candidate);
     }
     const introduced = new Set(NEUTRAL_EVENT_NAMES_INTRODUCED_IN_V2);
-    for (const name of NEUTRAL_EVENT_NAMES) {
+    // Over the v2 list: the three v3 names have no v1 preimage and are not v2's to introduce.
+    for (const name of NEUTRAL_EVENT_NAMES_V2) {
       expect(introduced.has(name) !== reachableFromV1.has(name)).toBe(true);
     }
-    expect(introduced.size + reachableFromV1.size).toBe(NEUTRAL_EVENT_NAMES.length);
+    expect(introduced.size + reachableFromV1.size).toBe(NEUTRAL_EVENT_NAMES_V2.length);
   });
 });
 

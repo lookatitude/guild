@@ -30,19 +30,20 @@ import {
   runRecordExists,
   snapshotIsStale,
   writeRehydrateHeartbeat,
-} from "../lib/compaction-rehydrate";
-import { KTD26_TOKEN_CAP, estimateTokens } from "../lib/token-cap";
-import { truncateToolResultForParent } from "../lib/tool-result-truncate";
-import { emitLoopEvent, LOOP_EVENT_KINDS } from "../lib/loop-events";
-import { readVerifyCheck, resolveVerifyRung } from "../lib/verify-after-edit";
+} from "../../src/runtime/hooks/compaction-rehydrate";
+import { KTD26_TOKEN_CAP, estimateTokens } from "../../src/runtime/hooks/token-cap";
+import { truncateToolResultForParent } from "../../src/runtime/hooks/tool-result-truncate";
+import { emitLoopEvent, LOOP_EVENT_KINDS } from "../../src/domains/lifecycle";
+import { readVerifyCheck, resolveVerifyRung } from "../../src/runtime/hooks/verify-after-edit";
 // Top-level, like hooks/__tests__/emit-learning-checkpoint.test.ts: a lazy
 // `require()` of this module inside a test body aborts the test with an empty
 // failure under ts-jest, and the checkpoint enqueue is worth a real assertion.
-import { ALL_NONE_DECISIONS, writeCheckpoint } from "../emit-learning-checkpoint";
+import { ALL_NONE_DECISIONS, writeCheckpoint } from "../../src/domains/evolve";
 
 const ROOT = path.resolve(__dirname, "..", "..");
 const POST_TOOL_USE = path.join(ROOT, "hooks", "dist", "post-tool-use.js");
 const PRE_COMPACT = path.join(ROOT, "hooks", "dist", "pre-compact.js");
+const HOOK_BUNDLE = path.join(ROOT, "hooks", "dist", "guild-hook.js");
 const RUN = "run-t10-fixture";
 
 let tmp: string;
@@ -57,7 +58,7 @@ function makeRoot(opts: { runRecord?: boolean } = {}): string {
   // Must agree with CURRENT_LAYOUT_VERSION so the bootstrap takes the marker-read
   // branch instead of trying to upgrade a throwaway fixture.
   const { CURRENT_LAYOUT_VERSION } = require(
-    path.join(ROOT, "scripts", "lib", "state", "ensure-storage-layout"),
+    path.join(ROOT, "src", "domains", "state", "storage", "ensure-storage-layout"),
   ) as { CURRENT_LAYOUT_VERSION: number };
   fs.writeFileSync(
     path.join(dir, ".guild", "storage-layout.json"),
@@ -397,11 +398,11 @@ describe("KTD23 the bootstrap runs from a hook entry, including its cold half", 
     expect(r.stdout).toBe("");
     expect(fs.existsSync(marker)).toBe(true);
     const { CURRENT_LAYOUT_VERSION } = require(
-      path.join(ROOT, "scripts", "lib", "state", "ensure-storage-layout"),
+      path.join(ROOT, "src", "domains", "state", "storage", "ensure-storage-layout"),
     ) as { CURRENT_LAYOUT_VERSION: number };
     expect(readJson(marker)["storage_layout_version"]).toBe(CURRENT_LAYOUT_VERSION);
     // Silent by contract: several hooks are budgeted to 0 bytes of stderr, so the
-    // bootstrap never diagnoses from a hook (see hooks/lib/ensure-layout.ts).
+    // bootstrap never diagnoses from a hook (see src/runtime/hooks/ensure-layout.ts).
     expect(r.stderr).not.toContain("layout");
   });
 
@@ -1333,9 +1334,11 @@ describe("a large oracle output streams to disk instead of ENOBUFS", () => {
 
 describe("F7 hook source edits are rebuilt into dist", () => {
   it("every symbol this lane added to a hook source is present in the compiled bundle", () => {
-    const post = fs.readFileSync(POST_TOOL_USE, "utf8");
+    // The hook bodies live in the one shared bundle; POST_TOOL_USE and
+    // PRE_COMPACT are thin entries that call into it.
+    const post = fs.readFileSync(HOOK_BUNDLE, "utf8");
     for (const symbol of [
-      "runVerifyAfterEdit",
+      "startVerifyAfterEdit",
       "VERIFY_CHECKS_FILENAME",
       "guild.rung_record.v1",
       "truncateToolResultForParent",
@@ -1344,7 +1347,7 @@ describe("F7 hook source edits are rebuilt into dist", () => {
     ]) {
       expect(post).toContain(symbol);
     }
-    const pre = fs.readFileSync(PRE_COMPACT, "utf8");
+    const pre = fs.readFileSync(HOOK_BUNDLE, "utf8");
     for (const symbol of [
       "rehydrateFromDisk",
       "guild.compaction_rehydrate.v1",
@@ -1367,8 +1370,8 @@ describe("F7 hook source edits are rebuilt into dist", () => {
       expect(text).not.toContain("readCurrentRunId");
       expect(text).not.toContain('"runs", "current-run-id"');
     }
-    expect(post).not.toContain("readCurrentRunId");
-    expect(pre).not.toContain("readCurrentRunId");
+    // The shared bundle holds other hooks that legitimately read the sentinel,
+    // so absence is asserted on these two sources above, not on bundle content.
   });
 });
 

@@ -240,7 +240,8 @@ describe("Tier→model map resolution — end-to-end contract (ADR §1, VC-5)", 
     // G4b (host-reachability): the registry grew from 9 to 16 host ids (4
     // wrapped-CLI + 3 agents-file IDE hosts); config-defaults.ts's DEFAULTS.models.tiers
     // now carries a slot for every one of them (see
-    // scripts/lib/config-defaults-tiers-host-ids.test.ts for the drift guard).
+    // src/domains/config/settings/config-defaults-tiers-host-ids.test.ts for the drift guard).
+    // 3.4.0 added 8 documented hosts: 24 slots.
     const CANONICAL_HOST_KEYS = [
       "claude-code-cli",
       "codex-cli",
@@ -258,6 +259,14 @@ describe("Tier→model map resolution — end-to-end contract (ADR §1, VC-5)", 
       "kiro",
       "qoder",
       "trae",
+      "gemini-cli",
+      "devin-desktop",
+      "factory-droid",
+      "qwen-code",
+      "cline",
+      "amp",
+      "goose",
+      "aider",
     ];
     for (const tier of ["cheap", "mid", "powerful"]) {
       expect(tiers[tier]).toBeDefined();

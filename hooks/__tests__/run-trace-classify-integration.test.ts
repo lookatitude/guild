@@ -12,13 +12,13 @@ import { describe, it, expect, beforeEach, afterEach } from "bun:test";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
-import { startRunOnly, recordPhase } from "../lib/run-trace";
+import { startRunOnly, recordPhase } from "../../src/runtime/hooks/run-trace";
 // Rework F1: writers require the caller-presented pair; the test IS the
 // mint-origin caller (its startRunOnly minted the binding), so it reads the
 // nonce back to present it (the guard itself never does this).
 // eslint-disable-next-line @typescript-eslint/no-var-requires
-const { loadRunBinding } = require("../../scripts/lib/run-binding") as
-  typeof import("../../scripts/lib/run-binding");
+const { loadRunBinding } = require("../../src/domains/lifecycle") as
+  typeof import("../../src/domains/lifecycle");
 const refOf = (r: string, id: string): string =>
   loadRunBinding({ root: r, run_id: id })!.binding_ref;
 
@@ -43,18 +43,24 @@ describe("run-trace deterministic classify integration (no-loss crux)", () => {
   });
   afterEach(() => fs.rmSync(root, { recursive: true, force: true }));
 
-  it("POSITIVE: a phase whose provenance touched a decision classifies memory != none", () => {
+  it("POSITIVE: a phase whose handoff asks for a wiki ingest classifies wiki != none", () => {
     const runId = startRunOnly(root, resolveHost, { command: "/guild:build" }) as string;
     expect(runId).not.toBeNull();
-    // seed a real signal: provenance.touched.decisions (drives classifyMemory → candidate)
+    // Seed a real signal an open run carries: a lane handoff whose followup asks for a
+    // wiki ingest (drives classifyWiki → candidate). A provenance.json would be the
+    // run's close record, after which no checkpoint may be written.
+    const handoffs = path.join(root, ".guild", "runs", runId, "handoffs");
+    fs.mkdirSync(handoffs, { recursive: true });
     fs.writeFileSync(
-      path.join(root, ".guild", "runs", runId, "provenance.json"),
-      JSON.stringify({ touched: { decisions: ["decision:adr-001-auth"] } }),
+      path.join(handoffs, "backend-T1.md"),
+      "```guild.handoff.v2\n" +
+        JSON.stringify({ schema_version: "guild.handoff.v2", task_id: "T1", status: "done", followups: ["guild:wiki ingest the auth decision"] }) +
+        "\n```\n",
     );
 
     recordPhase(root, "build", { runId, binding_ref: refOf(root, runId) });
     const yaml = readCheckpoint(root, runId, "development");
-    expect(yaml).toMatch(/memory:\s*candidate:/); // a REAL verdict, not all-none
+    expect(yaml).toMatch(/wiki:\s*candidate:/); // a REAL verdict, not all-none
     expect(yaml).not.toMatch(/backstop:\s*true/);  // a real emit, not a backstop fallback
   });
 

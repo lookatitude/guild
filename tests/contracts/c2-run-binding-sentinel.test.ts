@@ -5,7 +5,7 @@
  * Contract: every runtime write carries run_id + binding_ref; writes fail
  * closed when the binding is absent/closed/mismatched. The workspace-global
  * sentinels (.guild/runs/current-run-id legacy AND .guild/current-run-id B2 —
- * hooks/lib/run-trace.ts:140-157) are demoted to interactive command intake
+ * src/runtime/hooks/run-trace.ts:140-157) are demoted to interactive command intake
  * only: a sentinel MUST NOT authorize a runtime write, and moving the sentinel
  * mid-run cannot redirect an in-flight write.
  *
@@ -18,7 +18,7 @@ import { describe, test, expect } from "bun:test";
 import * as fs from "fs";
 import * as path from "path";
 
-import { resolveRunIdForTrace } from "../../hooks/lib/run-trace";
+import { resolveRunIdForTrace } from "../../src/runtime/hooks/run-trace";
 import { mkTmpWorkspace, requireContractModule } from "./_helpers";
 
 function writeSentinel(root: string, location: "legacy" | "b2", runId: string): void {
@@ -69,7 +69,7 @@ describe("C2 session_context §5 — run binding + sentinel demotion", () => {
       // GUILD_RUN_ID + GUILD_RUN_BINDING_REF — GUILD_RUN_ID alone is only a
       // run-IDENTITY input, never a write authorization. resolveRunIdForTrace
       // resolves identity only; write AUTHORIZATION is separately pinned by
-      // hooks/__tests__/hook-binding.test.ts + dist-binding-probes.test.ts
+      // src/runtime/hooks/hook-binding.test.ts + dist-binding-probes.test.ts
       // (a run id alone, even with a loadable open record, refuses).
       const root = mkTmpWorkspace();
       writeSentinel(root, "legacy", "run-aaaa");
@@ -86,7 +86,7 @@ describe("C2 session_context §5 — run binding + sentinel demotion", () => {
   });
 
   describe("run-binding core (T3 — mint/verify/fail-closed writers)", () => {
-    const BINDING_MODULE = "src/domains/lifecycle/run-binding";
+    const BINDING_MODULE = "src/domains/lifecycle/runs/controller/run-binding";
 
     test("FAILING-TODAY: run-binding module exists with mint/verify surface", () => {
       const mod = requireContractModule(BINDING_MODULE, "T3-session-identity-binding");

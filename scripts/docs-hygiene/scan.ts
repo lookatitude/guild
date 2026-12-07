@@ -52,9 +52,9 @@
 import * as fs from "fs";
 import * as path from "path";
 import * as os from "os";
-import { parseFrontmatter as parseSharedFrontmatter } from "../lib/frontmatter";
-import { SECRET_PATTERNS } from "../lib/shared/secret-patterns";
-import { ensureStorageLayout } from "../lib/state/ensure-storage-layout";
+import { parseFrontmatter as parseSharedFrontmatter } from "../../src/domains/state/index";
+import { SECRET_PATTERNS } from "../../src/domains/security";
+import { ensureStorageLayout } from "../../src/domains/state/index";
 
 export { SECRET_PATTERNS };
 
@@ -806,7 +806,7 @@ function scanPendingGradeReview(corpus: string[]) {
 }
 
 // ---- 6. Secrets grep -------------------------------------------------------
-// SECRET_PATTERNS moved to src/domains/security/secret-patterns.ts
+// SECRET_PATTERNS moved to src/domains/security/scrub/secret-patterns.ts
 // (audit remediation item 16 — the security module was importing UPWARD from
 // this self-build docs scanner; imported + re-exported here unchanged so this
 // file's own existing consumers — sanitized-run-export.ts, config-render.ts —

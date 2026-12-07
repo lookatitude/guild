@@ -17,13 +17,13 @@ import { spawn, spawnSync } from "child_process";
 import * as fs from "fs";
 import * as path from "path";
 
-import { TMUX_SERVER_START_PREFIX, processStartOf } from "../../scripts/lib/host/tmux-backend";
+import { TMUX_SERVER_START_PREFIX, processStartOf } from "../../src/domains/dispatch/index";
 import { ownChild, ownedTempDir, teardownOwned } from "./support/e00-harness";
 import { installTmuxShim, resolveRealTmux, type TmuxShim } from "./tc/tmux-shim";
 
 afterEach(teardownOwned);
 
-const BACKEND = path.resolve(__dirname, "..", "..", "scripts", "lib", "host", "tmux-backend.ts");
+const BACKEND = path.resolve(__dirname, "..", "..", "src", "domains", "dispatch", "backends", "tmux-backend.ts");
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const FMT = "#{pane_id}\t#{pane_pid}\t#{pid}\t#{start_time}";
 

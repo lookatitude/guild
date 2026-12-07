@@ -85,8 +85,8 @@ escalates directly via the 3-option choice. Detail → **`loop-mechanics.md`**.
 `loop_round_start`, `loop_round_end`, `escalation` (`reason ∈ {"cap_hit",
 "malformed_termination_x2"}`; `options_offered` ALWAYS
 `["force-pass", "extend-cap", "rework"]`), `assumption_logged` (one per
-unresolved question on `force-pass`). Appender from the vendored
-`hooks/lib/v1.4/log-jsonl.ts` (T3c has landed; the former `loop-jsonl-stub.ts`
+unresolved question on `force-pass`). Appender:
+`src/domains/telemetry/trace/event-log-writer.ts` (T3c has landed; the former `loop-jsonl-stub.ts`
 is gone). Schema reference → **`loop-mechanics.md`**.
 
 ## Output contract — handoff and follow-on

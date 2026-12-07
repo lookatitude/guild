@@ -39,7 +39,7 @@
  * the host packages into a fresh OS-temp root, install them through each host's real
  * install path into a throwaway CLAUDE_CONFIG_DIR / CODEX_HOME, start the host, and
  * record `real_install_activation` + `native_plugin_load` from what was observed
- * (scripts/lib/isolated-host-install.ts). A refusal is recorded with its exact code;
+ * (src/adapters/core/isolated-host-install.ts). A refusal is recorded with its exact code;
  * the live ~/.claude and ~/.codex are never used.
  */
 
@@ -47,7 +47,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync, type Dirent } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { HOST_IDS, HOST_REGISTRY_ROWS, type HostId } from "./lib/host-registry-schema";
+import { HOST_IDS, HOST_REGISTRY_ROWS, type HostId } from "../src/domains/config/index";
 import {
   bucketForRow,
   computeSmokeDigest,
@@ -58,12 +58,12 @@ import {
   type SmokeCheck,
   type SmokeReceiptIdentity,
   SMOKE_RECEIPT_SCHEMA,
-} from "./lib/host-public-state";
-import { readGuildSourceVersion, serializeReceipt, writeCommittedReceipt } from "./lib/host-smoke-store";
-import { redact } from "./lib/shared/scrub-redact";
-import { durableGuildDir } from "./lib/state/storage";
-import { isolatedEnv, runIsolatedInstall, type IsolatedInstallHost } from "./lib/isolated-host-install";
-import { ensureStorageLayout } from "./lib/state/ensure-storage-layout";
+} from "../src/adapters/core/host-public-state";
+import { readGuildSourceVersion, serializeReceipt, writeCommittedReceipt } from "../src/adapters/core/host-smoke-store";
+import { redact } from "../src/domains/security";
+import { durableGuildDir, guardRunWrite } from "../src/domains/state";
+import { isolatedEnv, runIsolatedInstall, type IsolatedInstallHost } from "../src/adapters/core/isolated-host-install";
+import { ensureStorageLayout } from "../src/domains/state/index";
 
 const GUILD_VERSION = readGuildSourceVersion();
 
@@ -221,7 +221,8 @@ function bootstrapPlanCheck(host: HostId): SmokeCheck {
   }
   try {
     // Lazy import to avoid a hard dep when the row is absent.
-    const { planWrapperInvocation } = require("./lib/guild-run-wrapper") as typeof import("./lib/guild-run-wrapper");
+    require("../src/adapters"); // provides the rung-env port the wrapper plan reads
+    const { planWrapperInvocation } = require("../src/domains/dispatch/index") as typeof import("../src/domains/dispatch/index");
     const plan = planWrapperInvocation({
       host: key,
       mode: "ask",
@@ -337,7 +338,21 @@ function nativeSmoke(host: HostId, boxId: string, capturedAt: string, activation
 
   // Hooks wired: every compiled dist js the manifest references must exist on disk.
   const hooksJson = readFileSync(hooksJsonPath, "utf8");
-  const refDist = [...new Set(hooksJson.match(/hooks\/dist\/[A-Za-z0-9._-]+\.js/g) ?? [])].sort();
+  const refs = new Set(hooksJson.match(/hooks\/dist\/[A-Za-z0-9._-]+\.js/g) ?? []);
+  // Since 3.4.0 hooks.json registers one launcher per event; the launcher runs the shared
+  // bundle, which runs the handlers listed in hooks/handlers.json.
+  if (hooksJson.includes("hooks/guild-hook.sh")) {
+    for (const rel of ["hooks/guild-hook.sh", "hooks/dist/guild-hook-entry.js", "hooks/dist/guild-hook.js"]) refs.add(rel);
+    try {
+      const table = JSON.parse(readFileSync(join(root, "hooks", "handlers.json"), "utf8")) as { handlers?: Array<{ source?: string }> };
+      for (const row of table.handlers ?? []) {
+        if (typeof row.source === "string") refs.add(row.source.replace(/\/([^/]+)\.ts$/, "/dist/$1.js"));
+      }
+    } catch {
+      refs.add("hooks/handlers.json");
+    }
+  }
+  const refDist = [...refs].sort();
   const missingDist = refDist.filter((rel) => !existsSync(join(root, rel)));
   if (refDist.length === 0 || missingDist.length > 0) {
     return {
@@ -510,7 +525,7 @@ function buildPackagesInto(isolatedRoot: string): { ok: boolean; detail: string 
   const clone = spawnSync("git", ["clone", "--quiet", "--shared", "--no-checkout", pluginRoot(), source], { encoding: "utf8" });
   const checkout = clone.status === 0 ? spawnSync("git", ["-C", source, "checkout", "--quiet", "--detach", head], { encoding: "utf8" }) : clone;
   if (!head || checkout.status !== 0) return { ok: false, detail: scrub(`snapshot of HEAD failed: ${(checkout.stderr ?? "").trim().slice(0, 200)}`) };
-  for (const rel of ["scripts", "hooks", join("hooks", "agent-team"), join("mcp-servers", "guild-memory"), join("mcp-servers", "guild-telemetry")]) {
+  for (const rel of ["scripts", "hooks", join("hooks", "agent-team"), join("src", "runtime", "mcp", "knowledge"), join("src", "runtime", "mcp", "telemetry")]) {
     const modules = join(pluginRoot(), rel, "node_modules");
     if (existsSync(modules) && existsSync(join(source, rel))) symlinkSync(modules, join(source, rel, "node_modules"));
   }
@@ -572,8 +587,11 @@ function main(): void {
     // (a) ephemeral R5 write under a scratch consuming-project .guild/runs/<run-id>/.
     const ephPath = join(durableGuildDir(args.ephemeralRoot), "runs", runId, "host-smoke", host, `${outcome.receipt.identity.box_id}.json`);
     if (!args.dryRun) {
-      mkdirSync(dirname(ephPath), { recursive: true });
-      writeFileSync(ephPath, serializeReceipt(outcome.receipt));
+      const bytes = serializeReceipt(outcome.receipt);
+      guardRunWrite(ephPath, () => {
+        mkdirSync(dirname(ephPath), { recursive: true });
+        writeFileSync(ephPath, bytes);
+      });
     }
     // (b) committed, scrubbed, no-churn write to the evidence store.
     if (args.dryRun) {
@@ -585,12 +603,15 @@ function main(): void {
     }
   }
   console.log(`\nhost-smoke: ${targets.length} targets · ${wrote} committed · ${skipped} honest skips · captured_at=${args.capturedAt}`);
-  if (isolatedRoot) rmSync(isolatedRoot, { recursive: true, force: true });
+  if (isolatedRoot) {
+    const scratch = isolatedRoot;
+    guardRunWrite(scratch, () => rmSync(scratch, { recursive: true, force: true }));
+  }
   // Best-effort cleanup of the auto-minted tmpdir (never remove an operator-supplied
   // --ephemeral-root — that path is theirs to manage).
   if (args.ephemeralRootIsTemp) {
     try {
-      rmSync(args.ephemeralRoot, { recursive: true, force: true });
+      guardRunWrite(args.ephemeralRoot, () => rmSync(args.ephemeralRoot, { recursive: true, force: true }));
     } catch {
       // best-effort only — a leftover tmpdir under the OS tmp root is not a leak.
     }

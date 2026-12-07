@@ -40,7 +40,7 @@ import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 
-import { discoverSurfaces } from "../../scripts/build-inventory";
+import { discoverSurfaces } from "../../src/domains/distribution";
 import {
   PLUGIN_ROOT,
   RATIFIED_CLAUDE_PLUGIN_FILES,

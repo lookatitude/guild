@@ -16,22 +16,22 @@ Implements the task lifecycle plan step. Runs after `guild:team-compose` has wri
 
 | Token | What it does | Route |
 |---|---|---|
-| `goal new` | emit a `guild.goal.v1` from the approved spec's success criteria | `src/domains/evolve/goal-task-schema.ts` |
-| `goal from-spec` | same, driven end-to-end from `.guild/spec/<slug>.md` | `src/domains/evolve/goal-task-schema.ts` |
-| `goal list` / `goal show <slug>` | read back the emitted goals / task groups; never writes | `src/domains/evolve/goal-task-schema.ts` |
+| `goal new` | emit a `guild.goal.v1` from the approved spec's success criteria | `src/domains/evolve/evals/goal-task-schema.ts` |
+| `goal from-spec` | same, driven end-to-end from `.guild/spec/<slug>.md` | `src/domains/evolve/evals/goal-task-schema.ts` |
+| `goal list` / `goal show <slug>` | read back the emitted goals / task groups; never writes | `src/domains/evolve/evals/goal-task-schema.ts` |
 
 When the product loop produced a `guild.define.v1` nucleus, its acceptance criteria are the source instead of the spec's success criteria — that artifact and its stable ids are the `references/product-define.md` chapter's output.
 
 Rules: validate the source spec (or `guild.define.v1` acceptance criteria) BEFORE emitting; emit `guild.task_group.v1` instead of `guild.goal.v1` when the host has no goal surface or the user asks for the portable fallback; preserve every acceptance-criterion id so plan lanes, build receipts, QA checks and the release gate resolve the same ids (AC32). Ask for approval before continuing into `/guild:plan` proper or `/guild:build`.
 
-Both contracts are frozen domain functions, not prompt text: `src/domains/evolve/goal-task-schema.ts` (`GOAL_SCHEMA_VERSION`, `TASK_GROUP_SCHEMA_VERSION` and their validators, exported through `src/modules/evals/index.ts`). Plan writing itself stays this skill's; the sub-verb only produces the goal artifact.
+Both contracts are frozen domain functions, not prompt text: `src/domains/evolve/evals/goal-task-schema.ts` (`GOAL_SCHEMA_VERSION`, `TASK_GROUP_SCHEMA_VERSION` and their validators, exported through `src/domains/evolve/index.ts`). Plan writing itself stays this skill's; the sub-verb only produces the goal artifact.
 
 ## Input
 
 Two files, both required:
 
 1. `.guild/spec/<slug>.md` — the approved spec from `guild:brainstorm`. Authoritative source for goal, audience, success criteria, non-goals, constraints, autonomy policy, and risks. Reject planning if any of those seven fields is missing — return control to `guild:brainstorm` instead of silently filling in.
-2. The resolved per-phase team file from `guild:team-compose` — **resolved via `resolveTeamFile(guildRoot, slug, readActivePhase(cwd))`** (`scripts/lib/team-file.ts`), which returns `.guild/team/<slug>.<phase>.yaml` (current world) or the legacy `.guild/team/<slug>.yaml` (read-only back-compat). Authoritative source for which specialists own which scope, inter-specialist dependencies, and execution backend (`subagent` vs `agent-team`). **On a `null` return** (no per-phase file and no legacy) → loop back to `guild:team-compose` to run the phase-composition pass; do **not** fabricate a path. **On a legacy hit** (per-phase absent) → emit the one-line deprecation notice once per run: *"single-file team.yaml is legacy; re-compose to adopt per-phase teams."*
+2. The resolved per-phase team file from `guild:team-compose` — **resolved via `resolveTeamFile(guildRoot, slug, readActivePhase(cwd))`** (`src/domains/teams/compose/team-file.ts`), which returns `.guild/team/<slug>.<phase>.yaml` (current world) or the legacy `.guild/team/<slug>.yaml` (read-only back-compat). Authoritative source for which specialists own which scope, inter-specialist dependencies, and execution backend (`subagent` vs `agent-team`). **On a `null` return** (no per-phase file and no legacy) → loop back to `guild:team-compose` to run the phase-composition pass; do **not** fabricate a path. **On a legacy hit** (per-phase absent) → emit the one-line deprecation notice once per run: *"single-file team.yaml is legacy; re-compose to adopt per-phase teams."*
 
 Do not infer lanes from chat history outside these two files. The team file realizes a **user-approved `guild.team_proposal.v2`** (its top-level `proposal_ref`/`decision_ref` keys — the `guild.team_decision.v1` gate ran at `guild:team-compose`): you plan **one lane per approved `participation_kind: worker` participant** (keyed by its stable `participant_id`) — however many the user approved; the roster is uncapped and never trimmed here to a size target or backend capacity. Approved advisor/challenger/reviewer participants are NOT plan lanes — they dispatch at their own gate points (advisor escalation, panels, brokers) under the same decision — so filter by `participation_kind`, never by count. If a user adds or removes scope/roles in chat, loop back to `guild:team-compose`'s decision gate (a restructure yields a new proposal version + fresh approval) or `guild:brainstorm` rather than expanding or shrinking the plan unilaterally.
 

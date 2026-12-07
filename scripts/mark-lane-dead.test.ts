@@ -1,7 +1,7 @@
 /**
  * scripts/mark-lane-dead.test.ts
  *
- * TDD suite for scripts/mark-lane-dead.ts (R-016 bridge-seam CLI).
+ * TDD suite for src/runtime/cli/mark-lane-dead.ts (R-016 bridge-seam CLI).
  *
  * This thin CLI wraps hooks' markLaneDead so the InProcess/subagent PROSE retry
  * path (where the orchestrator can't call a TS function) can write the SAME
@@ -28,18 +28,23 @@ import { spawnSync } from "child_process";
 import * as os from "os";
 import * as fs from "fs";
 import * as path from "path";
+import { mintRunBinding } from "../src/domains/lifecycle";
 
-const CLI = path.resolve(__dirname, "mark-lane-dead.ts");
+const CLI = path.resolve(__dirname, "../src/runtime/cli/mark-lane-dead.ts");
 
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
 
+let bindingEnv: Record<string, string> = {};
+
 function makeRunDir(): { cwd: string; runDir: string; runId: string } {
-  const cwd = fs.mkdtempSync(path.join(os.tmpdir(), "guild-mld-test-"));
+  const cwd = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "guild-mld-test-")));
   const runId = "run-2026-06-07-test";
   const runDir = path.join(cwd, ".guild", "runs", runId);
   fs.mkdirSync(runDir, { recursive: true });
+  const ref = mintRunBinding({ root: cwd, run_id: runId }).binding_ref;
+  bindingEnv = { GUILD_RUN_ID: runId, GUILD_RUN_BINDING_REF: ref };
   return { cwd, runDir, runId };
 }
 
@@ -52,8 +57,11 @@ function writeResumeEnabled(cwd: string, enabled: boolean): void {
   );
 }
 
-function runCli(args: string[]): { status: number; stdout: string; stderr: string } {
+function runCli(args: string[], env: Record<string, string> = bindingEnv): { status: number; stdout: string; stderr: string } {
+  const base = { ...process.env };
+  for (const k of ["GUILD_RUN_ID", "GUILD_RUN_BINDING_REF"]) delete base[k];
   const res = spawnSync("npx", ["tsx", CLI, ...args], {
+    env: { ...base, ...env },
     encoding: "utf8",
     timeout: 60000,
   });
@@ -156,5 +164,24 @@ describe("mark-lane-dead CLI — resume.enabled=false", () => {
 
     const resumePath = path.join(runDir, "lanes", "frontend", "resume.json");
     expect(fs.existsSync(resumePath)).toBe(false); // resume disabled → no checkpoint
+  });
+});
+
+describe("mark-lane-dead CLI — write authority", () => {
+  it("refuses without the run's binding and writes nothing", () => {
+    const { cwd, runDir } = makeRunDir();
+    const r = runCli([runDir, "lane-q", "--attempts", "1", "--cwd", cwd], {});
+    expect(r.status).toBe(1);
+    expect(r.stderr).toContain("binding_rejected");
+    expect(fs.existsSync(path.join(runDir, "run-state.json"))).toBe(false);
+  });
+
+  it("refuses on a closed run", () => {
+    const { cwd, runDir } = makeRunDir();
+    fs.writeFileSync(path.join(runDir, "provenance.json"), "{}\n");
+    const r = runCli([runDir, "lane-q", "--attempts", "1", "--cwd", cwd]);
+    expect(r.status).toBe(1);
+    expect(r.stderr).toContain("run_closed");
+    expect(fs.existsSync(path.join(runDir, "run-state.json"))).toBe(false);
   });
 });

@@ -475,7 +475,7 @@ function prove(): void {
       enforcer_file: "scripts/lib/security/DOES_NOT_EXIST_abcxyz.ts",
       enforcer_function: "noop",
       enforcer_kind: "code",
-      hostile_test: "src/domains/knowledge/recall-protect.test.ts", // real file
+      hostile_test: "src/domains/knowledge/retrieval/recall-protect.test.ts", // real file
       anti_vacuity_control: "planted nonexistent enforcer",
     },
   ];
@@ -490,7 +490,7 @@ function prove(): void {
     {
       control_id: "TEST-MISSING-HOSTILE",
       what_it_protects: "test: nonexistent hostile test",
-      enforcer_file: "scripts/lib/recall-protect.ts", // real file
+      enforcer_file: "src/domains/knowledge/retrieval/recall-protect.ts", // real file
       enforcer_function: "protectChunks",
       enforcer_kind: "code",
       hostile_test: "scripts/__tests__/DOES_NOT_EXIST_abcxyz.test.ts",
@@ -511,7 +511,7 @@ function prove(): void {
       enforcer_file: "",
       enforcer_function: "",
       enforcer_kind: "prose-only",
-      hostile_test: "src/domains/knowledge/recall-protect.test.ts", // real file
+      hostile_test: "src/domains/knowledge/retrieval/recall-protect.test.ts", // real file
       anti_vacuity_control: "planted prose-only",
     },
   ];
@@ -532,10 +532,10 @@ function prove(): void {
     {
       control_id: "TEST-CLEAN",
       what_it_protects: "test: clean code control",
-      enforcer_file: "scripts/lib/recall-protect.ts",
+      enforcer_file: "src/domains/knowledge/retrieval/recall-protect.ts",
       enforcer_function: "protectChunks",
       enforcer_kind: "code",
-      hostile_test: "src/domains/knowledge/recall-protect.test.ts",
+      hostile_test: "src/domains/knowledge/retrieval/recall-protect.test.ts",
       anti_vacuity_control: "planted clean control",
     },
   ];
@@ -571,7 +571,7 @@ function prove(): void {
     {
       control_id: "TEST-MISSING-TITLE",
       what_it_protects: "test: named hostile test absent",
-      enforcer_file: "src/domains/security/config.ts",
+      enforcer_file: "src/domains/security/policy/config.ts",
       enforcer_function: "parseSecurityConfig",
       enforcer_kind: "code",
       hostile_test: "hooks/__tests__/security-config.test.ts",
@@ -717,8 +717,8 @@ function prove(): void {
   proveAssert(
     unmappedMcpSurfaces(SECURITY_CONTROLS, REPO).length === 0 &&
       unmappedMcpSurfaces(SECURITY_CONTROLS.filter((c) => c.control_id !== "SEC-16"), REPO)
-        .some((v) => v.control_id === "MCP:guild-memory"),
-    "every real MCP server is covered, and dropping SEC-16 un-covers guild-memory",
+        .some((v) => v.control_id === "MCP:knowledge"),
+    "every real MCP server is covered, and dropping SEC-16 un-covers the knowledge server",
   );
 
   console.log("\n  All R-SEC anti-vacuity proofs passed.");

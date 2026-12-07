@@ -70,19 +70,29 @@ export const HOST_IDS = Object.freeze([
   "github-copilot",
   "opencode",
   "rovo-dev",
-  // new IDE-embedded (3) — bind the universal agents-file adapter (adapter_binding: "agents-file").
-  // `trae-cn` is NOT distinct — it folds into `trae` (L0 ADR §9). host id set = 16.
+  // IDE-embedded (3) — own adapter maps since 3.4.0; runtime still binds agents-file.
+  // `trae-cn` is NOT distinct — it folds into `trae` (L0 ADR §9).
   "kiro",
   "qoder",
   "trae",
+  // added in 3.4.0 (8), each at the level its documentation supports. host id set = 24.
+  "gemini-cli",
+  "devin-desktop",
+  "factory-droid",
+  "qwen-code",
+  "cline",
+  "amp",
+  "goose",
+  "aider",
 ] as const);
 export type HostId = (typeof HOST_IDS)[number];
 
 /**
  * Host families for the independence axis (adversarial different-family rule).
- * One family per new-CLI host; the IDE rows SHARE `family: "agents"` (no new family) —
- * verified_multi_host L0 ADR §2.2. `FAMILY_SET` below is `new Set(HOST_FAMILIES)`, so it
- * auto-derives — no separate edit. `gemini` was sunset 2026-06-14 (Antigravity replaced it).
+ * One family per host adapter. Kiro, Qoder and Trae left the shared `agents` family
+ * for their own in 3.4.0. `FAMILY_SET` below is `new Set(HOST_FAMILIES)`, so it
+ * auto-derives. `gemini` is the Gemini CLI adapter (3.4.0), not the family sunset
+ * 2026-06-14, which Antigravity replaced.
  */
 export const HOST_FAMILIES = Object.freeze([
   "claude",
@@ -94,6 +104,17 @@ export const HOST_FAMILIES = Object.freeze([
   "copilot",
   "opencode",
   "rovo",
+  "kiro",
+  "qoder",
+  "trae",
+  "gemini",
+  "devin",
+  "factory",
+  "qwen",
+  "cline",
+  "amp",
+  "goose",
+  "aider",
 ] as const);
 export type HostFamilyId = (typeof HOST_FAMILIES)[number];
 
@@ -346,6 +367,9 @@ function inferredCaps(
       task_created: false,
       task_completed: false,
       teammate_idle: false,
+      session_end: false,
+      subagent_start: false,
+      tool_batch: false,
     },
     permissions: {
       deny: false,
@@ -622,7 +646,7 @@ const ROVO_DEV_ENTRY: HostRegistryEntry = {
 };
 
 // ---------------------------------------------------------------------------
-// New-IDE rows (verified_multi_host L0 ADR §2.4) — file surface, family "agents".
+// New-IDE rows (verified_multi_host L0 ADR §2.4) — file surface, own family (3.4.0).
 // adapter_binding "agents-file": they DEREFERENCE the universal agents-file
 // adapter/renderer and MUST NOT carry a per-host adapter (AC-REG-4 + AC-ADP-1, R2).
 // detection.bin null (excluded from install.sh PATH auto-detect, AC-INS-3); detection
@@ -641,7 +665,9 @@ const ROVO_DEV_ENTRY: HostRegistryEntry = {
 const KIRO_ENTRY: HostRegistryEntry = {
   schema_version: "guild.host_registry.v1",
   host_id: "kiro",
-  family: "agents",
+  family: "kiro",
+  // Own adapter map since 3.4.0 (src/adapters/kiro/map.json); its package is still the
+  // universal AGENTS.md package, so the runtime adapter stays the agents-file binding.
   adapter_binding: "agents-file",
   surface_kind: "file",
   detection: {
@@ -661,14 +687,16 @@ const KIRO_ENTRY: HostRegistryEntry = {
   // a row per registry id, but a capability row is not a dispatch surface). The
   // honest column for a pane-less file surface is false.
   dispatch_selectable: false,
-  capabilities: inferredCaps("kiro", "agents", "file"),
+  capabilities: inferredCaps("kiro", "kiro", "file"),
   provenance: "inferred",
 };
 
 const QODER_ENTRY: HostRegistryEntry = {
   schema_version: "guild.host_registry.v1",
   host_id: "qoder",
-  family: "agents",
+  family: "qoder",
+  // Own adapter map since 3.4.0 (src/adapters/qoder/map.json); its package is still the
+  // universal AGENTS.md package, so the runtime adapter stays the agents-file binding.
   adapter_binding: "agents-file",
   surface_kind: "file",
   detection: {
@@ -683,14 +711,16 @@ const QODER_ENTRY: HostRegistryEntry = {
   // G4b: FLIPPED from true (see KIRO_ENTRY comment — agents-file is a file surface,
   // never a pane; dispatch_selectable:true was unreachable-through-every-surface).
   dispatch_selectable: false,
-  capabilities: inferredCaps("qoder", "agents", "file"),
+  capabilities: inferredCaps("qoder", "qoder", "file"),
   provenance: "inferred",
 };
 
 const TRAE_ENTRY: HostRegistryEntry = {
   schema_version: "guild.host_registry.v1",
   host_id: "trae",
-  family: "agents",
+  family: "trae",
+  // Own adapter map since 3.4.0 (src/adapters/trae/map.json); its package is still the
+  // universal AGENTS.md package, so the runtime adapter stays the agents-file binding.
   adapter_binding: "agents-file",
   surface_kind: "file",
   detection: {
@@ -705,11 +735,56 @@ const TRAE_ENTRY: HostRegistryEntry = {
   // G4b: FLIPPED from true (see KIRO_ENTRY comment — agents-file is a file surface,
   // never a pane; dispatch_selectable:true was unreachable-through-every-surface).
   dispatch_selectable: false,
-  capabilities: inferredCaps("trae", "agents", "file"),
+  capabilities: inferredCaps("trae", "trae", "file"),
   provenance: "inferred",
 };
 
-/** The registry rows, keyed by host_id. The single design-time SoT for L7 (16 hosts). */
+// ---------------------------------------------------------------------------
+// Hosts added in 3.4.0. Each has its own adapter map and lock entry
+// (src/adapters/<family>/). The CLIs are dispatch hosts like cursor/opencode: a
+// HostKind, the generic WrappedCliPaneAdapter, and the host's own headless argv
+// (src/domains/dispatch/backends/host-headless-argv.ts). Devin Desktop is an app with no headless
+// mode, so no lane can be dispatched there: it takes the AGENTS.md package only.
+// ---------------------------------------------------------------------------
+
+function hostRow3_4(
+  host_id: HostId,
+  family: HostFamilyId,
+  surface_kind: "cli" | "app",
+  bin: string | null,
+  marker: HostMarker | null,
+): HostRegistryEntry {
+  const dispatch_selectable = surface_kind === "cli";
+  const capabilities = inferredCaps(host_id, family, surface_kind, dispatch_selectable);
+  // Every 3.4.0 host installs the host package, never a guild-run wrapper, so an
+  // update is a reinstall whatever the surface.
+  capabilities.package.update = { check: "receipt", apply: "reinstall_command", command: UPDATE_COMMANDS.reinstall_command, auto_capable: false };
+  return {
+    schema_version: "guild.host_registry.v1",
+    host_id,
+    family,
+    adapter_binding: "self",
+    surface_kind,
+    detection: { bin, requires_auth: false, auth_probe: "none", subcommand: null, marker },
+    installability: "target",
+    result_adapter: false,
+    dispatch_selectable,
+    capabilities,
+    provenance: "inferred",
+  };
+}
+
+const GEMINI_CLI_ENTRY = hostRow3_4("gemini-cli", "gemini", "cli", "gemini", null);
+// An app: no headless mode, so no pane and no dispatch (G4b: app surface).
+const DEVIN_DESKTOP_ENTRY = hostRow3_4("devin-desktop", "devin", "app", null, { config_dir: ".devin", scope: "either", agents_placement: "AGENTS.md" });
+const FACTORY_DROID_ENTRY = hostRow3_4("factory-droid", "factory", "cli", "droid", null);
+const QWEN_CODE_ENTRY = hostRow3_4("qwen-code", "qwen", "cli", "qwen", null);
+const CLINE_ENTRY = hostRow3_4("cline", "cline", "cli", "cline", { config_dir: ".clinerules", scope: "project", agents_placement: "AGENTS.md" });
+const AMP_ENTRY = hostRow3_4("amp", "amp", "cli", "amp", null);
+const GOOSE_ENTRY = hostRow3_4("goose", "goose", "cli", "goose", null);
+const AIDER_ENTRY = hostRow3_4("aider", "aider", "cli", "aider", null);
+
+/** The registry rows, keyed by host_id. The single design-time SoT for L7 (24 hosts). */
 export const HOST_REGISTRY_ROWS: Record<HostId, HostRegistryEntry> = deepFreeze({
   "claude-code-cli": CLAUDE_ENTRY,
   "codex-cli": CODEX_ENTRY,
@@ -727,6 +802,14 @@ export const HOST_REGISTRY_ROWS: Record<HostId, HostRegistryEntry> = deepFreeze(
   kiro: KIRO_ENTRY,
   qoder: QODER_ENTRY,
   trae: TRAE_ENTRY,
+  "gemini-cli": GEMINI_CLI_ENTRY,
+  "devin-desktop": DEVIN_DESKTOP_ENTRY,
+  "factory-droid": FACTORY_DROID_ENTRY,
+  "qwen-code": QWEN_CODE_ENTRY,
+  cline: CLINE_ENTRY,
+  amp: AMP_ENTRY,
+  goose: GOOSE_ENTRY,
+  aider: AIDER_ENTRY,
 });
 
 // ---------------------------------------------------------------------------

@@ -10,22 +10,17 @@ import * as path from "path";
 import * as fs from "fs";
 import * as os from "os";
 
-import { buildInventory } from "./build-inventory";
+import { buildInventory } from "../src/domains/distribution";
 import {
   loadModuleManifests,
   validateModuleBoundaries,
   validateModuleHealth,
   validateModuleOwnership,
   type ModuleManifest,
-} from "./lib/module-manifest";
-import * as shim from "./lib/module-manifest";
+} from "../src/domains/kernel";
 import * as moduleImpl from "../src/domains/kernel/index";
-import {
-  DOMAIN_IDS,
-  MODULE_TO_DOMAIN,
-  domainTree,
-  validateDomainOwnership,
-} from "../src/domains/distribution";
+import { DOMAIN_IDS, MODULE_TO_DOMAIN, domainTree } from "../src/domains/distribution";
+import { validateDomainOwnership } from "./package/check-domain-ownership";
 
 const PLUGIN_ROOT = path.resolve(__dirname, "..");
 
@@ -53,12 +48,13 @@ describe("src/modules ownership manifests", () => {
     expect(ids.length).toBeGreaterThanOrEqual(25);
   });
 
-  it("keeps scripts/lib/module-manifest as a compatibility shim over src/modules/kernel", () => {
-    expect(shim.MODULE_MANIFEST_SCHEMA_VERSION).toBe(moduleImpl.MODULE_MANIFEST_SCHEMA_VERSION);
-    expect(shim.loadModuleManifests).toBe(moduleImpl.loadModuleManifests);
-    expect(shim.validateModuleOwnership).toBe(moduleImpl.validateModuleOwnership);
-    expect(shim.validateModuleBoundaries).toBe(moduleImpl.validateModuleBoundaries);
-    expect(shim.validateModuleHealth).toBe(moduleImpl.validateModuleHealth);
+  it("serves the module-manifest API from the kernel index, with no scripts/lib shim", () => {
+    expect(fs.existsSync(path.join(PLUGIN_ROOT, "scripts", "lib", "module-manifest.ts"))).toBe(false);
+    expect(typeof moduleImpl.MODULE_MANIFEST_SCHEMA_VERSION).toBe("string");
+    expect(moduleImpl.loadModuleManifests).toBe(loadModuleManifests);
+    expect(moduleImpl.validateModuleOwnership).toBe(validateModuleOwnership);
+    expect(moduleImpl.validateModuleBoundaries).toBe(validateModuleBoundaries);
+    expect(moduleImpl.validateModuleHealth).toBe(validateModuleHealth);
   });
 
   it("versions every public module API introduced for host-facing migrations", () => {
@@ -100,11 +96,12 @@ describe("src/modules ownership manifests", () => {
     // developer. The 15 domain roles are templates/specialists/*.md, not
     // inventoried agents.
     // cap-loc-D01 added `context-manager` as the third machinery agent, gated on
-    // its written contract (scripts/lib/capability/context-manager-contract.ts);
+    // its written contract (src/domains/config/capability/context-manager-contract.ts);
     // KTD19 adds `team-lead`, the per-TaskCell lead, as the fourth.
     expect(inventory.agents.length).toBe(4);
     expect(inventory.hooks.length).toBeGreaterThanOrEqual(10);
-    expect(inventory.scripts.length).toBeGreaterThanOrEqual(200);
+    // 3.4.0 adapters move: the 26 host adapter files left scripts/lib for src/adapters.
+    expect(inventory.scripts.length).toBeGreaterThanOrEqual(180);
   });
 
   it("uses public module indexes for cross-module imports and declares each dependency", () => {
@@ -576,44 +573,30 @@ interface HostFacingEdge {
 
 const OBSERVED_HOST_FACING_EDGES: readonly HostFacingEdge[] = [
   {
-    importer: "src/domains/knowledge/recall-protect.ts",
-    specifier: "../../../../hooks/lib/security/injection-guard",
-    imported: "hooks/lib/security/injection-guard.ts",
-    from_module: "context",
-    to_module: "hooks",
-  },
-  {
-    importer: "src/domains/knowledge/recall.ts",
-    specifier: "../../../../scripts/learn/lib/graph-query",
-    imported: "scripts/learn/lib/graph-query.ts",
-    from_module: "context",
-    to_module: "scripts",
-  },
-  {
-    importer: "src/domains/config/role-resolver.ts",
+    importer: "src/domains/config/models/role-resolver.ts",
     specifier: "../../../../scripts/lib/advisory-record",
-    imported: "scripts/lib/advisory-record.ts",
+    imported: "src/domains/review/receipts/advisory-record.ts",
     from_module: "capability",
     to_module: "scripts",
   },
   {
-    importer: "src/domains/dispatch/task-assignment-v2.ts",
+    importer: "src/domains/dispatch/backends/task-assignment-v2.ts",
     specifier: "../../../../scripts/lib/core/contracts/task-cell-backend",
-    imported: "scripts/lib/core/contracts/task-cell-backend.ts",
+    imported: "src/domains/kernel/ports/task-cell.ts",
     from_module: "dispatch",
     to_module: "scripts",
   },
   {
-    importer: "src/domains/dispatch/task-cell-acceptance.ts",
+    importer: "src/domains/dispatch/taskcell/task-cell-acceptance.ts",
     specifier: "../../../../scripts/lib/core/contracts/task-cell-backend",
-    imported: "scripts/lib/core/contracts/task-cell-backend.ts",
+    imported: "src/domains/kernel/ports/task-cell.ts",
     from_module: "dispatch",
     to_module: "scripts",
   },
   {
-    importer: "src/domains/distribution/result-contracts.ts",
+    importer: "src/domains/review/receipts/result-contracts.ts",
     specifier: "../../../../hooks/lib/handoff-v2",
-    imported: "hooks/lib/handoff-v2.ts",
+    imported: "src/domains/lifecycle/documents/handoff-v2.ts",
     from_module: "distribution",
     to_module: "hooks",
   },
@@ -626,35 +609,49 @@ const OBSERVED_HOST_FACING_EDGES: readonly HostFacingEdge[] = [
  */
 const REMAINING_HOST_FACING_EDGES: readonly HostFacingEdge[] = [
   {
-    importer: "src/domains/dispatch/comms-format-lint.ts",
+    importer: "src/domains/knowledge/retrieval/recall.ts",
+    specifier: "../../../../scripts/learn/lib/graph-query",
+    imported: "scripts/learn/lib/graph-query.ts",
+    from_module: "context",
+    to_module: "scripts",
+  },
+  {
+    importer: "src/domains/knowledge/retrieval/recall-protect.ts",
+    specifier: "../../../../hooks/lib/security/injection-guard",
+    imported: "hooks/lib/security/injection-guard.ts",
+    from_module: "context",
+    to_module: "hooks",
+  },
+  {
+    importer: "src/domains/dispatch/communication/comms-format-lint.ts",
     specifier: "../../../../hooks/lib/handoff-v2",
-    imported: "hooks/lib/handoff-v2.ts",
+    imported: "src/domains/lifecycle/documents/handoff-v2.ts",
     from_module: "communication",
     to_module: "hooks",
   },
   {
-    importer: "src/domains/distribution/wiki-lint-checks.ts",
+    importer: "src/domains/knowledge/sources/wiki/wiki-lint-checks.ts",
     specifier: "../../../../scripts/dot-guild/convert/wiki-importance",
     imported: "scripts/dot-guild/convert/wiki-importance.ts",
     from_module: "docs-sync",
     to_module: "scripts",
   },
   {
-    importer: "src/domains/distribution/wiki-lint-checks.ts",
+    importer: "src/domains/knowledge/sources/wiki/wiki-lint-checks.ts",
     specifier: "../../../../scripts/learn/wiki-lint-knowledge",
     imported: "scripts/learn/wiki-lint-knowledge.ts",
     from_module: "docs-sync",
     to_module: "scripts",
   },
   {
-    importer: "src/domains/distribution/wiki-lint-checks.ts",
+    importer: "src/domains/knowledge/sources/wiki/wiki-lint-checks.ts",
     specifier: "../../../../scripts/learn/lib/schema",
     imported: "scripts/learn/lib/schema.ts",
     from_module: "docs-sync",
     to_module: "scripts",
   },
   {
-    importer: "src/domains/lifecycle/emit-loop-event.ts",
+    importer: "src/domains/lifecycle/loops/emit-loop-event.ts",
     specifier: "../../../../hooks/lib/v1.4/log-jsonl.js",
     // no .ts candidate resolves for a ".js" specifier, so the validator keeps
     // the unresolved base path — still unambiguously a hooks/ mirror target.
@@ -663,28 +660,28 @@ const REMAINING_HOST_FACING_EDGES: readonly HostFacingEdge[] = [
     to_module: "hooks",
   },
   {
-    importer: "src/domains/lifecycle/mark-lane-dead.ts",
+    importer: "src/domains/lifecycle/runs/record/mark-lane-dead.ts",
     specifier: "../../../../hooks/lib/run-state",
     imported: "hooks/lib/run-state.ts",
     from_module: "lifecycle",
     to_module: "hooks",
   },
   {
-    importer: "src/domains/lifecycle/resume-lanes.ts",
+    importer: "src/domains/lifecycle/runs/record/resume-lanes.ts",
     specifier: "../../../../hooks/lib/run-state",
     imported: "hooks/lib/run-state.ts",
     from_module: "lifecycle",
     to_module: "hooks",
   },
   {
-    importer: "src/domains/lifecycle/run-lifecycle.ts",
+    importer: "src/domains/lifecycle/runs/record/run-lifecycle.ts",
     specifier: "../../../../hooks/lib/security/scrubbed-write",
     imported: "hooks/lib/security/scrubbed-write.ts",
     from_module: "lifecycle",
     to_module: "hooks",
   },
   {
-    importer: "src/domains/lifecycle/runstart-preflight.ts",
+    importer: "src/domains/lifecycle/runs/record/runstart-preflight.ts",
     specifier: "../../../../scripts/read-guild-config",
     imported: "scripts/read-guild-config.ts",
     from_module: "lifecycle",
@@ -698,23 +695,23 @@ const REMAINING_HOST_FACING_EDGES: readonly HostFacingEdge[] = [
     to_module: "hooks",
   },
   {
-    importer: "src/domains/teams/station-composer.ts",
+    importer: "src/domains/teams/compose/station-composer.ts",
     specifier: "../../../../scripts/lib/core/contracts/task-cell-backend",
-    imported: "scripts/lib/core/contracts/task-cell-backend.ts",
+    imported: "src/domains/kernel/ports/task-cell.ts",
     from_module: "teams",
     to_module: "scripts",
   },
   {
-    importer: "src/domains/teams/station-composer.ts",
+    importer: "src/domains/teams/compose/station-composer.ts",
     specifier: "../../../../scripts/lib/roster",
-    imported: "scripts/lib/roster.ts",
+    imported: "src/domains/teams/roster/roster.ts",
     from_module: "teams",
     to_module: "scripts",
   },
   {
-    importer: "src/domains/teams/station-signals.ts",
+    importer: "src/domains/teams/compose/station-signals.ts",
     specifier: "../../../../scripts/lib/core/contracts/task-cell-backend",
-    imported: "scripts/lib/core/contracts/task-cell-backend.ts",
+    imported: "src/domains/kernel/ports/task-cell.ts",
     from_module: "teams",
     to_module: "scripts",
   },

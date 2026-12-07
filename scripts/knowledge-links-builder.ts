@@ -45,12 +45,12 @@ import { knowledgeIndexesDir } from "../src/domains/state";
 import * as fs from "fs";
 import { sealSet } from '../src/domains/kernel';
 import * as path from "path";
-import { readScalarField } from "./lib/frontmatter";
+import { readScalarField } from "../src/domains/state/index";
 import { KNOWLEDGE_LINKS_EDGE_SCHEMA_VERSION } from '../src/domains/knowledge';
-import { loadKnowledgeLinksDoc, writeKnowledgeLinksDoc } from "./learn/lib/knowledge-links-io";
+import { mutateKnowledgeLinksDoc } from "./learn/lib/knowledge-links-io";
 import { createGuildStorage } from "../src/domains/state";
-import { durableGuildDir } from "./lib/state/storage";
-import { ensureStorageLayout } from "./lib/state/ensure-storage-layout";
+import { durableGuildDir } from "../src/domains/state";
+import { ensureStorageLayout } from "../src/domains/state/index";
 
 // ── Extended node-kind type ───────────────────────────────────────────────────
 
@@ -859,42 +859,30 @@ export function buildKnowledgeLinks(opts: BuildOptions): BuildResult {
   //    absent (NN#8 delete case), only the canonical-store edges appear.
   // ─────────────────────────────────────────────────────────────────────────
   const klPath = path.join(knowledgeIndexesDir(root), "knowledge-links.json");
-  let existingLinks: KnowledgeLink[] = [];
-  if (!dry_run && fs.existsSync(klPath)) {
-    // G2b-4 fix: read via the shared knowledge-links-io helper (tolerant of
-    // both the current `schema_version` key and the legacy `version` key
-    // written by pre-fix domain.ts/knowledge-links-traverse.ts rounds) rather
-    // than a private JSON.parse — the on-disk version key is not otherwise
-    // consulted here, only `.links`, so this is a read-path consistency fix.
-    const existing = loadKnowledgeLinksDoc(klPath);
+  // The existing index is read and replaced inside ONE lock (the edge-document
+  // helper), so a concurrent link refresh or batch append is neither lost nor undone.
+  const mergeWith = (existing: KnowledgeLink[]): KnowledgeLink[] => {
     // Keep only engine-tagged edges (stage-5 touches from derive-domain.ts)
     // so we don't inherit stale builder edges from a prior run.
-    existingLinks = existing.links.filter(
-      (l) => l.run_id !== BUILDER_SENTINEL_RUN_ID,
-    );
-  }
-
-  // ── Dedupe on from|to|type (append-only pattern, mirrors appendBatch) ─────
-  const seen = new Set<string>();
-  const merged: KnowledgeLink[] = [];
-
-  for (const l of [...existingLinks, ...allLinks]) {
-    const k = `${l.from}|${l.to}|${l.type}`;
-    if (!seen.has(k)) {
-      seen.add(k);
-      merged.push(l);
+    const kept = existing.filter((l) => l.run_id !== BUILDER_SENTINEL_RUN_ID);
+    const seen = new Set<string>();
+    const merged: KnowledgeLink[] = [];
+    for (const l of [...kept, ...allLinks]) {
+      const k = `${l.from}|${l.to}|${l.type}`;
+      if (!seen.has(k)) {
+        seen.add(k);
+        merged.push(l);
+      }
     }
-  }
-
-  const doc: KnowledgeLinkDoc = {
-    schema_version: KNOWLEDGE_LINKS_EDGE_SCHEMA_VERSION,
-    links: merged,
+    return merged;
   };
 
-  if (!dry_run) {
-    // G2b-4 fix: write via the shared helper — same on-disk shape as before
-    // (always `schema_version`), now single-sourced with the other producers.
-    writeKnowledgeLinksDoc(klPath, doc);
+  let merged: KnowledgeLink[];
+  if (dry_run) {
+    merged = mergeWith([]);
+  } else {
+    const out = mutateKnowledgeLinksDoc(klPath, (existing) => ({ schema_version: KNOWLEDGE_LINKS_EDGE_SCHEMA_VERSION, links: mergeWith(existing.links) }));
+    merged = out.links;
   }
 
   const added = allLinks.length;

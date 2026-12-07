@@ -53,7 +53,7 @@ Emitted when `class == release`. Supplies the D8 join fields (see
 The 5 runbook classes + their default autonomy posture + routing target. The
 class→producer map is the same source that drives each runbook's producer; it fills
 the **`null` ops producer** in the station composer's `ops` `advisory_panel` (SoT:
-`src/domains/teams/station-composer.ts` `STATION_POLICY.ops.advisory_panel`).
+`src/domains/teams/compose/station-composer.ts` `STATION_POLICY.ops.advisory_panel`).
 
 | Class | Default posture | Producer | Routes to |
 |---|---|---|---|
@@ -92,7 +92,7 @@ unmapped, 0 double-mapped). **All 5 `== true` is the rails-satisfied predicate.*
 **Allowlist reject:** `op_class_allowlist` may **NEVER** contain a hard-set class
 (destructive / network / spend) — **plan-validate, exit 2** (one validator, two
 callers). The always-ask hard set itself is code-owned:
-`scripts/lib/permission-policy-schema.ts` (`ALWAYS_ASK_HARD_SET =
+`src/domains/security/policy/permission-policy-schema.ts` (`ALWAYS_ASK_HARD_SET =
 { release, security, ops, destructive }`; `NEVER_AUTONOMOUS_GATES =
 { ops, destructive }`).
 
@@ -125,8 +125,8 @@ automation `[v2.x]` — the ops phase supplies the **contract join only**, no
 automation task (DH-2 / GR-7). **No cloud-build task** (GR-7).
 
 **Code source of truth for the docs-reconciled close criterion:**
-`src/domains/lifecycle/initiative-workitems.ts` (thin re-export shim
-`scripts/lib/initiative-workitems.ts`), `populateReleaseDocsWorkItems` — the
+`src/domains/lifecycle/initiatives/initiative-workitems.ts` (thin re-export shim
+`src/domains/lifecycle/initiatives/initiative-workitems.ts`), `populateReleaseDocsWorkItems` — the
 auto-populated D8 work items carry the acceptance criteria, including
 `docs/v2 design set reconciled in the same rollout (or 'docs/v2: n/a <reason>'
 recorded …)` on the docs leg and `release_status = released (or a documented

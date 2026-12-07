@@ -29,12 +29,12 @@ import {
   CONFIG_UI_METADATA,
   type ConfigUiMeta,
   type ConfirmationStrength,
-} from "./lib/config-ui-metadata";
-import { resolveSettings } from "./lib/settings-resolver";
+} from "../src/domains/config/index";
+import { resolveSettings } from "../src/domains/config/index";
 import { canonicalPolicyKey, isPolicyKey } from "../src/domains/config";
 import { policyValue, resolvePolicy } from "../src/domains/config";
-import { buildHostConfigUiSurface, getByPath } from "./lib/config-ui-surface";
-import type { ConfigSource } from "./lib/config-render";
+import { buildHostConfigUiSurface, configUiGetByPath as getByPath } from "../src/domains/config/index";
+import type { ConfigSource } from "../src/domains/config/index";
 
 // ---------------------------------------------------------------------------
 // scaffolding
@@ -105,6 +105,11 @@ function confirmTokenFor(strength: ConfirmationStrength): string | undefined {
 const VALUE_OVERRIDES: Record<string, string> = {
   // closed-enum keys
   "defaults.update.mode": "auto",
+  "embeddings.provider": "local",
+  "embeddings.max_sensitivity": "public",
+  "remote_store.provider": "pgvector",
+  "remote_store.max_sensitivity": "public",
+  "runtime.bun": "never",
   rigor: "deep",
   review: "off",
   index: "auto",
@@ -210,7 +215,12 @@ describe("V12.0 — the persist matrix covers every CONFIG_UI_METADATA key", () 
     // +1 (dynamic-host-model-routing T5): capability model_policy (guild.model_policy.v2).
     // +1 (#93): defaults.dispatch.block_unmarked_lanes — the backend-degradation
     // guard's strict rung, promoted from the GUILD_BLOCK_UNMARKED_LANES env flag.
-    expect(KEY_EDITS.length).toBe(143);
+    // +24 (3.4.0): models.tiers.{cheap,mid,powerful} for the 8 new hosts.
+    // +5: lifetime.{idle_minutes,abandon_days,archive_days,memory_archive_days,memory_delete_days}.
+    // +6 (3.4.0 Local vectors): embeddings.{provider,endpoint,model,api_key_env,max_sensitivity,consented_destinations}.
+    // +10 (3.4.0 Remote stores): remote_store.* keys.
+    // +3 (3.4.0 Layout 3 release): knowledge.{query_limit,intake_limit}, runtime.bun.
+    expect(KEY_EDITS.length).toBe(191);
     // every enum/object_editor key resolved to a concrete value (no generator throw)
     for (const e of KEY_EDITS) expect(typeof e.value).toBe("string");
   });

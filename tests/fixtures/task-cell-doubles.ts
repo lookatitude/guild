@@ -29,54 +29,8 @@
  * suite has to state its own preconditions out loud.
  */
 
-import {
-  assertTransition,
-  assignmentId,
-  attemptLineage,
-  dependencyGate,
-  isTerminal,
-  outOfScopeFiles,
-  taskCellPaths,
-  validateTaskAssignmentV2,
-  AGENT_INSTANCE_SCHEMA,
-  HANDOFF_ACCEPTANCE_SCHEMA,
-  HANDOFF_VALIDATION_SCHEMA,
-  TASK_ATTEMPT_SCHEMA,
-  type AcceptHandoffRequest,
-  type AcceptHandoffResult,
-  type AgentInstanceV1,
-  type AwaitAssignmentAckResult,
-  type AwaitReadyResult,
-  type AwaitTerminatedResult,
-  type CellHandle,
-  type CollectHandoffResult,
-  type DeliverAssignmentResult,
-  type HandoffAcceptanceV1,
-  type HandoffValidationV1,
-  type HeartbeatResult,
-  type InstanceHandle,
-  type InstanceObservation,
-  type InstanceRef,
-  type OpFailure,
-  type ReapResult,
-  type RejectHandoffRequest,
-  type RejectHandoffResult,
-  type SpawnCellRequest,
-  type SpawnInstanceRequest,
-  type SubmittedHandoff,
-  type TaskAssignmentV2,
-  type TaskAttemptV1,
-  type TaskCellBackend,
-  type TaskCellRecordSet,
-  type TaskCellRecordStore,
-  type TaskCellState,
-  type TaskCellSubstrate,
-  type TerminalOutcome,
-  type TerminalState,
-  type TerminateRequest,
-  type TerminateResult,
-  type WaitOptions,
-} from "../../scripts/lib/core/contracts/task-cell-backend";
+import { assertTransition, assignmentId, attemptLineage, dependencyGate, isTerminal, outOfScopeFiles, AGENT_INSTANCE_SCHEMA, HANDOFF_ACCEPTANCE_SCHEMA, HANDOFF_VALIDATION_SCHEMA, TASK_ATTEMPT_SCHEMA, type AcceptHandoffRequest, type AcceptHandoffResult, type AgentInstanceV1, type AwaitAssignmentAckResult, type AwaitReadyResult, type AwaitTerminatedResult, type CellHandle, type CollectHandoffResult, type DeliverAssignmentResult, type HandoffAcceptanceV1, type HandoffValidationV1, type HeartbeatResult, type InstanceHandle, type InstanceObservation, type InstanceRef, type OpFailure, type ReapResult, type RejectHandoffRequest, type RejectHandoffResult, type SpawnCellRequest, type SpawnInstanceRequest, type SubmittedHandoff, type TaskAssignmentV2, type TaskAttemptV1, type TaskCellBackend, type TaskCellRecordSet, type TaskCellRecordStore, type TaskCellState, type TaskCellSubstrate, type TerminalOutcome, type TerminalState, type TerminateRequest, type TerminateResult, type WaitOptions } from "../../src/domains/kernel";
+import { taskCellPaths, validateTaskAssignmentV2 } from "../../src/domains/state";
 
 /** A monotonic, hermetic clock. Every double gets its own; no wall-clock reads. */
 export function fakeClock(startMs = Date.UTC(2026, 6, 14, 0, 0, 0)): () => string {

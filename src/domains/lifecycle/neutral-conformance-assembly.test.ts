@@ -802,7 +802,7 @@ describe("neutral conformance assembly — A21-S spine", () => {
       }
       expect(specifiers.length).toBeGreaterThan(0);
       for (const specifier of specifiers) {
-        expect(["./neutral-runtime-contracts", "./neutral-conformance-core"]).toContain(specifier);
+        expect(["./neutral-runtime-contracts", "./neutral-conformance-scenarios", "./neutral-conformance-core"]).toContain(specifier);
       }
     });
 

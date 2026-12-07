@@ -1,0 +1,17 @@
+{
+  "aliases": {},
+  "commands": {
+    "alpha": {
+      "script": "runtime/scripts/alpha.js",
+      "authority": [
+        "bootstrap"
+      ]
+    },
+    "beta": {
+      "script": "runtime/scripts/beta.js",
+      "authority": [
+        "none"
+      ]
+    }
+  }
+}

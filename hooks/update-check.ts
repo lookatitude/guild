@@ -19,10 +19,11 @@
  * initiative's G1-ALL table).
  */
 
+import { defineHook, hookExit, HookExit } from "../src/runtime/hooks/hook-io.js";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
-import { spawn } from "child_process";
+import { spawn, spawnSync } from "child_process";
 import {
   cacheIsFresh,
   cachePath,
@@ -36,9 +37,10 @@ import {
   updateCapsForHost,
   RECEIPT_BASENAME,
   RECEIPT_SCHEMA,
-} from "../scripts/lib/update-check";
+} from "../src/domains/distribution/package/update-check";
 import { durableGuildDir } from "../src/domains/state";
-import { ensureStorageLayout } from "../scripts/lib/state/ensure-storage-layout";
+import { ensureStorageLayout } from "../src/domains/state/index";
+import { HOOK_HOST_REGISTRY_ID, isHookHost } from "../src/runtime/hooks/hosts";
 
 function readUpdateConfig(cwd: string): { mode: UpdateMode; cadenceHours: number } {
   const defaults = { mode: "notify" as UpdateMode, cadenceHours: 24 };
@@ -96,6 +98,15 @@ function markStaged(target: string): void {
   }
 }
 
+/**
+ * The file to re-launch for the detached refresh. Compiled, this module lives
+ * inside the shared hook bundle, so `__filename` is that bundle, not this hook:
+ * the per-hook entry beside it is the one that runs update-check alone.
+ */
+function selfEntry(): string {
+  return /^update-check\.[cm]?[jt]s$/.test(path.basename(__filename)) ? __filename : path.join(path.dirname(__filename), "update-check.js");
+}
+
 function spawnDetached(cmd: string, args: string[]): void {
   try {
     const child = spawn(cmd, args, {
@@ -108,10 +119,37 @@ function spawnDetached(cmd: string, args: string[]): void {
   }
 }
 
+/**
+ * An update command as argv steps, or null when it needs a shell. Only plain
+ * `a b c && d e f` chains run without one; anything with a pipe, a quote, a
+ * redirect or an expansion is left for the operator to run.
+ */
+export function commandSteps(command: string): string[][] | null {
+  if (/[|;<>$`"'\\(){}*?~#]/.test(command.replace(/&&/g, ""))) return null;
+  const steps = command.split("&&").map((step) => step.trim().split(/\s+/).filter((t) => t.length > 0));
+  return steps.length > 0 && steps.every((s) => s.length > 0) ? steps : null;
+}
+
+/** Detached worker: run the host's staged update, one step at a time, stopping at the first failure. */
+function applyUpdate(hostId: string): void {
+  const command = updateCapsForHost(hostId)?.command ?? null;
+  const steps = command === null ? null : commandSteps(command);
+  if (steps === null) return;
+  for (const [file, ...args] of steps) {
+    const r = spawnSync(file as string, args, { stdio: "ignore" });
+    if (r.error || r.status !== 0) return;
+  }
+}
+
 function main(): void {
   // Detached worker mode: the single networked call, then exit.
   if (process.argv.includes("--refresh")) {
     refreshCache({});
+    return;
+  }
+  const applyAt = process.argv.indexOf("--apply");
+  if (applyAt >= 0) {
+    applyUpdate(process.argv[applyAt + 1] ?? "");
     return;
   }
 
@@ -143,6 +181,8 @@ function main(): void {
     // command on a host we cannot identify. Keep it a defined-but-unknown
     // string so the AC-7 row lookup fails and the command comes back null.
     hostId = raw === undefined || raw.startsWith("-") || raw === "" ? "unknown-host" : raw;
+    // Under the one hook entry the flag names a hook host (`--host codex`), not a registry id.
+    if (isHookHost(hostId)) hostId = HOOK_HOST_REGISTRY_ID[hostId];
   }
   const caps = updateCapsForHost(hostId);
   // AC-7 honesty: an unknown id yields caps === null, computeSignal then emits
@@ -191,7 +231,7 @@ function main(): void {
   // signal returns the moment identity is known. Startup is never blocked.
   if (state.source === "default" && versionDerivedBeta && !launcherDeclaredBeta) {
     if (!cacheIsFresh(cache, cadenceHours, new Date())) {
-      spawnDetached(process.execPath, [__filename, "--refresh"]);
+      spawnDetached(process.execPath, [selfEntry(), "--refresh"]);
     }
     process.stdout.write(
       `[guild-update] channel undetermined: installed version ${state.version} is candidate-shaped but no host registry identity was found — update checks are paused for this install until its channel is known.\n`
@@ -255,7 +295,7 @@ function main(): void {
   // Background refresh when stale — the signal from a fresh check lands next
   // session; THIS session never waits on the network (AC-4).
   if (!cacheIsFresh(cache, cadenceHours, new Date())) {
-    spawnDetached(process.execPath, [__filename, "--refresh"]);
+    spawnDetached(process.execPath, [selfEntry(), "--refresh"]);
   }
 
   const signal = computeSignal({ state, cache, hostKind, hostId });
@@ -280,7 +320,7 @@ function main(): void {
     return;
   }
 
-  if (mode === "auto") {
+  if (mode === "auto" && caps !== null && caps.command !== null) {
     // Stage per host: the marker keyed on target alone meant Claude staging
     // version X made every other host report "already staged" for X.
     const target = `${hostId}@${signal.available ?? ""}`;
@@ -290,7 +330,9 @@ function main(): void {
       // hardcoded Claude chain — auto-mode on a non-Claude host used to run
       // `claude …`, which is simply the wrong binary. A host with no declared
       // apply command stages nothing and falls through to notify-only.
-      spawnDetached("/bin/sh", ["-c", caps.command]);
+      // No shell: a detached copy of this hook runs the host's update steps
+      // directly, taking the command from the capability row, never from argv.
+      spawnDetached(process.execPath, [selfEntry(), "--apply", hostId]);
       markStaged(target);
       process.stdout.write(
         `${line}\n[guild-update] auto mode: update staged — it takes effect next session.\n`
@@ -306,9 +348,16 @@ function main(): void {
   process.stdout.write(`${line}\n`);
 }
 
-try {
-  main();
-} catch {
-  // AC-4: never block or noise session start on an error path.
-}
-process.exit(0);
+export const hook = defineHook({
+  name: "update-check",
+  main: () => {
+    try {
+      main();
+    } catch (err) {
+      // AC-4: never block or noise session start on an error path.
+      if (err instanceof HookExit) throw err;
+    }
+    hookExit(0);
+  },
+  fatal: () => hookExit(0),
+});

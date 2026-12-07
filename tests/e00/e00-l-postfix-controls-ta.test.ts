@@ -33,9 +33,10 @@ import { spawnSync } from "child_process";
 import * as fs from "fs";
 import * as path from "path";
 
-import { TmuxTaskCellWorkerPort, processStartOf } from "../../scripts/lib/host/tmux-backend";
-import { resolveAdoptedDefinition } from "../../scripts/task-cell-controller";
-import { readControllerStatus, taskCellPaths } from "../../src/domains/dispatch";
+import { TmuxTaskCellWorkerPort, processStartOf } from "../../src/domains/dispatch/index";
+import { resolveAdoptedDefinition } from "../../src/runtime/cli/task-cell-controller-cli";
+import { readControllerStatus } from "../../src/domains/dispatch";
+import { taskCellPaths } from "../../src/domains/state";
 import { ownedTempDir, teardownOwned } from "./support/e00-harness";
 import { TEST_PROFILE_HASH, TEST_TYPE_HASH, adoptDefinition } from "./support/adopted-definition";
 import { LanePort, runControllerLane } from "./support/controller-lane";

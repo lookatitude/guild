@@ -51,7 +51,7 @@ Per-class execution outcomes from `RunChecks`.
 The advisory G-quality panel trail (non-blocking).
 
 - Sourced from the station composer's **`qa` station `advisory_panel`** (SoT:
-  `src/domains/teams/station-composer.ts` `STATION_POLICY.qa.advisory_panel`,
+  `src/domains/teams/compose/station-composer.ts` `STATION_POLICY.qa.advisory_panel`,
   resolved by `composeStationTeam`) — not a hardcoded fixed pair. Producer
   `qa-test-strategy` (matches the composer); challengers `security` (BASELINE — always
   present) + `architect` (GATED on the `multi_component` signal; recorded as
@@ -68,6 +68,15 @@ The COMPUTED release recommendation + gate outcome.
   `RELEASE-READY` per the [ReleaseGate predicate](#releasegate-predicate).
 - Gate choice `[release] [block] [abort]`; a `[release]` over a `BLOCK` records
   the **human** force-pass name + rationale.
+- The report's release lines, read by the gate's strict parser: exactly one
+  `Recommendation: RELEASE-READY` or `Recommendation: BLOCK`; for a
+  `[release]` over a `BLOCK`, one `Override: <name> — <rationale>`; one
+  `Gate inputs: sha256:<hex>` citation from `guild gate inputs product.qa`;
+  and, as the report's last line, `Verdict: release`, `Verdict: block` or
+  `Verdict: abort`. The gate passes only on `release` over `RELEASE-READY`, or
+  over `BLOCK` with the named override; `block` and `abort` fail it whatever
+  the recommendation says. No other line starts with `Verdict` or
+  `Recommendation`.
 
 ## ReleaseGate predicate
 
@@ -94,7 +103,7 @@ not_applicable | gap}`. Single-source — cited, never re-derived or "extended"
 
 Canonical per-class + total wall-clock budget is `defaults.quality.budget`.
 **The code is the source of truth:**
-`src/domains/config/config-defaults.ts:130` →
+`src/domains/config/settings/config-defaults.ts:130` →
 `{ per_class_minutes: 10, total_minutes: 30 }`. Consume by pointer to that path;
 do not restate the numbers elsewhere. On exhaustion the class is `inconclusive:
 budget exhausted` — never silently passed.
@@ -105,7 +114,7 @@ Check execution inherits the run's `task_run` permission envelope **plus** an
 immutable always-ask hard set that fires network/destructive prompts inline
 **regardless of `--auto-approve`**.
 
-**The code is the source of truth:** `scripts/lib/permission-policy-schema.ts`.
+**The code is the source of truth:** `src/domains/security/policy/permission-policy-schema.ts`.
 The `ALWAYS_ASK_HARD_SET` constant = `{ release, security, ops, destructive }` —
 unconditional and unliftable regardless of any `--auto-approve` token or
 `guild_gates` setting. The four unliftable gate types:

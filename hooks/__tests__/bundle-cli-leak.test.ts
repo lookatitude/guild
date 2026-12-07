@@ -1,8 +1,7 @@
 /**
  * Regression: esbuild CJS bundling makes every inlined module's
  * `require.main === module` guard true inside hook bundles, which once fired
- * four CLI entry points (index-migrate, advisory-record, read-guild-config,
- * classify-proposal) on every hook event (~5.7KB stdout per prompt).
+ * CLI entry points (advisory-record, read-guild-config, classify-proposal) on every hook event (~5.7KB stdout per prompt).
  *
  * The fix gates each CLI on the exact argv[1] BASENAME. This suite runs the
  * REAL dist bundles (not source imports — an ordinary import test cannot
@@ -21,14 +20,12 @@ import { join } from "node:path";
 const DIST = join(__dirname, "..", "dist");
 const LEAK_MARKERS = [
   "advisory-example-001", // advisory-record fixture skeleton
-  "[index-migrate]", // index-migrate CLI status line
   '"schema_version": "guild.advisory.v1"', // advisory JSON body
   '"verdict":', // classify-proposal CLI JSON
   '"_rigor_expanded"', // resolved-config dump tail marker
 ];
 // Parent dir names matching each CLI's guard vocabulary — the demonstrated bypass.
 const ADVERSARIAL_PARENTS = [
-  "index-migrate",
   "advisory-record",
   "read-guild-config",
   "classify-proposal",
@@ -93,6 +90,8 @@ describe("hook bundles never fire bundled CLI entry points", () => {
   test("anti-vacuity: a planted marker emitted by a copied real bundle is detected", () => {
     const planted = join(scratch, "planted-cli-leak.js");
     copyFileSync(join(DIST, "run-trace-start.js"), planted);
+    // The entry requires the shared bundle from its own directory.
+    copyFileSync(join(DIST, "guild-hook.js"), join(scratch, "guild-hook.js"));
     appendFileSync(planted, '\nprocess.stdout.write("advisory-example-001");\n', "utf8");
     const out = runBundle(planted);
     expect(LEAK_MARKERS.some((marker) => out.includes(marker))).toBe(true);

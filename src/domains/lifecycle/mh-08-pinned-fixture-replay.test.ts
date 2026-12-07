@@ -17,7 +17,7 @@ import { mintRunBinding } from ".";
 const REPO = path.resolve(__dirname, "../../..");
 const SCRIPTS = path.join(REPO, "scripts");
 const TSX = path.join(SCRIPTS, "node_modules", ".bin", "tsx");
-const CURRENT_LAUNCHER = path.join(SCRIPTS, "agent-team-launcher.ts");
+const CURRENT_LAUNCHER = path.join(REPO, "src", "runtime", "cli", "agent-team-launcher.ts");
 
 const MH04 = "6bfac1668e914eed9c6e9d07c933915f25ec274d";
 const ORACLE_COMMIT = "fe07587e420c51fbc864225c69a984c71a0b89c8";
@@ -432,7 +432,7 @@ describe("MH-08 pinned historical fixture replay", () => {
   it("refuses a foreign execution contract version without fallback or launch", () => {
     const adapters = path.join(
       REPO,
-      "src/domains/dispatch/execution-transport-adapters.ts"
+      "src/domains/dispatch/backends/execution-transport-adapters.ts"
     );
     const probe = [
       `import { createHostExecutionRuntime } from ${JSON.stringify(adapters)};`,

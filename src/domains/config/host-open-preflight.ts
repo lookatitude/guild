@@ -17,14 +17,14 @@
 import * as fs from "fs";
 import { sealSet } from "../kernel";
 import * as path from "path";
-import type { ScaffoldEntry } from "./init-scaffold-manifest";
-import { requiredEntriesFor } from "./init-scaffold-manifest";
+import type { ScaffoldEntry } from "../state/index";
+import { requiredEntriesFor } from "../state/index";
 import {
   discoverWorkspace,
   parseWorkspaceManifest,
-} from "./workspace-manifest";
-import { advisoryMessage } from "./init-config-copy";
-import { durableGuildDir } from "../state";
+} from "../state/index";
+import { advisoryMessage } from "../state/index";
+import { durableGuildDir, GUILD_DIR_NAME } from "../state";
 
 // ===========================================================================
 // detectGuildState — install-state + workspace-mode detection from cwd
@@ -360,7 +360,7 @@ export interface WorkspaceSuggestion {
 }
 
 /** Dir names never descended into during the child-repo walk (noise / non-source). */
-const CHILD_SCAN_SKIP_DIRS = new Set([".git", ".guild", "node_modules", ".hg", ".svn"]);
+const CHILD_SCAN_SKIP_DIRS = new Set([".git", GUILD_DIR_NAME, "node_modules", ".hg", ".svn"]);
 /** Bound the descent so a pathological deep tree can't stall detection (immediate + nested). */
 const CHILD_SCAN_MAX_DEPTH = 6;
 
@@ -464,7 +464,7 @@ export const HOST_OPEN_PREFLIGHT_SCHEMA_VERSION = "guild.host_open_preflight.v1"
  * verdict) → preflight returns action:"blocked" for those, never a false-native render
  * path. Every other host id — the keep-CLI/file set PLUS the verified-multi-host new-CLI
  * (cursor / github-copilot / opencode / rovo-dev) and new-IDE (kiro / qoder / trae,
- * file-surface via agents-file) — is non-blocked (its native render degrades honestly
+ * file-surface via agents-file) and the 3.4.0 documented hosts — is non-blocked (its native render degrades honestly
  * when unverified, but it is not an app/connector refusal).
  */
 export const CLI_NATIVE_HOSTS: ReadonlySet<string> = sealSet([
@@ -482,6 +482,15 @@ export const CLI_NATIVE_HOSTS: ReadonlySet<string> = sealSet([
   "kiro",
   "qoder",
   "trae",
+  // 3.4.0 documented hosts (AGENTS.md package)
+  "gemini-cli",
+  "devin-desktop",
+  "factory-droid",
+  "qwen-code",
+  "cline",
+  "amp",
+  "goose",
+  "aider",
 ], "CLI_NATIVE_HOSTS");
 
 /** What the adapter should do next — DATA, not a rendered surface. */

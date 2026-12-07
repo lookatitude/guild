@@ -27,9 +27,9 @@ import {
   checkParity,
   type DiscoveredSurfaces,
   type PackageReferences,
-} from "../../scripts/lib/parity-contract";
-import { readScalarField } from "../../scripts/lib/frontmatter";
-import type { InventoryCategory } from "../../scripts/lib/inventory-schema";
+} from "../../src/domains/distribution";
+import { readScalarField } from "../../src/domains/state/index";
+import type { InventoryCategory } from "../../src/domains/distribution";
 import { realDiscovery, realInventory, PLUGIN_ROOT } from "./_helpers";
 import * as fs from "node:fs";
 import * as path from "node:path";
@@ -174,28 +174,30 @@ describe("SC-7 DISCOVERY_RULES — the impl HONORS the declared id_rule (non-cir
     }
   });
 
-  it("hooks: discovered ids EQUAL ids independently re-derived from hooks/hooks.json", () => {
-    // Parse the canonical source DIRECTLY (not via discoverSurfaces' e.event) and
-    // derive '<event>:<script-basename>' per the documented id_rule, then assert
-    // discoverSurfaces produced exactly that set. Independent of the impl.
-    const raw = JSON.parse(fs.readFileSync(path.join(PLUGIN_ROOT, "hooks/hooks.json"), "utf8")) as {
-      hooks?: Record<string, Array<{ hooks?: Array<{ command?: string }> }>>;
+  it("hooks: discovered ids EQUAL ids independently re-derived from hooks/handlers.json", () => {
+    // Since the hook kernel, hooks.json names one launcher per event and the
+    // bindings are the rows of hooks/handlers.json. Parse that file DIRECTLY
+    // (not via discoverSurfaces) and derive '<event>:<handler>.js' per the
+    // documented id_rule, then assert discoverSurfaces produced exactly that set.
+    const raw = JSON.parse(fs.readFileSync(path.join(PLUGIN_ROOT, "hooks/handlers.json"), "utf8")) as {
+      handlers?: Array<{ event?: string; handler?: string }>;
     };
     const expected = new Set<string>();
-    for (const [event, blocks] of Object.entries(raw.hooks ?? {})) {
-      for (const block of blocks) {
-        for (const inner of block.hooks ?? []) {
-          const cmd = inner.command;
-          if (!cmd) continue;
-          const m = /\$\{CLAUDE_PLUGIN_ROOT\}\/([^\s"']+)/.exec(cmd);
-          const sp = m ? m[1] : cmd.trim().split(/\s+/).pop();
-          if (!sp || !sp.includes("/")) continue;
-          expected.add(`${event}:${sp.split("/").pop()}`);
-        }
-      }
+    for (const row of raw.handlers ?? []) {
+      if (row.event && row.handler) expected.add(`${row.event}:${row.handler}.js`);
     }
     expect(expected.size).toBeGreaterThan(0);
     expect(new Set(d.hooks.map((e) => e.id))).toEqual(expected);
+    // And hooks.json launches every one of those events, through the launcher only.
+    const registered = JSON.parse(fs.readFileSync(path.join(PLUGIN_ROOT, "hooks/hooks.json"), "utf8")) as {
+      hooks?: Record<string, Array<{ hooks?: Array<{ command?: string }> }>>;
+    };
+    const events = new Set((raw.handlers ?? []).map((r) => r.event));
+    expect(new Set(Object.keys(registered.hooks ?? {}))).toEqual(events);
+    for (const [event, blocks] of Object.entries(registered.hooks ?? {})) {
+      const commands = blocks.flatMap((b) => (b.hooks ?? []).map((h) => h.command));
+      expect(commands).toEqual([`sh "\${CLAUDE_PLUGIN_ROOT}/hooks/guild-hook.sh" ${event}`]);
+    }
   });
 
   it("mcp_servers: discovered ids EQUAL the keys independently read from .mcp.json", () => {
@@ -215,9 +217,17 @@ describe("SC-7 DISCOVERY_RULES — the impl HONORS the declared id_rule (non-cir
     //      directly (discoverHookCliBundles) — id = path sans .js. These are
     //      runtime-closure entries, NOT hook-event bindings (those live in the
     //      hooks category), and are restricted to hooks/dist to stay tight.
+    //  (c) src/runtime/cli/*.ts entries with a compile entry — id = the compiled
+    //      name in scripts/compile.ts (runtime/scripts/<id>.js)
+    const compileSrc = fs.readFileSync(path.join(PLUGIN_ROOT, "scripts", "compile.ts"), "utf8");
     for (const e of d.scripts) {
       if (/^hooks\/dist\/[^/]+\.js$/.test(e.source_path)) {
         expect(e.id).toBe(e.source_path.replace(/\.js$/, ""));
+        continue;
+      }
+      if (e.source_path.startsWith("src/runtime/cli/")) {
+        expect(e.source_path).not.toMatch(/\.test\.ts$/);
+        expect([...compileSrc.matchAll(new RegExp(`id:\\s*"${e.id}",\\s*entry:\\s*"${e.source_path}"`, "g"))].length).toBe(1);
         continue;
       }
       expect(e.source_path).toMatch(/^scripts\/.+\.ts$/);

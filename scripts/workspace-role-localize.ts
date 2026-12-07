@@ -1,7 +1,7 @@
 #!/usr/bin/env -S npx tsx
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { applyWorkspaceRoleLocalization, type WorkspaceRoleLocalizationPlan } from "./lib/capability/workspace-role-localize";
+import { applyWorkspaceRoleLocalization, type WorkspaceRoleLocalizationPlan } from "../src/domains/distribution";
 
 let cwd = ".";
 let planPath = "";

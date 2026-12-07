@@ -4,7 +4,7 @@ import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 
-import { PLUGIN_ROOT } from "./build-inventory";
+import { PLUGIN_ROOT } from "../src/domains/distribution";
 
 const BRIDGE_SOURCE = path.join(PLUGIN_ROOT, "scripts", "codex-guild-prompt-bridge.ts");
 

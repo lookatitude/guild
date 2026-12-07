@@ -9,8 +9,8 @@
  *
  * Consumers under test:
  *   - scripts/workspace/detect.ts       (workspace.mode — NON-inheritable, OD-1 caveat)
- *   - scripts/lib/run-lifecycle.ts      (record_status_runs — inherits)
- *   - scripts/agent-team-launcher.ts    (defaults.cross_host — inherits)
+ *   - src/domains/lifecycle/runs/record/run-lifecycle.ts      (record_status_runs — inherits)
+ *   - src/runtime/cli/agent-team-launcher.ts    (defaults.cross_host — inherits)
  *   - scripts/score-tier.ts            (models.scoreWeights/thresholds/tiers — inherits)
  *
  * Note: detect.ts uses import.meta.url (ESM guard) so it cannot be directly
@@ -72,14 +72,14 @@ function writeWorkspaceManifest(dir: string): void {
 // ── Import the consumers that CAN be directly imported ───────────────────────
 
 // run-lifecycle exports readRecordStatusRuns
-import { readRecordStatusRuns } from "../lib/run-lifecycle";
+import { readRecordStatusRuns } from "../../src/domains/lifecycle";
 
 // score-tier exports scoreTier (pure function)
 import { scoreTier } from "../score-tier";
 import type { ScorerOpts } from "../score-tier";
 
 // resolveSettings for direct projection tests
-import { resolveSettings } from "../lib/settings-resolver";
+import { resolveSettings } from "../../src/domains/config/index";
 
 // ── detect.ts: workspace.mode pinning (via subprocess) ───────────────────────
 
@@ -471,7 +471,7 @@ describe("U5/score-tier — models resolver projection (pinning + inheritance)",
 
 const FIXTURES_DIR = path.resolve(__dirname, "../fixtures");
 const EXACT_CLAUDE_PLUGIN_ROOT = createExactClaudePluginFixture();
-const LAUNCHER_SCRIPT = path.join(EXACT_CLAUDE_PLUGIN_ROOT, "scripts", "agent-team-launcher.ts");
+const LAUNCHER_SCRIPT = path.join(EXACT_CLAUDE_PLUGIN_ROOT, "src", "runtime", "cli", "agent-team-launcher.ts");
 
 afterAll(() => fs.rmSync(EXACT_CLAUDE_PLUGIN_ROOT, { recursive: true, force: true }));
 

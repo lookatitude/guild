@@ -54,7 +54,7 @@ function makeActiveRunFixture(): { dir: string; runId: string; marker: string } 
   fs.mkdirSync(path.join(dir, "src"), { recursive: true });
   fs.writeFileSync(path.join(dir, "src", "touched.ts"), "export const a = 1;\n");
   fs.mkdirSync(path.join(dir, ".guild", "runs", runId, "logs"), { recursive: true });
-  const { CURRENT_LAYOUT_VERSION } = require(path.join(REPO, "scripts", "lib", "state", "ensure-storage-layout")) as {
+  const { CURRENT_LAYOUT_VERSION } = require(path.join(REPO, "src", "domains", "state", "storage", "ensure-storage-layout")) as {
     CURRENT_LAYOUT_VERSION: number;
   };
   fs.writeFileSync(
@@ -110,7 +110,7 @@ describe("post-tool-use hot path on the candidate build (C04H)", () => {
     // A COMPLETE candidate checkout: the hook bundles plus the lazy domain
     // chunks they resolve from the package root (C04). Without the chunks the
     // candidate exercises the fail-closed path instead of the shipped layout.
-    for (const id of ["hooks/pre-tool-use", "hooks/post-tool-use", "scripts/lifecycle-api", "scripts/telemetry-api", "scripts/adapters-api"]) {
+    for (const id of ["hooks/guild-hook", "hooks/pre-tool-use", "hooks/post-tool-use", "scripts/lifecycle-api", "scripts/telemetry-api", "scripts/adapters-api"]) {
       const t = targets().find((x) => x.id === id);
       if (!t) throw new Error(`compile table lost ${id}`);
       const outAbs = path.join(candidateRoot, t.out);
@@ -124,7 +124,7 @@ describe("post-tool-use hot path on the candidate build (C04H)", () => {
       source: {
         "hooks/pre-tool-use.ts": sha256(path.join(REPO, "hooks", "pre-tool-use.ts")),
         "hooks/post-tool-use.ts": sha256(path.join(REPO, "hooks", "post-tool-use.ts")),
-        "src/domains/state/guild-discovery.ts": sha256(path.join(REPO, "src", "domains", "state", "guild-discovery.ts")),
+        "src/domains/state/storage/guild-discovery.ts": sha256(path.join(REPO, "src", "domains", "state", "storage", "guild-discovery.ts")),
       },
       candidate: { "pre-tool-use.js": sha256(pre), "post-tool-use.js": sha256(post) },
     };
@@ -239,7 +239,7 @@ describe("post-tool-use hot path on the candidate build (C04H)", () => {
   it("C04H-AC3: discovery still resolves workspace membership identically (manifest and marker parents)", () => {
     // The cut replaced sibling enumeration with direct marker probes; pin the
     // three membership shapes so a regression cannot hide behind the speedup.
-    const { discoverGuild } = require(path.join(REPO, "src", "domains", "state", "guild-discovery")) as {
+    const { discoverGuild } = require(path.join(REPO, "src", "domains", "state", "storage", "guild-discovery")) as {
       discoverGuild: (cwd: string) => { activeRoot: string; level: string; workspaceRoot: string | null };
     };
     const base = fs.mkdtempSync(path.join(os.tmpdir(), "guild-c04h-discovery-"));

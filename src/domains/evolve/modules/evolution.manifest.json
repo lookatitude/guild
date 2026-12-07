@@ -31,10 +31,6 @@
       "analyze-runs",
       "evolve-loop",
       "feedback-triage",
-      "lib/learning-candidate",
-      "lib/learning-signatures",
-      "lib/reaping",
-      "lib/run-learning-classifier",
       "rollback-walker",
       "shadow-mode",
       "stamp-recall-importance"

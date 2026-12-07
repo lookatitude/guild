@@ -16,8 +16,8 @@ import * as os from "os";
 import * as path from "path";
 
 import { cmdUiSet } from "./config-cmd";
-import { resolveSettings } from "./lib/settings-resolver";
-import { defaultPreflightProbe, runStartPreflight } from "./lib/runstart-preflight";
+import { resolveSettings } from "../src/domains/config/index";
+import { defaultPreflightProbe, runStartPreflight } from "../src/domains/lifecycle";
 
 const CONFIG_CMD = path.resolve(__dirname, "config-cmd.ts");
 const ENV = { ...process.env, NODE_NO_WARNINGS: "1" } as NodeJS.ProcessEnv;

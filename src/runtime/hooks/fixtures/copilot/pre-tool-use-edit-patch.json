@@ -1,0 +1,9 @@
+{
+  "hook_event_name": "PreToolUse",
+  "session_id": "00000000-0000-4000-8000-000000000000",
+  "timestamp": "2026-12-04T05:50:01.237Z",
+  "cwd": "/work/project",
+  "tool_use_id": "custom_call_c7c2dbbf4e0d4b3fa51cf53242f28368",
+  "tool_name": "Edit",
+  "tool_input": "*** Begin Patch\n*** Add File: made2.txt\n+x\n*** End Patch\n"
+}

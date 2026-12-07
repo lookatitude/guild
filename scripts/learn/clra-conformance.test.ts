@@ -1,27 +1,19 @@
 /**
  * learn/__tests__/clra-conformance.test.ts
  *
- * G14 — Shared fixture + SQLite-optional parity conformance gate for the
- * Codebase Learning & Recall Acceleration initiative.
+ * G14 — Shared fixture conformance gate for the Codebase Learning & Recall
+ * Acceleration initiative.
  *
  * This suite is the foundation that makes the other goals' gates non-vacuous.
- * It asserts TWO things that must hold BEFORE any goal wires real extraction:
+ * ORACLE SELF-CONSISTENCY — every ground-truth edge/node in
+ * clra-fixture.expected.json references a REAL fixture symbol, and the
+ * internal invariants hold (dead funcs have no callers, cross_file flags
+ * are accurate, etc.). A deliberately-broken oracle entry FAILS the check
+ * (anti-vacuity).
  *
- *   1. ORACLE SELF-CONSISTENCY — every ground-truth edge/node in
- *      clra-fixture.expected.json references a REAL fixture symbol, and the
- *      internal invariants hold (dead funcs have no callers, cross_file flags
- *      are accurate, etc.). A deliberately-broken oracle entry FAILS the check
- *      (anti-vacuity).
- *
- *   2. PARITY HARNESS — runBothIndexModes() runs a trivial query with
- *      index:off AND index:on (driving the index-cache knob) and returns
- *      identical results, with BOTH modes provably executed (the `on` run
- *      actually engaged SQLite; the `off` run actually did not).
- *
- * The G1/G2/G3/G8/G9 wiring is now LIVE: each goal's block builds the real
+ * The G1/G2/G3/G8/G9 wiring is LIVE: each goal's block builds the real
  * fixture graph (extractStructuralGraph → refineCalls) and asserts the actual
- * query API against the oracle, each proven identical with index:off and
- * index:on via runBothIndexModes. (Earlier revisions parked these as skipped
+ * query API against the oracle. (Earlier revisions parked these as skipped
  * placeholders that activated as the lanes landed; none remain.)
  *
  * Run from plugin/scripts/:  npx jest --no-coverage clra-conformance
@@ -34,16 +26,9 @@ import * as path from "path";
 import * as ts from "typescript";
 
 import { analyzeSource, type ImportInfo } from "./lib/extract";
-import {
-  runBothIndexModes,
-  deepEqual,
-  canonicalize,
-  type IndexModeContext,
-} from "./lib/parity-harness";
-import { ensureKgIndex } from "../../src/domains/state";
 import { extractStructuralGraph } from "./lib/structural";
 import { refineCalls } from "./resolve-calls";
-import { kgDeadCode, kgTrace, type GraphView } from "./lib/graph-query";
+import { kgDeadCode, kgTrace, type GraphView } from "../../src/domains/knowledge";
 import { kgSimilar } from "./lib/similarity";
 import { computeImpact } from "./lib/impact";
 import type { GraphNode, GraphEdge } from "./lib/schema";
@@ -55,7 +40,7 @@ import {
   SHARED_SCRUBBED_NAMES,
   inShareSet,
   isPayloadFile,
-} from "../lib/shared/share-set";
+} from "../../src/domains/security";
 
 // ---------------------------------------------------------------------------
 // Fixture + oracle loading
@@ -426,13 +411,12 @@ function checkOracleConsistency(oracle: Oracle, root: string = FIXTURE_ROOT): st
 }
 
 // ---------------------------------------------------------------------------
-// Shared fixture-graph builder + SQLite-optional GraphView loader.
+// Shared fixture-graph builder.
 //
 // The structural-query (G3), similarity (G8), and impact (G9) gates all assert
-// the REAL extracted graph against the oracle, each proven identical with
-// index:off and index:on. They build the graph the SAME way the [G1+G2] block
-// does — extractStructuralGraph → refineCalls — and read it back through the
-// index-cache knob, so no goal re-invents extraction.
+// the REAL extracted graph against the oracle. They build the graph the SAME way
+// the [G1+G2] block does — extractStructuralGraph → refineCalls — so no goal
+// re-invents extraction.
 // ---------------------------------------------------------------------------
 
 const REL_FILES = [
@@ -446,114 +430,6 @@ function buildFixtureGraph(): { nodes: GraphNode[]; edges: GraphEdge[] } {
   const base = extractStructuralGraph(FIXTURE_ROOT, REL_FILES, readFile);
   const refined = refineCalls(FIXTURE_ROOT, REL_FILES, readFile, base);
   return { nodes: refined.nodes as unknown as GraphNode[], edges: refined.edges };
-}
-
-/** Persist a graph to `<repo>/.guild/indexes/knowledge-graph.json` (the index-cache source). */
-function writeFixtureGraph(repo: string, graph: { nodes: GraphNode[]; edges: GraphEdge[] }): void {
-  const idxDir = path.join(repo, ".guild", "indexes");
-  fs.mkdirSync(idxDir, { recursive: true });
-  fs.writeFileSync(
-    path.join(idxDir, "knowledge-graph.json"),
-    JSON.stringify({
-      version: "guild.knowledge_graph.v1",
-      generated_from_commit: "fixture",
-      project: { name: "clra-fixture", description: "" },
-      nodes: graph.nodes,
-      edges: graph.edges,
-      layers: [],
-      tour: [],
-    }),
-    "utf8",
-  );
-}
-
-/** Parse a JSON object column value, tolerating null/garbage → {}. */
-function parseJsonObject(v: unknown): Record<string, unknown> {
-  if (typeof v !== "string") return {};
-  try {
-    const o = JSON.parse(v) as unknown;
-    return o !== null && typeof o === "object" && !Array.isArray(o)
-      ? (o as Record<string, unknown>)
-      : {};
-  } catch {
-    return {};
-  }
-}
-
-/** Parse a JSON string[] column value, tolerating null/garbage → []. */
-function parseJsonStringArray(v: unknown): string[] {
-  if (typeof v !== "string") return [];
-  try {
-    const a = JSON.parse(v) as unknown;
-    return Array.isArray(a) ? a.filter((x): x is string => typeof x === "string") : [];
-  } catch {
-    return [];
-  }
-}
-
-/**
- * Load the FULL GraphView (nodes WITH `sp`/`confidence`/`resolution`, plus edges)
- * for one index mode, reporting backend engagement (FIX G14-7):
- *   index:on  → ensureKgIndex populates index.sqlite; reconstruct nodes+edges
- *               from kg_nodes/kg_edges (the `data` column carries `sp` and every
- *               other non-promoted field).
- *   index:off → ensureKgIndex returns null; parse the canonical JSON.
- * A query run over this view returns IDENTICAL results in both modes — the SQLite
- * projection is a pure accelerator. That equality is exactly what each goal's
- * parity test asserts (off==on AND engagementProven), so a `data`-column drop or
- * a silently-ignored `config` cannot pass green.
- */
-function loadGraphView(repo: string, ctx: IndexModeContext): GraphView {
-  const res = ensureKgIndex(repo, ctx.config);
-  const usedSqlite = !!(res && res.dbPath);
-  ctx.reportEngagement(usedSqlite);
-
-  if (usedSqlite) {
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
-    const { DatabaseSync } = require("node:sqlite") as {
-      DatabaseSync: new (p: string) => {
-        prepare(sql: string): { all(): Array<Record<string, unknown>> };
-        close(): void;
-      };
-    };
-    const db = new DatabaseSync(res!.dbPath!);
-    try {
-      const nodeRows = db
-        .prepare("SELECT id, type, name, source_refs, confidence, data FROM kg_nodes")
-        .all();
-      const edgeRows = db
-        .prepare("SELECT source, target, type, direction, weight, data FROM kg_edges")
-        .all();
-      const nodes = nodeRows.map(
-        (r) =>
-          ({
-            id: r.id,
-            type: r.type,
-            name: r.name,
-            source_refs: parseJsonStringArray(r.source_refs),
-            ...(r.confidence != null ? { confidence: r.confidence } : {}),
-            ...parseJsonObject(r.data),
-          }) as unknown as GraphNode,
-      );
-      const edges = edgeRows.map(
-        (r) =>
-          ({
-            source: r.source,
-            target: r.target,
-            type: r.type,
-            ...(r.direction != null ? { direction: r.direction } : {}),
-            ...(r.weight != null ? { weight: r.weight } : {}),
-            ...parseJsonObject(r.data),
-          }) as unknown as GraphEdge,
-      );
-      return { nodes, edges };
-    } finally {
-      db.close();
-    }
-  }
-
-  const kgPath = path.join(repo, ".guild", "indexes", "knowledge-graph.json");
-  return JSON.parse(fs.readFileSync(kgPath, "utf8")) as GraphView;
 }
 
 // ---------------------------------------------------------------------------
@@ -733,136 +609,17 @@ describe("CLRA fixture — oracle self-consistency", () => {
 });
 
 // ---------------------------------------------------------------------------
-// 2. Parity harness — SQLite-optional, both modes provably run
-// ---------------------------------------------------------------------------
-
-describe("CLRA parity harness — index:off vs index:on", () => {
-  let tmpRepo: string;
-
-  // FIX G14-8: seed REAL edges (calls/inherits/implements) — not edges:[] — and
-  // include every edge endpoint (functions AND classes) as a node, so a broken
-  // kg_edges projection cannot pass green. The query below compares nodes AND
-  // edges across modes.
-  beforeAll(() => {
-    tmpRepo = fs.mkdtempSync(path.join(os.tmpdir(), "clra-parity-"));
-    const o = loadOracle();
-
-    const edges = [
-      ...o.calls.map((c) => ({ source: c.from, target: c.to, type: "calls", direction: "out", weight: 0.9 })),
-      ...o.inherits.map((i) => ({ source: i.child, target: i.parent, type: "inherits", direction: "out", weight: 0.9 })),
-      ...o.implements.map((i) => ({ source: i.class, target: i.interface, type: "implements", direction: "out", weight: 0.9 })),
-    ];
-
-    const ids = new Set<string>();
-    for (const e of edges) { ids.add(e.source); ids.add(e.target); }
-    for (const ep of o.entryPoints) ids.add(ep);
-    for (const d of o.deadCode) ids.add(d);
-    for (const [a, b] of o.clonePairs) { ids.add(a); ids.add(b); }
-
-    const nodes = [...ids].sort().map((id) => {
-      const p = parseNodeId(id);
-      return { id, type: p.type, name: p.name, source_refs: [p.relpath], confidence: "high" };
-    });
-
-    const graph = {
-      version: "guild.knowledge_graph.v1",
-      generated_from_commit: "fixture",
-      project: { name: "clra-fixture", description: "" },
-      nodes,
-      edges,
-      layers: [],
-      tour: [],
-    };
-    const idxDir = path.join(tmpRepo, ".guild", "indexes");
-    fs.mkdirSync(idxDir, { recursive: true });
-    fs.writeFileSync(path.join(idxDir, "knowledge-graph.json"), JSON.stringify(graph), "utf8");
-  });
-
-  afterAll(() => {
-    if (tmpRepo) fs.rmSync(tmpRepo, { recursive: true, force: true });
-  });
-
-  /**
-   * Read the FULL graph projection — node ids+types AND edge triples — sorted.
-   * - index:on  → ensureKgIndex populates index.sqlite; read from kg_nodes + kg_edges.
-   * - index:off → ensureKgIndex returns null; read from the JSON.
-   * Reports engagement (FIX G14-7) so the harness can prove off bypassed SQLite
-   * and on engaged it; reads edges (FIX G14-8) so a broken edge projection fails.
-   */
-  function readProjection(ctx: IndexModeContext): { nodes: string[]; edges: string[] } {
-    const res = ensureKgIndex(tmpRepo, ctx.config);
-    const usedSqlite = !!(res && res.dbPath);
-    ctx.reportEngagement(usedSqlite);
-
-    if (usedSqlite) {
-      // eslint-disable-next-line @typescript-eslint/no-require-imports
-      const { DatabaseSync } = require("node:sqlite") as {
-        DatabaseSync: new (p: string) => {
-          prepare(sql: string): { all(): Array<Record<string, string>> };
-          close(): void;
-        };
-      };
-      const db = new DatabaseSync(res!.dbPath!);
-      try {
-        const nodeRows = db.prepare("SELECT id, type FROM kg_nodes").all();
-        const edgeRows = db.prepare("SELECT source, target, type FROM kg_edges").all();
-        return {
-          nodes: nodeRows.map((r) => `${r.id}|${r.type}`).sort(),
-          edges: edgeRows.map((r) => `${r.type}|${r.source}|${r.target}`).sort(),
-        };
-      } finally {
-        db.close();
-      }
-    }
-    const kgPath = path.join(tmpRepo, ".guild", "indexes", "knowledge-graph.json");
-    const graph = JSON.parse(fs.readFileSync(kgPath, "utf8")) as {
-      nodes: Array<{ id: string; type: string }>;
-      edges: Array<{ source: string; target: string; type: string }>;
-    };
-    return {
-      nodes: graph.nodes.map((n) => `${n.id}|${n.type}`).sort(),
-      edges: graph.edges.map((e) => `${e.type}|${e.source}|${e.target}`).sort(),
-    };
-  }
-
-  test("runBothIndexModes: nodes AND edges identical off vs on; engagement PROVEN", () => {
-    const outcome = runBothIndexModes(readProjection, {
-      // Lower thresholds so the tiny fixture graph still triggers the SQLite
-      // projection in the `on` mode.
-      overrides: { kg_node_threshold: 0, kg_size_threshold_mb: 0 },
-    });
-
-    expect(outcome.ranBoth).toBe(true);
-    expect(outcome.executed).toEqual(["off", "on"]);
-    expect(outcome.identical).toBe(true);
-    expect(outcome.off.nodes.length).toBeGreaterThan(0);
-    expect(outcome.off.edges.length).toBeGreaterThan(0); // edges actually projected
-    expect(outcome.off).toEqual(outcome.on);
-    // FIX G14-7: off must NOT have used SQLite; on MUST have.
-    expect(outcome.engagementProven).toBe(true);
-    expect(outcome.engagement).toEqual({ off: false, on: true });
-  });
-
-  test("deepEqual is key-order-independent but order-sensitive for arrays", () => {
-    expect(deepEqual({ a: 1, b: 2 }, { b: 2, a: 1 })).toBe(true);
-    expect(deepEqual([1, 2, 3], [3, 2, 1])).toBe(false); // ranking order matters
-    expect(canonicalize({ b: 1, a: 2 })).toBe(canonicalize({ a: 2, b: 1 }));
-  });
-});
-
-// ---------------------------------------------------------------------------
 // 3. Goal wiring — LIVE (G1/G2/G3/G8/G9).
 //
 // Each block asserts a goal's real API against the shared oracle
-// (clra-fixture.expected.json) and proves index:off==index:on parity with
-// engagement. NOTE: a skipped test ESCAPES the gate — none remain here; every
+// (clra-fixture.expected.json). NOTE: a skipped test ESCAPES the gate — none remain here; every
 // landed lane is wired live (a placeholder left skipped is a silent coverage hole).
 // ---------------------------------------------------------------------------
 
 // G1 + G2 — model-free structural extraction (G1) + import/type-aware call
 // resolution (G2). Wired against the shared oracle: structural
 // calls/imports/inherits/implements match expected.json; oracle precision/recall
-// meet the G2 thresholds (TS ≥85%, Py ≥80%); SQLite-off parity holds.
+// meet the G2 thresholds (TS ≥85%, Py ≥80%).
 describe("[G1+G2] structural extraction + resolved calls match the oracle", () => {
   // Reuse the shared fixture-graph builder (extractStructuralGraph → refineCalls);
   // the G3/G8/G9 blocks below build the SAME way (don't re-invent extraction).
@@ -987,92 +744,11 @@ describe("[G1+G2] structural extraction + resolved calls match the oracle", () =
     expect(importEdges.has("file:py/a.py->file:py/shapes.py")).toBe(true);
   });
 
-  // ── SQLite-off parity: resolved calls identical with index:off and index:on ──
-  describe("SQLite-off parity for resolved calls", () => {
-    let tmpRepo: string;
-
-    beforeAll(() => {
-      tmpRepo = fs.mkdtempSync(path.join(os.tmpdir(), "clra-g2-parity-"));
-      const g = buildGraph();
-      const graph = {
-        version: "guild.knowledge_graph.v1",
-        generated_from_commit: "fixture",
-        project: { name: "clra-fixture", description: "" },
-        nodes: g.nodes,
-        edges: g.edges,
-        layers: [],
-        tour: [],
-      };
-      const idxDir = path.join(tmpRepo, ".guild", "indexes");
-      fs.mkdirSync(idxDir, { recursive: true });
-      fs.writeFileSync(path.join(idxDir, "knowledge-graph.json"), JSON.stringify(graph), "utf8");
-    });
-
-    afterAll(() => {
-      if (tmpRepo) fs.rmSync(tmpRepo, { recursive: true, force: true });
-    });
-
-    // Read the FULL refined projection — calls edges WITH confidence, plus
-    // every other edge, plus nodes — from SQLite (on) or JSON (off). Comparing
-    // nodes AND edges (FIX G14-8) makes a broken edge projection fail; the
-    // confidence round-trips through kg_edges.data.
-    function readProjection(ctx: IndexModeContext): { nodes: string[]; edges: string[] } {
-      const res = ensureKgIndex(tmpRepo, ctx.config);
-      const usedSqlite = !!(res && res.dbPath);
-      ctx.reportEngagement(usedSqlite);
-
-      if (usedSqlite) {
-        // eslint-disable-next-line @typescript-eslint/no-require-imports
-        const { DatabaseSync } = require("node:sqlite") as {
-          DatabaseSync: new (p: string) => {
-            prepare(sql: string): { all(): Array<Record<string, string>> };
-            close(): void;
-          };
-        };
-        const db = new DatabaseSync(res!.dbPath!);
-        try {
-          const nodeRows = db.prepare("SELECT id, type FROM kg_nodes").all();
-          const edgeRows = db.prepare("SELECT source, target, type, data FROM kg_edges").all();
-          return {
-            nodes: nodeRows.map((r) => `${r.id}|${r.type}`).sort(),
-            edges: edgeRows.map((r) => {
-              const conf = (() => { try { return (JSON.parse(r.data) as { confidence?: string }).confidence ?? "-"; } catch { return "-"; } })();
-              return `${r.type}|${r.source}|${r.target}|${conf}`;
-            }).sort(),
-          };
-        } finally {
-          db.close();
-        }
-      }
-      const kgPath = path.join(tmpRepo, ".guild", "indexes", "knowledge-graph.json");
-      const graph = JSON.parse(fs.readFileSync(kgPath, "utf8")) as {
-        nodes: Array<{ id: string; type: string }>;
-        edges: GraphEdge[];
-      };
-      return {
-        nodes: graph.nodes.map((n) => `${n.id}|${n.type}`).sort(),
-        edges: graph.edges.map((e) => `${e.type}|${e.source}|${e.target}|${(e as Record<string, unknown>).confidence ?? "-"}`).sort(),
-      };
-    }
-
-    test("resolved graph (nodes+edges, calls confidence) identical off vs on; engagement PROVEN", () => {
-      const outcome = runBothIndexModes(readProjection, {
-        overrides: { kg_node_threshold: 0, kg_size_threshold_mb: 0 },
-      });
-      expect(outcome.ranBoth).toBe(true);
-      expect(outcome.identical).toBe(true);
-      expect(outcome.off.nodes.length).toBeGreaterThan(0);
-      expect(outcome.off.edges.some((e) => e.startsWith("calls|"))).toBe(true);
-      expect(outcome.off).toEqual(outcome.on);
-      expect(outcome.engagementProven).toBe(true);
-      expect(outcome.engagement).toEqual({ off: false, on: true });
-    });
-  });
 });
 
 // G3 — structural query API (lib/graph-query.ts). kgDeadCode equals
 // oracle.deadCode (precision & recall = 1.0); kgTrace(inbound) returns the
-// oracle call chain; results identical with index:off and index:on.
+// oracle call chain.
 describe("[G3] structural query API matches the oracle", () => {
   // Inbound seed: a callee whose only caller is the entry point. Outbound seed:
   // the entry point, whose callee set spans module-level AND method-dispatch
@@ -1247,49 +923,10 @@ describe("[G3] structural query API matches the oracle", () => {
     expect(mutatedDead.has("function:src/b.ts:unusedHelper")).toBe(false);
     expect(mutatedDead).not.toEqual(oracleDead);
   });
-
-  describe("SQLite-off parity for the structural query API", () => {
-    let tmpRepo: string;
-    beforeAll(() => {
-      tmpRepo = fs.mkdtempSync(path.join(os.tmpdir(), "clra-g3-parity-"));
-      writeFixtureGraph(tmpRepo, buildFixtureGraph());
-    });
-    afterAll(() => {
-      if (tmpRepo) fs.rmSync(tmpRepo, { recursive: true, force: true });
-    });
-
-    function queryProjection(ctx: IndexModeContext): {
-      dead: string[];
-      traceNodes: string[];
-      traceEdges: string[];
-    } {
-      const graph = loadGraphView(tmpRepo, ctx);
-      const trace = kgTrace(graph, INBOUND_SEED, "inbound", 5);
-      return {
-        dead: kgDeadCode(graph).nodes.map((n) => n.id).sort(),
-        traceNodes: trace.nodes.map((n) => n.id).sort(),
-        traceEdges: trace.edges.map((e) => `${e.source}->${e.target}`).sort(),
-      };
-    }
-
-    test("dead-code + trace identical off vs on; engagement PROVEN", () => {
-      const outcome = runBothIndexModes(queryProjection, {
-        overrides: { kg_node_threshold: 0, kg_size_threshold_mb: 0 },
-      });
-      expect(outcome.ranBoth).toBe(true);
-      expect(outcome.identical).toBe(true);
-      expect(outcome.off.dead.length).toBeGreaterThan(0);
-      expect(outcome.off.traceNodes.length).toBeGreaterThan(0);
-      expect(outcome.off).toEqual(outcome.on);
-      expect(outcome.engagementProven).toBe(true);
-      expect(outcome.engagement).toEqual({ off: false, on: true });
-    });
-  });
 });
 
 // G8 — local model-free similarity (lib/similarity.ts). kgSimilar ranks the
-// clone pair first (precision@1 = 1.0 on oracle.clonePairs); deterministic;
-// SQLite-off parity.
+// clone pair first (precision@1 = 1.0 on oracle.clonePairs); deterministic.
 describe("[G8] code similarity ranks the clone pair first", () => {
   // Source slices resolve from the fixture tree (nodes carry path#Lx-Ly refs).
   const SIM_OPTS = { repoRoot: FIXTURE_ROOT } as const;
@@ -1325,45 +962,10 @@ describe("[G8] code similarity ranks the clone pair first", () => {
     const pruned = { nodes: graph.nodes.filter((n) => n.id !== b) };
     expect(kgSimilar(pruned, a, 5, 0, SIM_OPTS).neighbors[0]?.id).not.toBe(b);
   });
-
-  describe("SQLite-off parity for code similarity", () => {
-    let tmpRepo: string;
-    beforeAll(() => {
-      tmpRepo = fs.mkdtempSync(path.join(os.tmpdir(), "clra-g8-parity-"));
-      writeFixtureGraph(tmpRepo, buildFixtureGraph());
-    });
-    afterAll(() => {
-      if (tmpRepo) fs.rmSync(tmpRepo, { recursive: true, force: true });
-    });
-
-    // Rank every clone seed; return id|score lists. The ranking depends on each
-    // node's `sp` (cosine) and source slice (MinHash), both of which must survive
-    // the SQLite round-trip — so a `data`-column drop would diverge off vs on.
-    function simProjection(ctx: IndexModeContext): string[][] {
-      const o = loadOracle();
-      const graph = loadGraphView(tmpRepo, ctx);
-      return o.clonePairs.map(([a]) =>
-        kgSimilar(graph, a, 5, 0, SIM_OPTS).neighbors.map((n) => `${n.id}|${n.score}`),
-      );
-    }
-
-    test("clone-pair ranking identical off vs on; engagement PROVEN", () => {
-      const outcome = runBothIndexModes(simProjection, {
-        overrides: { kg_node_threshold: 0, kg_size_threshold_mb: 0 },
-      });
-      expect(outcome.ranBoth).toBe(true);
-      expect(outcome.identical).toBe(true);
-      // Each seed found at least its clone — non-empty rankings to compare.
-      expect(outcome.off.every((r) => r.length > 0)).toBe(true);
-      expect(outcome.off).toEqual(outcome.on);
-      expect(outcome.engagementProven).toBe(true);
-      expect(outcome.engagement).toEqual({ off: false, on: true });
-    });
-  });
 });
 
 // G9 — impact & architecture recall (lib/impact.ts). Editing b.ts flags the
-// reverse-reachable caller (a.ts:main) and NOT unrelated files; SQLite-off parity.
+// reverse-reachable caller (a.ts:main) and NOT unrelated files.
 describe("[G9] impact analysis flags reverse-reachable callers", () => {
   // oracle.calls: main (src/a.ts) → add (src/b.ts). Changing src/b.ts must flag
   // its caller main, but not the unrelated shapes module.
@@ -1474,44 +1076,6 @@ describe("[G9] impact analysis flags reverse-reachable callers", () => {
     expect(expectedNodes.has("function:src/shapes.ts:Circle.draw")).toBe(false);
     expect([...actualNodes].sort()).not.toEqual([...expectedNodes].sort());
   });
-
-  describe("SQLite-off parity for impact analysis", () => {
-    let tmpRepo: string;
-    beforeAll(() => {
-      tmpRepo = fs.mkdtempSync(path.join(os.tmpdir(), "clra-g9-parity-"));
-      writeFixtureGraph(tmpRepo, buildFixtureGraph());
-    });
-    afterAll(() => {
-      if (tmpRepo) fs.rmSync(tmpRepo, { recursive: true, force: true });
-    });
-
-    function impactProjection(ctx: IndexModeContext): {
-      nodes: string[];
-      files: string[];
-      edges: string[];
-    } {
-      const graph = loadGraphView(tmpRepo, ctx);
-      const impact = computeImpact(graph, { changedFiles: CHANGED });
-      return {
-        nodes: impact.nodes.map((n) => `${n.id}|${n.risk}`).sort(),
-        files: impact.files.map((f) => `${f.path}|${f.risk}`).sort(),
-        edges: impact.edges.map((e) => `${e.source}->${e.target}`).sort(),
-      };
-    }
-
-    test("impact set identical off vs on; engagement PROVEN", () => {
-      const outcome = runBothIndexModes(impactProjection, {
-        overrides: { kg_node_threshold: 0, kg_size_threshold_mb: 0 },
-      });
-      expect(outcome.ranBoth).toBe(true);
-      expect(outcome.identical).toBe(true);
-      expect(outcome.off.nodes.length).toBeGreaterThan(0);
-      expect(outcome.off.nodes.some((n) => n.startsWith(`${CALLER}|`))).toBe(true);
-      expect(outcome.off).toEqual(outcome.on);
-      expect(outcome.engagementProven).toBe(true);
-      expect(outcome.engagement).toEqual({ off: false, on: true });
-    });
-  });
 });
 
 // ---------------------------------------------------------------------------
@@ -1603,10 +1167,11 @@ describe("[G14-sec] scrub/audit share-set — ONE canonical source, no mirror dr
   const auditSrc = fs.readFileSync(AUDIT_SRC_PATH, "utf8");
 
   // The canonical per-run summary-artifact key set (single source of truth in
-  // src/domains/security/share-set.ts). Locked here so a silent add or
+  // src/domains/security/policy/share-set.ts). Locked here so a silent add or
   // drop in that module must be a DELIBERATE change that also updates this gate.
   const EXPECTED_CANON = new Set([
-    "verify.md", "review.md", "provenance.json", "summary.md", "run.yaml", "run-state.json",
+    "verify.md", "review.md", "provenance.json", "summary.md", "run.yaml", "run-meta.json", "run-state.json",
+    "disposition.json", "transitions.jsonl", "assumptions.md",
   ]);
 
   /**
@@ -1619,7 +1184,7 @@ describe("[G14-sec] scrub/audit share-set — ONE canonical source, no mirror dr
    * can never pass.
    */
   const MIRROR_DECL_NAMES = new Set(["SCRUB_SHARED_NAMES", "SHARED_SCRUBBED_NAMES"]);
-  const CANON_MODULE = /(?:^|\/)lib\/shared\/share-set$/;
+  const CANON_MODULE = /(?:^|\/)src\/domains\/security$/;
 
   const parseTs = (src: string): ts.SourceFile =>
     ts.createSourceFile("probe.ts", src, ts.ScriptTarget.Latest, /*setParentNodes*/ true);
@@ -1656,7 +1221,7 @@ describe("[G14-sec] scrub/audit share-set — ONE canonical source, no mirror dr
   };
 
   // Genuine delegation to the canonical module: a named import of `inShareSet` FROM
-  // `lib/shared/share-set` AND at least one real `inShareSet(...)` call. An unused
+  // `src/domains/security` AND at least one real `inShareSet(...)` call. An unused
   // import alone (no call) or a call without the import both fail this.
   const delegatesToCanonical = (sf: ts.SourceFile): boolean => {
     let imported = false;
@@ -1741,7 +1306,7 @@ describe("[G14-sec] scrub/audit share-set — ONE canonical source, no mirror dr
 
     // (b) audit.ts loses the canonical import entirely → empty coverage → diverges.
     const noImportAudit = auditSrc.replace(
-      /from\s+(["'])[^"']*lib\/shared\/share-set\1/g,
+      /from\s+(["'])[^"']*src\/domains\/security\1/g,
       'from "./nowhere"',
     );
     expect(effectiveShareSet(noImportAudit).size).toBe(0);

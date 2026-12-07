@@ -3,9 +3,9 @@
  *
  * Contract: unset/"auto"/malformed host input resolves family "unknown" —
  * NEVER defaults to claude. This retires:
- *   - src/domains/config/provider-detect.ts:246
+ *   - src/domains/config/models/provider-detect.ts:246
  *     (resolveAuthorHost: "auto"/unset/"" ⇒ "claude")
- *   - hooks/lib/run-trace.ts:204 (defaultResolveHost: unrecognized ⇒ "claude")
+ *   - src/runtime/hooks/run-trace.ts:204 (defaultResolveHost: unrecognized ⇒ "claude")
  *
  * EXPECTED TO FAIL TODAY (challenger lane T2): the failing tests document the
  * live defect; they clear when T3 (provider-detect) and T3b (hook leg) land.
@@ -14,7 +14,7 @@
 
 import { describe, test, expect, afterEach } from "bun:test";
 import { resolveAuthorHost } from "../../src/domains/config";
-import { defaultResolveHost } from "../../hooks/lib/run-trace";
+import { defaultResolveHost } from "../../src/runtime/hooks/run-trace";
 
 describe("C1 session_context §3 — unknown-safe identity", () => {
   describe("resolveAuthorHost (provider-detect.ts) — unknown stays unknown", () => {
@@ -48,7 +48,7 @@ describe("C1 session_context §3 — unknown-safe identity", () => {
     });
   });
 
-  describe("defaultResolveHost (hooks/lib/run-trace.ts) — hook leg", () => {
+  describe("defaultResolveHost (src/runtime/hooks/run-trace.ts) — hook leg", () => {
     const OLD_ENV = process.env["GUILD_HOST"];
     afterEach(() => {
       if (OLD_ENV === undefined) delete process.env["GUILD_HOST"];
@@ -82,12 +82,12 @@ describe("C1 session_context §3 — unknown-safe identity", () => {
 
   describe("consumers must never 'repair' unknown (session_context §3 terminal-value rule)", () => {
     test("FAILING-TODAY: session-context builder module exists and exposes buildSessionContext", () => {
-      // Owning lane T3 — src/domains/config/session-context.ts
+      // Owning lane T3 — src/domains/lifecycle/intake/session-context.ts
       // (module-map §1). Fails today with CONTRACT-MODULE-MISSING by design.
       // eslint-disable-next-line @typescript-eslint/no-var-requires
       const { requireContractModule } = require("./_helpers");
       const mod = requireContractModule(
-        "src/domains/config/session-context",
+        "src/domains/lifecycle/intake/session-context",
         "T3-session-identity-binding"
       );
       expect(typeof mod.buildSessionContext).toBe("function");

@@ -16,7 +16,7 @@
  *
  *   1. a source-owned integration function
  *      `runNeutralConformanceReleaseIntegration` in a new module
- *      `src/domains/distribution/release-conformance-integration.ts`,
+ *      `src/domains/distribution/conformance/release-conformance-integration.ts`,
  *      exported through the distribution index, that accepts ONE canonical JSON
  *      text (never an object graph), invokes or consumes all six real owner
  *      evaluators WITHOUT caller-supplied scenario ids or outcomes, obtains six
@@ -54,7 +54,7 @@
  *   green 31/31 emission remains an operator act outside any test repository.
  *
  * PINNED NAMES (the GREEN lane implements exactly these)
- *   module   src/domains/distribution/release-conformance-integration.ts
+ *   module   src/domains/distribution/conformance/release-conformance-integration.ts
  *   exports  runNeutralConformanceReleaseIntegration
  *            runNeutralReleaseIntegrationControls
  *            RELEASE_INTEGRATION_CONTROLS
@@ -100,10 +100,15 @@ bindHostRuntimePorts();
 
 const RED = "A21-X RED: production release-conformance integration not implemented yet";
 
-const INTEGRATION_REQUEST = "../src/domains/distribution/release-conformance-integration";
+const INTEGRATION_REQUEST = "../src/domains/distribution/conformance/release-conformance-integration";
 const INTEGRATION_SOURCE_PATH = path.resolve(
   __dirname,
-  "../src/domains/distribution/release-conformance-integration.ts"
+  "../src/domains/distribution/conformance/release-conformance-integration.ts"
+);
+// The integration is split in two files; source-text checks read both halves.
+const INTEGRATION_SUPPORT_PATH = path.resolve(
+  __dirname,
+  "../src/domains/distribution/conformance/release-conformance-integration-support.ts"
 );
 // T12: the public index the contract means is the DOMAIN index, not the module shim.
 const DISTRIBUTION_INDEX_PATH = path.resolve(__dirname, "../src/domains/distribution/index.ts");
@@ -792,9 +797,10 @@ describe("A21-X production obligations (RED until the integration module lands)"
   });
 
   it("[RED] the integration source binds the six real owner boundaries and the assembler", () => {
-    const source = fs.existsSync(INTEGRATION_SOURCE_PATH)
-      ? fs.readFileSync(INTEGRATION_SOURCE_PATH, "utf8")
-      : "";
+    const source = [INTEGRATION_SOURCE_PATH, INTEGRATION_SUPPORT_PATH]
+      .filter((p) => fs.existsSync(p))
+      .map((p) => fs.readFileSync(p, "utf8"))
+      .join("\n");
     expect(source.length).toBeGreaterThan(0);
     for (const specifier of REQUIRED_INTEGRATION_IMPORTS) {
       expect(source).toContain(specifier);

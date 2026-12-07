@@ -56,40 +56,41 @@
  *     | CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1 npx tsx hooks/agent-team/task-completed.ts
  */
 
+import { defineHook, hookExit, kernelStdin } from "../../src/runtime/hooks/hook-io.js";
 import * as fs from "fs";
 import * as path from "path";
 import * as readline from "readline";
-import { resolveGuildRoot } from "../lib/guild-root.js";
-import { authorizeHookWrite, formatBindingRejected } from "../lib/hook-binding.js";
-import { validateHandoffV2, extractHandoffEnvelope, HandoffV2 } from "../lib/handoff-v2.js";
+import { resolveGuildRoot } from "../../src/domains/state/index.js";
+import { authorizeHookWrite, formatBindingRejected } from "../../src/runtime/hooks/hook-binding.js";
+import { validateHandoffV2, extractHandoffEnvelope, HandoffV2 } from "../../src/domains/lifecycle/index.js";
 import {
   POLICY_EFFECTIVE_DATE,
   isRunInScope,
   RunScopeResult,
-} from "../lib/run-date.js";
+} from "../../src/domains/lifecycle/index.js";
 import {
   upsertLane,
   LaneStatus,
   LaneTier,
   LanePatch,
   RunStateInit,
-} from "../lib/run-state.js";
-import { classifyEnvelope, type InjectionClean } from "../lib/security/injection-guard.js";
+} from "../../src/domains/lifecycle/index.js";
+import { classifyEnvelope, type InjectionClean } from "../../src/domains/security";
 import {
   buildSecurityEvent,
   appendSecurityEvent,
-} from "../lib/security/events.js";
-import { scrubbedWrite, writeScrubApprovalRequest } from "../lib/security/scrubbed-write.js";
-import { applySecretsPolicy } from "../lib/security/secrets.js";
-import { readSecurityConfig } from "../lib/security/config.js";
-import { emitBusEvent } from "../lib/bus-emit.js";
-import { resolveRunIdForTrace } from "../lib/run-trace.js";
-import { makeCanonicalRunId } from "../../scripts/lib/run-lifecycle.js";
-import { processFanout } from "../../scripts/lib/artifact-bus";
+} from "../../src/domains/security";
+import { scrubbedWrite, writeScrubApprovalRequest } from "../../src/domains/security";
+import { applySecretsPolicy } from "../../src/domains/security";
+import { readSecurityConfig } from "../../src/domains/security";
+import { emitBusEvent } from "../../src/domains/dispatch/index.js";
+import { resolveRunIdForTrace } from "../../src/runtime/hooks/run-trace.js";
+import { makeCanonicalRunId } from "../../src/domains/lifecycle";
+import { processFanout } from "../../src/domains/dispatch/index";
 import {
   evaluateContextCompliance,
   recordContextCompliance,
-} from "../lib/context-compliance.js";
+} from "../../src/domains/lifecycle/index.js";
 import { readTaskAssignmentV2 } from "../../src/domains/dispatch/index.js";
 import {
   readTaskAssignment,
@@ -98,14 +99,14 @@ import {
 import { publishSubmittedHandoffPointer } from "../../src/domains/dispatch/index.js";
 import { readVerifiedReleasePackageIdentity } from "../../src/domains/distribution/index.js";
 // T10 (KTD23/R45): the layout bootstrap, fail-open wrapper for hook entries.
-import { ensureStorageLayout } from "../lib/ensure-layout.js";
+import { ensureStorageLayout } from "../../src/runtime/hooks/ensure-layout.js";
 import {
   checkUnboundLayout,
   receiptIsSecretClean,
   writeExclusiveNotice,
   type NoticeRefusal,
   type PackageIdentity,
-} from "../lib/task-completed-notice.js";
+} from "../../src/domains/dispatch/index.js";
 import { durableGuildDir } from "../../src/domains/state";
 
 // ── Types ──────────────────────────────────────────────────────────────────
@@ -143,7 +144,7 @@ const REQUIRED_FIELDS: ReadonlyArray<string> = [
 
 function die(reason: string): never {
   process.stderr.write(`[task-completed] BLOCKED: ${reason}\n`);
-  process.exit(1);
+  hookExit(1);
 }
 
 /**
@@ -206,7 +207,7 @@ function missingFields(content: string): string[] {
   });
 }
 
-// extractHandoffEnvelope imported from hooks/lib/handoff-v2.ts (shared with teammate-idle.ts).
+// extractHandoffEnvelope imported from src/domains/lifecycle/documents/handoff-v2.ts (shared with teammate-idle.ts).
 // R4b (P1-2): this validation runs for ALL dispatch paths — execute-plan AND agent-team/tmux.
 // It is NOT execute-plan-only. Any TaskCompleted event with CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1
 // goes through this validation regardless of how the task was dispatched.
@@ -827,14 +828,19 @@ async function main(): Promise<void> {
   // Opt-in gate
   const agentTeamEnabled = process.env["CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS"] === "1";
   if (!agentTeamEnabled) {
-    process.exit(0);
+    hookExit(0);
   }
 
   // Read JSON payload from stdin
-  const rl = readline.createInterface({ input: process.stdin });
+  const fromKernel = kernelStdin();
   const lines: string[] = [];
-  for await (const line of rl) {
-    lines.push(line);
+  if (fromKernel !== null) {
+    lines.push(fromKernel);
+  } else {
+    const rl = readline.createInterface({ input: process.stdin });
+    for await (const line of rl) {
+      lines.push(line);
+    }
   }
   const raw = lines.join("\n").trim();
 
@@ -1133,8 +1139,8 @@ async function main(): Promise<void> {
   // authorizes nothing. Termination is acceptance-gated — a durable
   // `guild.handoff_acceptance.v1` (deterministic floor + Team Lead + any reviewer
   // cell) authorizes it, and the launcher's `--dismiss-completed` performs the
-  // REAL, confirmed kill (see src/domains/dispatch/task-cell-acceptance.ts
-  // and scripts/lib/host/tmux-backend.ts:terminatePane). This hook never claims a
+  // REAL, confirmed kill (see src/domains/dispatch/taskcell/task-cell-acceptance.ts
+  // and src/domains/dispatch/backends/tmux-backend.ts:terminatePane). This hook never claims a
   // dismissal it cannot perform.
   process.stderr.write(
     `[task-completed] OK: task "${taskId}" receipt verified at "${rPath}" ` +
@@ -1142,12 +1148,16 @@ async function main(): Promise<void> {
       `guild.handoff_acceptance.v1 authorizes it and the launcher performs the ` +
       `confirmed teardown; this hook does not dismiss the pane.\n`
   );
-  process.exit(0);
+  hookExit(0);
 }
 
-main().catch((err: unknown) => {
-  process.stderr.write(
-    `[task-completed] FATAL: ${err instanceof Error ? err.message : String(err)}\n`
-  );
-  process.exit(1);
+export const hook = defineHook({
+  name: "task-completed",
+  main,
+  fatal: (err: unknown) => {
+    process.stderr.write(
+      `[task-completed] FATAL: ${err instanceof Error ? err.message : String(err)}\n`
+    );
+    hookExit(1);
+  },
 });

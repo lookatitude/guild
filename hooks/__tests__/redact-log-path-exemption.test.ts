@@ -15,7 +15,7 @@ import {
   redactHighEntropy,
   isRelativePathToken,
   HIGH_ENTROPY_REDACTED,
-} from "../lib/v1.4/redact-log";
+} from "../../src/domains/security";
 
 describe("group 4 — repo-relative path exemption", () => {
   it("preserves the observed wiki source_refs paths verbatim (regression)", () => {
@@ -33,8 +33,8 @@ describe("group 4 — repo-relative path exemption", () => {
 
   it("preserves paths embedded in prose and markdown links", () => {
     const input =
-      "See [initiative-workitems.ts](src/domains/lifecycle/initiative-workitems.ts:42) " +
-      "and hooks/lib/security/scrubbed-write.ts for the choke-point.";
+      "See [initiative-workitems.ts](src/domains/lifecycle/initiatives/initiative-workitems.ts:42) " +
+      "and src/domains/security/scrub/scrubbed-write.ts for the choke-point.";
     expect(redactHighEntropy(input)).toBe(input);
   });
 

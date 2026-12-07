@@ -1,0 +1,7 @@
+{
+  "cwd": "/work/proj",
+  "host_event": "beforeRun",
+  "conversationId": "conv_1796442230587_7eenb5v",
+  "prompt": "<user_input mode=\"yolo\">do the task</user_input>",
+  "hook_event_name": "UserPromptSubmit"
+}

@@ -1,0 +1,77 @@
+{
+  "schema_version": "guild.adapter_map.v2",
+  "family": "cline",
+  "host_ids": [
+    "cline"
+  ],
+  "package_trees": [
+    "cline"
+  ],
+  "projects": {
+    "manifest": "cline-manifest.json",
+    "shim": "hooks/dist/cline-plugin.js",
+    "instructions": ".agents/skills/guild/"
+  },
+  "runtime": [
+    "runtime/",
+    "hooks/dist/"
+  ],
+  "never_projects": [
+    "src/domains/**/*.ts"
+  ],
+  "rungs": "src/adapters/adapter.lock.json#/families/cline",
+  "register": "module-shim",
+  "codec": {
+    "id": "cline",
+    "revision": 1
+  },
+  "hooks_config": "~/.cline/plugins/guild.js (Guild-owned) loads hooks/dist/cline-plugin.js (AgentPlugin hooks)",
+  "events": {
+    "SessionStart": "beforeRun",
+    "UserPromptSubmit": "beforeRun",
+    "PreToolUse": "beforeTool",
+    "PostToolUse": "afterTool",
+    "PreCompact": null,
+    "SubagentStop": null,
+    "Stop": "afterRun",
+    "TaskCreated": null,
+    "TaskCompleted": null,
+    "TeammateIdle": null,
+    "SessionEnd": null,
+    "SubagentStart": null
+  },
+  "decode": {
+    "session_key": "conversationId",
+    "cwd": "cwd",
+    "tool": "tool",
+    "input": "input",
+    "result": "result",
+    "call_id": "toolCallId",
+    "agent_id": null
+  },
+  "encode": {
+    "SessionStart": {
+      "context": "appendContext"
+    },
+    "UserPromptSubmit": {
+      "context": "appendContext"
+    },
+    "PreToolUse": {
+      "deny": "skip=true",
+      "ask": "skip=true"
+    },
+    "PostToolUse": {
+      "context": "stderr"
+    },
+    "Stop": {
+      "block": "stderr"
+    }
+  },
+  "surfaces": {
+    "mcp": null,
+    "skills": ".cline/skills/",
+    "agents": null,
+    "commands": null,
+    "instructions": ".clinerules/"
+  }
+}

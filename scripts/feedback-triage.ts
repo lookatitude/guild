@@ -22,7 +22,7 @@
  *   npx tsx feedback-triage.ts file   --run-id <id> --finding <finding-id> \
  *       (--approve <operator> | --deny [reason]) [--cwd <dir>] [--dry-run]
  *
- * findings.json: RunLearningFinding[] (see lib/run-learning-classifier.ts).
+ * findings.json: RunLearningFinding[] (see src/domains/evolve/reflect/run-learning-classifier.ts).
  * The filing target repo is PINNED to lookatitude/guild (no env override —
  * an approved draft must not be redirectable); the draft's
  * `repo: "guild/plugin"` field is the schema label, not a GitHub slug.
@@ -38,9 +38,9 @@ import {
   type GitHubIssueDraft,
   type RunLearningClassification,
   type RunLearningFinding,
-} from "./lib/run-learning-classifier";
-import { durableGuildDir } from "./lib/state/storage";
-import { ensureStorageLayout } from "./lib/state/ensure-storage-layout";
+} from "../src/domains/evolve";
+import { durableGuildDir } from "../src/domains/state";
+import { ensureStorageLayout } from "../src/domains/state/index";
 
 export const TRIAGE_SCHEMA = "guild.feedback_triage.v1";
 export const FILED_SCHEMA = "guild.feedback_filed.v1";

@@ -25,7 +25,7 @@
  *         a hard machine-contract break.
  *
  *   Imports and calls lintCommsFormat() from the tooling-engineer's lint core
- *   (plugin/scripts/comms/comms-format-lint.ts), passes only the just-written
+ *   (plugin/src/domains/dispatch/communication/comms-format-lint.ts), passes only the just-written
  *   file path, and prints any findings as advisory warnings or (in enforce mode
  *   for check-a) a hard block.
  *
@@ -46,8 +46,8 @@
  *   Bad stdin / missing file / lint throw → exit 0. The hook NEVER blocks on
  *   its own errors. Conservative: when in doubt, advise and let the write through.
  *
- * Imports from scripts: the pattern is established by hooks/lib/run-trace.ts
- *   which imports from ../../scripts/lib/run-lifecycle.js. From hooks/ root,
+ * Imports from scripts: the pattern is established by src/runtime/hooks/run-trace.ts
+ *   which imports from ../../src/domains/lifecycle/runs/record/run-lifecycle.ts. From hooks/ root,
  *   the scripts package is one level up at ../scripts/.
  *
  * Stdin:   JSON — Claude Code PostToolUse hook payload.
@@ -60,10 +60,11 @@
  * Owner: hook-engineer (U5a → U5b).
  */
 
+import { defineHook, hookExit, kernelStdin } from "../src/runtime/hooks/hook-io.js";
 import * as path from "path";
-import { lintCommsFormat, type CommsLintFinding } from "../scripts/comms/comms-format-lint.js";
+import { lintCommsFormat, type CommsLintFinding } from "../src/domains/dispatch/index.js";
 import { resolveValidatedPluginRoot } from "../src/domains/kernel";
-import { isUnderGuildManagedRoot } from "./lib/guild-managed.js";
+import { isUnderGuildManagedRoot } from "../src/domains/state/index.js";
 
 // ── Types ──────────────────────────────────────────────────────────────────
 
@@ -79,6 +80,8 @@ interface PostToolUsePayload {
 // ── Stdin reader ───────────────────────────────────────────────────────────
 
 async function readStdin(): Promise<string> {
+  const fromKernel = kernelStdin();
+  if (fromKernel !== null) return fromKernel;
   return new Promise((resolve) => {
     const chunks: Buffer[] = [];
     process.stdin.on("data", (c: Buffer) => chunks.push(c));
@@ -167,20 +170,20 @@ async function main(): Promise<void> {
   } catch {
     // Invalid JSON — no-op. The hook must not block on malformed payloads.
     // Resilience contract: bad stdin → exit 0 even in enforce mode.
-    process.exit(0);
+    hookExit(0);
   }
 
   // Only act on Write and Edit tool events.
   const toolName = payload.tool_name ?? "";
   if (toolName !== "Write" && toolName !== "Edit") {
-    process.exit(0);
+    hookExit(0);
   }
 
   // Extract the written/edited file path from tool_input.
   const filePath = payload.tool_input?.file_path;
   if (typeof filePath !== "string" || filePath.trim() === "") {
     // No path — nothing to lint. Resilience: missing path → exit 0.
-    process.exit(0);
+    hookExit(0);
   }
 
   // Resolve to absolute path.
@@ -191,8 +194,8 @@ async function main(): Promise<void> {
   // Outside any Guild-managed root (scratch dirs, ~/.claude memory, unrelated repos)
   // there is nothing to lint: stay silent. The plugin root comes from the host env only
   // when it is a real plugin root; a wrong ancestor in CLAUDE_PLUGIN_ROOT is ignored.
-  if (!isUnderGuildManagedRoot(absolutePath, resolveValidatedPluginRoot(__dirname))) {
-    process.exit(0);
+  if (!isUnderGuildManagedRoot(absolutePath, resolveValidatedPluginRoot(__dirname, process.env))) {
+    hookExit(0);
   }
 
   // Call the lint core. enforce flag is passed to the core for future use but
@@ -209,7 +212,7 @@ async function main(): Promise<void> {
         err instanceof Error ? err.message : String(err)
       }\n`
     );
-    process.exit(0);
+    hookExit(0);
   }
 
   const shouldBlock = printFindings(findings, enforceMode);
@@ -219,21 +222,25 @@ async function main(): Promise<void> {
     // CONSERVATIVE: only check-(a) findings trigger this path. check-(b)/(c)
     // are always advisory and printFindings() never returns true for them.
     // This is the ONLY place in this hook that exits non-zero.
-    process.exit(2);
+    hookExit(2);
   }
 
   // U5a default (enforce OFF) or enforce ON but no check-(a) violation:
   // always exit 0.
-  process.exit(0);
+  hookExit(0);
 }
 
-main().catch((err: unknown) => {
-  process.stderr.write(
-    `[comms-format-lint] WARN: unexpected error — ${
-      err instanceof Error ? err.message : String(err)
-    }\n`
-  );
-  // Resilience contract: unexpected errors → always exit 0. Never block on
-  // the hook's own failures (even in enforce mode).
-  process.exit(0);
+export const hook = defineHook({
+  name: "comms-format-lint",
+  main,
+  fatal: (err: unknown) => {
+    process.stderr.write(
+      `[comms-format-lint] WARN: unexpected error — ${
+        err instanceof Error ? err.message : String(err)
+      }\n`
+    );
+    // Resilience contract: unexpected errors → always exit 0. Never block on
+    // the hook's own failures (even in enforce mode).
+    hookExit(0);
+  },
 });

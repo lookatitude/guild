@@ -4,7 +4,7 @@
  * the approved per-instance carrier (l-pane-carrier-approved-r1.json) and L's revised plan
  * (evidence/e00-l/l1-session-admission-capture-plan.json r1).
  *
- * Real entry: the WORKTREE scripts/agent-team-launcher.ts CLI, non-dry, in-session mode on
+ * Real entry: the WORKTREE src/runtime/cli/agent-team-launcher.ts CLI, non-dry, in-session mode on
  * a test-owned isolated tmux server (tc/tmux-shim; physical creates counted separately
  * from read-only probes), a `claude` stub that idles, and a real owned team window.
  * Seams (test child only): support/e00-launcher-preload.ts. Its activation fixture
@@ -31,7 +31,7 @@ import * as crypto from "crypto";
 import * as fs from "fs";
 import * as path from "path";
 
-import { claimIsolatedLaunches, launchClaimPath } from "../../src/domains/dispatch";
+import { claimIsolatedLaunches, launchClaimPath } from "../../src/domains/security";
 import { mintRunBinding } from "../../src/domains/lifecycle";
 import { PLUGIN, ownedTempDir, teardownOwned } from "./support/e00-harness";
 import { installTmuxShim, resolveRealTmux, tmuxOn, type TmuxShim } from "./tc/tmux-shim";
@@ -89,7 +89,7 @@ function launch(f: Fx, o: { slug?: string; env?: Record<string, string>; dryRun?
     GUILD_DISPATCH_APPROVAL_OVERRIDE: "E00-T0 launcher admission fixture: approval verification is pinned separately",
     E00_ACTIVATION_STUB_ROOT: PKG, E00_PRELOAD_LOG: logFile, E00_RUN_ID: RUN, E00_ROOT: f.root, ...(o.env ?? {}),
   };
-  const args = ["--preload", PRELOAD, path.join(PLUGIN, "scripts", "agent-team-launcher.ts"), "--team", path.join(f.root, ".guild", "team", `${o.slug ?? "e00-adm"}.yaml`), "--cwd", f.root, ...(o.noRunId ? [] : ["--run-id", RUN]), ...(o.dryRun ? ["--dry-run"] : [])];
+  const args = ["--preload", PRELOAD, path.join(PLUGIN, "src", "runtime", "cli", "agent-team-launcher.ts"), "--team", path.join(f.root, ".guild", "team", `${o.slug ?? "e00-adm"}.yaml`), "--cwd", f.root, ...(o.noRunId ? [] : ["--run-id", RUN]), ...(o.dryRun ? ["--dry-run"] : [])];
   const r = spawnSync(BUN, args, { cwd: f.root, env, encoding: "utf8", timeout: 180000 });
   const calls = fs.existsSync(f.shim.callsLog) ? fs.readFileSync(f.shim.callsLog, "utf8").split("\n").filter(Boolean).slice(callsBefore) : [];
   const log = fs.existsSync(logFile) ? fs.readFileSync(logFile, "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l)) : [];

@@ -12,7 +12,8 @@
 import * as fs from "fs";
 import * as path from "path";
 
-import { approveOraclePlan, recordAuthorityDecision, startTaskCellController, taskCellPaths, writeAckClaim } from "../../../src/domains/dispatch";
+import { approveOraclePlan, recordAuthorityDecision, startTaskCellController, writeAckClaim } from "../../../src/domains/dispatch";
+import { taskCellPaths } from "../../../src/domains/state";
 import { mintRunBinding } from "../../../src/domains/lifecycle";
 import { composeStationTeam } from "../../../src/domains/teams";
 import { FIXED_NOW, FULL_RUNGS, FakeWorkerPort, ownedTempDir, receiptBytes } from "./e00-harness";
@@ -28,6 +29,8 @@ export interface PortBehavior {
   receipt?: "valid" | "floor_fail" | "foreign" | "none";
   /** terminate() returns ok:false (worker teardown cannot be confirmed). */
   refuseTerminate?: boolean;
+  /** Called with the live assignment's absolute path after the ack, while the attempt is running. */
+  onAssignment?: (assignmentAbs: string) => void;
 }
 
 export class LanePort extends FakeWorkerPort {
@@ -37,6 +40,7 @@ export class LanePort extends FakeWorkerPort {
       const abs = path.resolve(this.root, assignment_path);
       const a = JSON.parse(fs.readFileSync(abs, "utf8"));
       if (this.behavior.ack !== false && !writeAckClaim({ assignmentPath: abs, now: () => FIXED_NOW }).ok) throw new Error("fixture: ack claim refused");
+      this.behavior.onAssignment?.(abs);
       const mode = this.behavior.receipt ?? "valid";
       if (mode === "none") return;
       const receipt = path.join(this.root, ".guild", "runs", a.run_id, "handoffs", `${a.worker_role}-${a.logical_task_id}.md`);

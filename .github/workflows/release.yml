@@ -164,3 +164,33 @@ jobs:
           else
             gh release create "$TAG" --title "$PR_TITLE" --notes-file "$BODY_FILE" --latest=false
           fi
+
+      # Opens (never merges) the matching next -> main PRs downstream. Advisory:
+      # a missing or expired GUILD_SYNC_TOKEN warns and must not fail a release
+      # that is already tagged and published.
+      - name: Open the workspace and website release PRs
+        env:
+          TOKEN: ${{ secrets.GUILD_SYNC_TOKEN }}
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          set -uo pipefail
+          if [ -z "${TOKEN:-}" ]; then
+            echo "::warning::GUILD_SYNC_TOKEN not set; open the workspace and website release PRs by hand."
+            exit 0
+          fi
+          export GH_TOKEN="$TOKEN"
+          for repo in guild-workspace guild-website; do
+            full="lookatitude/$repo"
+            ahead="$(gh api "repos/$full/compare/main...next" --jq .ahead_by 2>/dev/null || echo error)"
+            if [ "$ahead" = error ]; then
+              echo "::warning::$repo: cannot compare main...next (token?). Open the release PR by hand."
+              continue
+            fi
+            if [ "$ahead" -eq 0 ]; then echo "$repo: next equals main; nothing to release."; continue; fi
+            open="$(gh pr list -R "$full" --base main --head next --state open --json number --jq '.[0].number' 2>/dev/null || true)"
+            if [ -n "$open" ]; then echo "$repo: release PR #$open already open."; continue; fi
+            gh pr create -R "$full" --base main --head next \
+              --title "Release for plugin $TAG" \
+              --body "Opened by the plugin release $TAG. Merge the open docs sync PR into next first, then merge this with a merge commit." \
+              || echo "::warning::$repo: could not open the release PR; open it by hand."
+          done

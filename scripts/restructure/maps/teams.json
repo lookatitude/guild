@@ -1,0 +1,141 @@
+{
+  "domain": "teams",
+  "moves": [
+    {
+      "from": "src/domains/teams/compose-scope.ts",
+      "to": "src/domains/teams/roster/compose-scope.ts"
+    },
+    {
+      "from": "src/domains/teams/profile-create.ts",
+      "to": "src/domains/teams/roster/profile-create.ts"
+    },
+    {
+      "from": "src/domains/teams/profile-create.test.ts",
+      "to": "src/domains/teams/roster/profile-create.test.ts"
+    },
+    {
+      "from": "src/domains/teams/roster-contract.ts",
+      "to": "src/domains/teams/roster/roster-contract.ts"
+    },
+    {
+      "from": "src/domains/teams/specialist-roster.ts",
+      "to": "src/domains/teams/roster/specialist-roster.ts"
+    },
+    {
+      "from": "src/domains/teams/capability-resolve.ts",
+      "to": "src/domains/teams/roster/capability-resolve.ts"
+    },
+    {
+      "from": "src/domains/teams/capability-resolve.test.ts",
+      "to": "src/domains/teams/roster/capability-resolve.test.ts"
+    },
+    {
+      "from": "src/domains/teams/capability-projection.ts",
+      "to": "src/domains/teams/roster/capability-projection.ts"
+    },
+    {
+      "from": "src/domains/teams/capability-projection.test.ts",
+      "to": "src/domains/teams/roster/capability-projection.test.ts"
+    },
+    {
+      "from": "scripts/lib/roster.ts",
+      "to": "src/domains/teams/roster/roster.ts"
+    },
+    {
+      "from": "scripts/lib/roster-workspace.test.ts",
+      "to": "src/domains/teams/roster/roster-workspace.test.ts"
+    },
+    {
+      "from": "src/domains/teams/dispatch-approval.ts",
+      "to": "src/domains/teams/compose/dispatch-approval.ts"
+    },
+    {
+      "from": "src/domains/teams/t7-h1-dispatch-approval.test.ts",
+      "to": "src/domains/teams/compose/t7-h1-dispatch-approval.test.ts"
+    },
+    {
+      "from": "src/domains/teams/goal-contract.ts",
+      "to": "src/domains/teams/compose/goal-contract.ts"
+    },
+    {
+      "from": "src/domains/teams/station-composer.ts",
+      "to": "src/domains/teams/compose/station-composer.ts"
+    },
+    {
+      "from": "src/domains/teams/station-signals.ts",
+      "to": "src/domains/teams/compose/station-signals.ts"
+    },
+    {
+      "from": "src/domains/teams/team-decision-surface.ts",
+      "to": "src/domains/teams/compose/team-decision-surface.ts"
+    },
+    {
+      "from": "src/domains/teams/team-decision.ts",
+      "to": "src/domains/teams/compose/team-decision.ts"
+    },
+    {
+      "from": "src/domains/teams/team-file.ts",
+      "to": "src/domains/teams/compose/team-file.ts"
+    },
+    {
+      "from": "src/domains/teams/team-file.test.ts",
+      "to": "src/domains/teams/compose/team-file.test.ts"
+    },
+    {
+      "from": "src/domains/teams/team-plan-compat.ts",
+      "to": "src/domains/teams/compose/team-plan-compat.ts"
+    },
+    {
+      "from": "src/domains/teams/team-proposal.ts",
+      "to": "src/domains/teams/compose/team-proposal.ts"
+    },
+    {
+      "from": "src/domains/teams/team-schedule.ts",
+      "to": "src/domains/teams/compose/team-schedule.ts"
+    },
+    {
+      "from": "scripts/lib/station-composer.test.ts",
+      "to": "src/domains/teams/compose/station-composer.test.ts"
+    },
+    {
+      "from": "src/domains/teams/template-schema.ts",
+      "to": "src/domains/teams/templates/template-schema.ts"
+    },
+    {
+      "from": "scripts/lib/template-schema.test.ts",
+      "to": "src/domains/teams/templates/template-schema.test.ts"
+    },
+    {
+      "from": "scripts/roster-resolve.ts",
+      "to": "src/runtime/cli/roster-resolve.ts"
+    },
+    {
+      "from": "scripts/station-compose.ts",
+      "to": "src/runtime/cli/station-compose.ts"
+    },
+    {
+      "from": "scripts/station-compose.test.ts",
+      "to": "src/runtime/cli/station-compose.test.ts"
+    },
+    {
+      "from": "scripts/team-decide.ts",
+      "to": "src/runtime/cli/team-decide.ts"
+    },
+    {
+      "from": "scripts/team-decide-bind.test.ts",
+      "to": "src/runtime/cli/team-decide-bind.test.ts"
+    },
+    {
+      "from": "scripts/instantiate-template.ts",
+      "to": "src/runtime/cli/instantiate-template.ts"
+    },
+    {
+      "from": "scripts/instantiate-template.test.ts",
+      "to": "src/runtime/cli/instantiate-template.test.ts"
+    },
+    {
+      "from": "scripts/workspace-roster-scopes.test.ts",
+      "to": "src/runtime/cli/workspace-roster-scopes.test.ts"
+    }
+  ]
+}

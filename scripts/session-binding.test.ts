@@ -24,7 +24,8 @@ import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
 
-import { bindSession, detectSession, isUnknownHost, readSessionBinding } from "../src/domains/config";
+import { detectSession, isUnknownHost, readSessionBinding } from "../src/domains/config";
+import { bindSession } from "../src/domains/lifecycle";
 import { PolicyRejectedError, assertPolicyWrite, isPolicyKey } from "../src/domains/config";
 import { resolvePolicy } from "../src/domains/config";
 import { DIALECT_TOKEN_BUDGET, approxTokens, composePrompt, loadPromptExtensions, PromptRejectedError } from "../src/domains/config";

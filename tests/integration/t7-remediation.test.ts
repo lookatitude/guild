@@ -33,17 +33,12 @@ import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
 
-import { upsertLane } from "../../hooks/lib/run-state";
+import { upsertLane } from "../../src/domains/lifecycle";
 import { findBoundAdjudications, loadWrittenAdjudications, persistIndependenceAdjudication } from "../../src/domains/config";
 import { validateWrittenAdjudication } from "../../src/domains/config";
 import { persistInspectionReport } from "../../src/domains/config";
 import { BindingRejectedError, mintRunBinding } from "../../src/domains/lifecycle";
-import {
-  claimConfirmation,
-  loadConfirmationEntries,
-  previewConfirmation,
-  recordConfirmationDecision,
-} from "../../src/domains/dispatch/index";
+import { claimConfirmation, loadConfirmationEntries, previewConfirmation, recordConfirmationDecision } from "../../src/domains/security";
 
 const RUN_ID = "run-t7-remediation";
 
@@ -409,7 +404,7 @@ describe("T7-M3 - inspection persistence verifies and writes on the SAME real fs
 
   test("the fs seam is GONE from the module source (no reintroduction by accident)", () => {
     const src = fs.readFileSync(
-      path.resolve(__dirname, "../../src/domains/config/inspection-persist.ts"),
+      path.resolve(__dirname, "../../src/domains/config/models/inspection-persist.ts"),
       "utf8",
     );
     // Scan CODE lines only — the module's own header explains the removed seam.
@@ -556,7 +551,7 @@ describe("T7-M4 - the exact-key confirmation arbiter is wired and never leaks ap
     // The audit's exact grep: `claimPrompt|createRunLocalState|confirmation-arbiter`
     // outside tests/resources returned only a re-export and a doc comment.
     const gateSrc = fs.readFileSync(
-      path.resolve(__dirname, "../../src/domains/dispatch/confirmation-gate.ts"),
+      path.resolve(__dirname, "../../src/domains/security/policy/confirmation-gate.ts"),
       "utf8",
     );
     // T8R/F2: the caller reaches the arbiter through the PUBLIC domain index —
@@ -565,22 +560,25 @@ describe("T7-M4 - the exact-key confirmation arbiter is wired and never leaks ap
     // src/domains/config/index.ts. What must stay true is that the REAL arbiter
     // API is imported, not merely that some path matches, so pin the named
     // bindings inside that exact import statement.
-    const capabilityImport = /import\s*\{([\s\S]*?)\}\s*from\s*"\.\.\/config";/.exec(gateSrc);
+    // The gate and the arbiter are both security policy rows; the gate imports its sibling.
+    const capabilityImport = /import\s*\{([\s\S]*?)\}\s*from\s*"\.\/confirmation-arbiter";/.exec(gateSrc);
     expect(capabilityImport).not.toBeNull();
     const importedNames = String(capabilityImport?.[1] ?? "");
     for (const api of ["claimPrompt", "createRunLocalState", "recordDecision", "decisionFor"]) {
       expect(importedNames).toContain(api);
     }
     const productionSrc = fs.readFileSync(
-      path.resolve(__dirname, "../../src/domains/dispatch/task-assignment-v2.ts"),
+      path.resolve(__dirname, "../../src/domains/dispatch/backends/task-assignment-v2.ts"),
       "utf8",
     );
     expect(productionSrc).toMatch(/claimConfirmation\(/);
     // ...and the launcher BLOCKS on an undecided required confirmation.
-    const launcherSrc = fs.readFileSync(
-      path.resolve(__dirname, "../../scripts/agent-team-launcher.ts"),
-      "utf8",
-    );
+    const cliDir = path.resolve(__dirname, "../../src/runtime/cli");
+    const launcherSrc = fs
+      .readdirSync(cliDir)
+      .filter((f) => /^agent-team-launcher(-[a-z]+)?\.ts$/.test(f))
+      .map((f) => fs.readFileSync(path.join(cliDir, f), "utf8"))
+      .join("\n");
     expect(launcherSrc).toMatch(/confirmation_required/);
   });
 });

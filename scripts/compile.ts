@@ -32,6 +32,7 @@ import * as path from "node:path";
 import * as crypto from "node:crypto";
 
 import { LIBRARY, RUNTIME_USAGE } from "./runtime-usage";
+import { durableGuildDir } from "../src/domains/state";
 
 const ROOT = path.resolve(__dirname, "..");
 
@@ -51,7 +52,7 @@ export interface Target {
   /**
    * Repo-relative node_modules dirs for bare packages the entry cannot reach by
    * walking up (src/ has no node_modules). The MCP binary's SDK and zod live only
-   * in the mcp-servers/* lockfiles CI installs.
+   * in the src/runtime/mcp/* lockfiles CI installs.
    */
   nodePaths?: string[];
   /**
@@ -62,10 +63,25 @@ export interface Target {
   absWorkingDir?: string;
   /** `--help` text a runtime script prints from its banner (#269). */
   usage?: string;
-  group: "hooks" | "agent-team" | "mcp" | "scripts" | "conformance";
+  group: "hooks" | "agent-team" | "mcp" | "scripts" | "cli" | "conformance" | "installer";
+  /**
+   * When set, the output is this exact text and nothing is bundled. Used for the
+   * per-hook entry files, which only call into the one hook bundle.
+   */
+  shim?: string;
 }
 
-/** hooks/*.ts → hooks/dist/*.js. Was a 3,500-char one-liner in hooks/package.json. */
+/**
+ * The one hook bundle (3.4.0 Hook kernel): the kernel entry plus every hook body.
+ * `guild-hook <Event>` runs all of an event's handlers in one process.
+ */
+const HOOK_KERNEL_ID = "guild-hook";
+
+/**
+ * hooks/<id>.ts → hooks/dist/<id>.js as a thin entry that runs that one hook out
+ * of the hook bundle. The paths are kept because installed packages, tests and
+ * other hosts' adapters name them.
+ */
 const HOOK_IDS = [
   "capture-telemetry",
   "maybe-reflect",
@@ -74,17 +90,22 @@ const HOOK_IDS = [
   "post-tool-use",
   "run-trace-start",
   "run-trace-close",
-  "run-trace",
   "detect-guild-version",
   "update-check",
   "comms-format-lint",
   "learning-backstop",
-  "emit-learning-checkpoint",
   "using-guild-bootstrap",
   "session-reanchor",
+  "session-run",
   "lean-lead-guard",
   "lifecycle-gate",
   "gate-outcome-writer",
+  "prompt-gate",
+  "session-banner",
+  "subagent-context",
+  // Two command-line tools that live under hooks/ and ship in the same bundle.
+  "run-trace",
+  "emit-learning-checkpoint",
 ];
 
 const AGENT_TEAM_IDS = ["task-created", "task-completed", "teammate-idle"];
@@ -96,23 +117,23 @@ const AGENT_TEAM_IDS = ["task-created", "task-completed", "teammate-idle"];
  * bundle or a domain function, never through `npx tsx`.
  */
 const RUNTIME_SCRIPT_IDS: Array<{ id: string; entry: string }> = [
-  { id: "stack-operations", entry: "scripts/stack-operations.ts" },
-  { id: "stack-run-worker", entry: "scripts/stack-run-worker.ts" },
-  { id: "stack-qualify-host", entry: "scripts/stack-qualify-host.ts" },
+  { id: "stack-operations", entry: "src/runtime/cli/stack-operations.ts" },
+  { id: "stack-run-worker", entry: "src/runtime/cli/stack-run-worker.ts" },
+  { id: "stack-qualify-host", entry: "src/runtime/cli/stack-qualify-host.ts" },
   // SessionStart, from hooks/bootstrap.sh — was `npx --yes tsx`, the single
   // slowest thing on the start path and the last tsx spawn a user could hit.
   { id: "write-host-capability", entry: "scripts/write-host-capability.ts" },
-  // SessionStart marker read (KTD29). Stub until T07 lands the step chain.
-  { id: "ensure-storage-layout", entry: "scripts/lib/state/ensure-storage-layout.ts" },
+  // SessionStart marker read (KTD29).
+  { id: "ensure-storage-layout", entry: "src/domains/state/io/ensure-storage-layout.ts" },
   // `/guild:maintain gc` — scratch janitor + report-only durable sweep (U-STOR).
-  { id: "storage-gc", entry: "scripts/lib/state/storage-gc.ts" },
+  { id: "storage-gc", entry: "src/runtime/cli/storage-gc.ts" },
   // NOT a CLI. The cold half of the layout upgrade (U-UPG), required by a
   // non-analyzable specifier from `ensure-storage-layout.js` so the ≤50ms
   // SessionStart bundle carries the marker read and nothing else (KTD29).
-  { id: "upgrade-chain", entry: "scripts/lib/state/upgrade-chain.ts" },
+  { id: "upgrade-chain", entry: "src/runtime/cli/upgrade-chain.ts" },
   // Product-loop intake router, named by using-guild. Compiled here so T03 can
   // repoint the skill body at `node` without a second build.
-  { id: "classify-intake", entry: "scripts/lib/classify-intake.ts" },
+  { id: "classify-intake", entry: "src/runtime/cli/classify-intake.ts" },
   // Stop / SubagentStop: hooks/maybe-reflect.ts spawns this. Was `npx tsx`.
   { id: "trace-summarize", entry: "scripts/trace-summarize.ts" },
   // `/guild:maintain wiki revert <harvest_id>` — the guild.harvest_journal.v1
@@ -122,17 +143,26 @@ const RUNTIME_SCRIPT_IDS: Array<{ id: string; entry: string }> = [
   // `guild:decisions` promotion: a staged decision candidate → wiki/decisions via
   // harvest, with the index.md / log.md entries (#220).
   { id: "wiki-promote", entry: "scripts/wiki-promote.ts" },
+  // The journaled wiki write for every page category (ingest, the lead); direct
+  // wiki writes are denied on a layout 3 root.
+  { id: "wiki-write", entry: "scripts/wiki-write.ts" },
   // `/guild:maintain rollback <skill> [n]` — the compact-history walker (KTD48/R60).
   // Compiled for the same reason as wiki-revert: an operator reaches for rollback
   // exactly when something went wrong, which is the worst moment to need a working tsx.
-  { id: "rollback-walker", entry: "scripts/rollback-walker.ts" },
+  { id: "rollback-walker", entry: "src/runtime/cli/rollback-walker.ts" },
   // `/guild:maintain evolve <id>` step 1 — records the pre-edit baseline hash and the
   // 10-step pipeline plan. No version tree is written (KTD48).
-  { id: "evolve-loop", entry: "scripts/evolve-loop.ts" },
+  { id: "evolve-loop", entry: "src/runtime/cli/evolve-loop.ts" },
+  // `/guild:maintain evolve` step 9: the description optimizer evolve-loop names.
+  { id: "description-optimizer", entry: "src/runtime/cli/description-optimizer.ts" },
   // T0's work loop (KTD33/KTD41-44/KTD49/KTD53): bind the class cursor, route a
   // workflow decision, route an operator redirect (harvest on the third), write
   // the research packet. Named by the `/guild` command body.
-  { id: "work-loop", entry: "scripts/work-loop.ts" },
+  { id: "work-loop", entry: "src/runtime/cli/work-loop.ts" },
+  // 3.4.0 Capabilities: `guild tool run|mcp|dry-run|approve|list|verify`.
+  { id: "tool", entry: "src/runtime/cli/tool.ts" },
+  // 3.4.0 Knowledge core: `guild knowledge query|get|neighbors|propose|status|sweep`.
+  { id: "knowledge", entry: "src/runtime/cli/knowledge.ts" },
   // Every script a `commands/*.md` body spawns today with `npx tsx`. Compiling
   // them here is T02's half of the fix; T04 owns swapping the command bodies to
   // `node "$GUILD_PLUGIN_ROOT/runtime/scripts/<id>.js"` (command bodies are that
@@ -143,44 +173,45 @@ const RUNTIME_SCRIPT_IDS: Array<{ id: string; entry: string }> = [
   // run-time path so the migration-evidence chain stays out of the cheap
   // `status` bundle (KTD29). Dropping this entry breaks `capability-profile
   // baseline|emit` in a shipped package.
-  { id: "capability-profile-evidence", entry: "scripts/lib/capability/capability-profile-evidence.ts" },
+  { id: "capability-profile-evidence", entry: "src/runtime/cli/capability-profile-evidence.ts" },
   { id: "config-cmd", entry: "scripts/config-cmd.ts" },
   { id: "dashboard-launch", entry: "scripts/dashboard-launch.ts" },
   { id: "migrate-guild", entry: "scripts/dot-guild/migrate-guild.ts" },
-  { id: "initiative-gate", entry: "scripts/initiative-gate.ts" },
-  { id: "config-ui-metadata", entry: "scripts/lib/config-ui-metadata.ts" },
-  { id: "runstart-preflight", entry: "scripts/lib/runstart-preflight.ts" },
-  { id: "settings-resolver", entry: "scripts/lib/settings-resolver.ts" },
+  { id: "initiative-gate", entry: "src/runtime/cli/initiative-gate.ts" },
+  { id: "config-ui-metadata", entry: "src/domains/config/settings/config-ui-metadata.ts" },
+  { id: "runstart-preflight", entry: "src/domains/lifecycle/runs/record/runstart-preflight.ts" },
+  { id: "settings-resolver", entry: "src/domains/config/settings/settings-resolver.ts" },
   { id: "models-cmd", entry: "scripts/models-cmd.ts" },
-  { id: "oq11-gate-check", entry: "scripts/oq11-gate-check.ts" },
-  { id: "read-guild-config", entry: "scripts/read-guild-config.ts" },
-  { id: "resume-lanes", entry: "scripts/resume-lanes.ts" },
-  { id: "team-decide", entry: "scripts/team-decide.ts" },
+  { id: "oq11-gate-check", entry: "src/runtime/cli/oq11-gate-check.ts" },
+  { id: "read-guild-config", entry: "src/runtime/cli/read-guild-config.ts" },
+  { id: "resume-lanes", entry: "src/runtime/cli/resume-lanes.ts" },
+  { id: "team-decide", entry: "src/runtime/cli/team-decide.ts" },
   // T14 (KTD11/KTD28): every script a shipped surface spawns runs as compiled
   // Node, so a package ships these bundles and no domain TypeScript. Two are
   // libraries a skill `require`s for one validator (explore/define schema).
-  { id: "agent-team-launcher", entry: "scripts/agent-team-launcher.ts" },
+  { id: "agent-team-launcher", entry: "src/runtime/cli/agent-team-launcher.ts" },
   { id: "analyze-runs", entry: "scripts/analyze-runs.ts" },
   { id: "analyze-structural", entry: "scripts/learn/analyze-structural.ts" },
   { id: "assign-layers", entry: "scripts/learn/assign-layers.ts" },
   { id: "audit-run-sinks", entry: "scripts/audit-run-sinks.ts" },
   { id: "build-tour", entry: "scripts/learn/build-tour.ts" },
-  { id: "check-handoff-receipts", entry: "scripts/check-handoff-receipts.ts" },
-  { id: "check-lane-liveness", entry: "scripts/check-lane-liveness.ts" },
+  { id: "check-handoff-receipts", entry: "src/runtime/cli/check-handoff-receipts.ts" },
+  { id: "check-lane-liveness", entry: "src/runtime/cli/check-lane-liveness.ts" },
   { id: "cost-gate", entry: "scripts/learn/cost-gate.ts" },
-  { id: "define-schema", entry: "scripts/lib/define-schema.ts" },
-  { id: "definition-ref-for-dispatch", entry: "scripts/definition-ref-for-dispatch.ts" },
+  { id: "define-schema", entry: "src/domains/lifecycle/documents/define-schema.ts" },
+  { id: "definition-ref-for-dispatch", entry: "src/runtime/cli/definition-ref-for-dispatch.ts" },
   { id: "derive-domain", entry: "scripts/learn/derive-domain.ts" },
   { id: "diff-learn", entry: "scripts/learn/diff-learn.ts" },
-  { id: "emit-loop-event", entry: "scripts/emit-loop-event.ts" },
-  { id: "explore-schema", entry: "scripts/lib/explore-schema.ts" },
+  { id: "emit-loop-event", entry: "src/runtime/cli/emit-loop-event.ts" },
+  { id: "explore-schema", entry: "src/domains/lifecycle/documents/explore-schema.ts" },
   { id: "feedback-triage", entry: "scripts/feedback-triage.ts" },
-  { id: "guild-run", entry: "scripts/guild-run.ts" },
-  { id: "ideation-min-build-cli", entry: "scripts/ideation-min-build-cli.ts" },
-  { id: "ingest-similarity", entry: "scripts/lib/ingest-similarity.ts" },
-  { id: "instantiate-template", entry: "scripts/instantiate-template.ts" },
+  { id: "guild-gate", entry: "src/runtime/cli/guild-gate.ts" },
+  { id: "guild-run", entry: "src/runtime/cli/guild-run.ts" },
+  { id: "ideation-min-build-cli", entry: "src/runtime/cli/ideation-min-build-cli.ts" },
+  { id: "ingest-similarity", entry: "src/runtime/cli/ingest-similarity.ts" },
+  { id: "instantiate-template", entry: "src/runtime/cli/instantiate-template.ts" },
   { id: "k-stage-staleness", entry: "scripts/learn/k-stage-staleness.ts" },
-  { id: "kb-snapshot", entry: "scripts/lib/kb-snapshot.ts" },
+  { id: "kb-snapshot", entry: "src/runtime/cli/kb-snapshot.ts" },
   { id: "knowledge-links-builder", entry: "scripts/knowledge-links-builder.ts" },
   { id: "knowledge-links-traverse", entry: "scripts/knowledge-links-traverse.ts" },
   { id: "knowledge-orchestrator", entry: "scripts/learn/knowledge-orchestrator.ts" },
@@ -188,18 +219,20 @@ const RUNTIME_SCRIPT_IDS: Array<{ id: string; entry: string }> = [
   { id: "learn-scan", entry: "scripts/learn/scan.ts" },
   { id: "learn-staleness", entry: "scripts/learn/staleness.ts" },
   { id: "lint-context-bundle", entry: "scripts/lint-context-bundle.ts" },
-  { id: "mark-lane-dead", entry: "scripts/mark-lane-dead.ts" },
-  { id: "lane-receipt-wait", entry: "scripts/lane-receipt-wait.ts" },
-  { id: "pane-send", entry: "scripts/pane-send.ts" },
-  { id: "pane-dispatch-trace", entry: "scripts/lib/host/pane-dispatch-trace.ts" },
-  { id: "recall", entry: "scripts/lib/recall.ts" },
+  { id: "mark-lane-dead", entry: "src/runtime/cli/mark-lane-dead.ts" },
+  { id: "lane-receipt-wait", entry: "src/runtime/cli/lane-receipt-wait.ts" },
+  { id: "pane-send", entry: "src/runtime/cli/pane-send.ts" },
+  { id: "pane-dispatch-trace", entry: "src/runtime/cli/pane-dispatch-trace.ts" },
+  { id: "recall", entry: "src/runtime/cli/recall.ts" },
   { id: "registry-rollup", entry: "scripts/registry-rollup.ts" },
   { id: "resolve-specialist-capability-scope", entry: "scripts/resolve-specialist-capability-scope.ts" },
-  { id: "retention", entry: "scripts/lib/retention.ts" },
-  { id: "roster-resolve", entry: "scripts/roster-resolve.ts" },
+  { id: "retention", entry: "src/runtime/cli/retention.ts" },
+  { id: "roster-resolve", entry: "src/runtime/cli/roster-resolve.ts" },
   // `/guild:maintain analyze` (C-CLI): the run-analysis CLI ships as compiled
   // Node at runtime/scripts/run-analysis.js — never tsx on the user path.
   { id: "run-analysis", entry: "scripts/run-analysis.ts" },
+  // The operator command that shows and clears a reported run lock.
+  { id: "run-lock", entry: "src/runtime/cli/run-lock.ts" },
   // NOT CLIs. The lazy domain-barrel chunks (C04/KTD29): the cheap bundles reach
   // lifecycle / telemetry / adapters only through non-analyzable requires that
   // resolve these compiled siblings at run time, so the heavy graphs stay OUT of
@@ -208,26 +241,26 @@ const RUNTIME_SCRIPT_IDS: Array<{ id: string; entry: string }> = [
   { id: "lifecycle-api", entry: "src/domains/lifecycle/index.ts" },
   { id: "telemetry-api", entry: "src/domains/telemetry/index.ts" },
   { id: "adapters-api", entry: "src/adapters/index.ts" },
-  { id: "run-lifecycle", entry: "scripts/lib/run-lifecycle.ts" },
+  { id: "run-lifecycle", entry: "src/domains/lifecycle/runs/record/run-lifecycle.ts" },
   { id: "score-tier", entry: "scripts/score-tier.ts" },
   { id: "stamp-recall-importance", entry: "scripts/stamp-recall-importance.ts" },
-  { id: "station-compose", entry: "scripts/station-compose.ts" },
-  { id: "task-cell-audit", entry: "scripts/task-cell-audit.ts" },
+  { id: "station-compose", entry: "src/runtime/cli/station-compose.ts" },
+  { id: "task-cell-audit", entry: "src/runtime/cli/task-cell-audit.ts" },
   // E00 TaskCell controller (CD14): the two CLIs plus the facade-only library
   // chunk. task-cell-api re-exports the approved facades and nothing else.
-  { id: "task-cell-controller", entry: "scripts/task-cell-controller.ts" },
-  { id: "task-cell-ack", entry: "scripts/task-cell-ack.ts" },
-  { id: "task-cell-api", entry: "scripts/task-cell-api.ts" },
-  { id: "task-cell-team-result", entry: "scripts/task-cell-team-result.ts" },
+  { id: "task-cell-controller", entry: "src/runtime/cli/task-cell-controller-cli.ts" },
+  { id: "task-cell-ack", entry: "src/runtime/cli/task-cell-ack.ts" },
+  { id: "task-cell-api", entry: "src/runtime/cli/task-cell-api.ts" },
+  { id: "task-cell-team-result", entry: "src/runtime/cli/task-cell-team-result.ts" },
   { id: "validate-graph", entry: "scripts/learn/validate-graph.ts" },
-  { id: "verify-gate-pass", entry: "scripts/verify-gate-pass.ts" },
-  { id: "wiki-lint-checks", entry: "scripts/wiki-lint-checks.ts" },
-  { id: "workspace-detect", entry: "scripts/workspace/detect.ts" },
-  { id: "workspace-federated-query", entry: "scripts/workspace/federated-query.ts" },
-  { id: "workspace-promote-upstream", entry: "scripts/workspace/promote-upstream.ts" },
-  { id: "workspace-write-manifest", entry: "scripts/workspace/write-manifest.ts" },
+  { id: "verify-gate-pass", entry: "src/runtime/cli/verify-gate-pass.ts" },
+  { id: "wiki-lint-checks", entry: "src/runtime/cli/wiki-lint-checks.ts" },
+  { id: "workspace-detect", entry: "src/runtime/cli/workspace-detect.ts" },
+  { id: "workspace-federated-query", entry: "src/runtime/cli/workspace-federated-query.ts" },
+  { id: "workspace-promote-upstream", entry: "src/runtime/cli/workspace-promote-upstream.ts" },
+  { id: "workspace-write-manifest", entry: "src/runtime/cli/workspace-write-manifest.ts" },
   { id: "write-knowledge-links", entry: "scripts/learn/write-knowledge-links.ts" },
-  { id: "write-task-run", entry: "scripts/write-task-run.ts" },
+  { id: "write-task-run", entry: "src/runtime/cli/write-task-run.ts" },
 ];
 
 /**
@@ -238,21 +271,78 @@ const RUNTIME_SCRIPT_IDS: Array<{ id: string; entry: string }> = [
 const MCP_ENTRY = "src/runtime/mcp.ts";
 const MCP_OUT = "runtime/guild-mcp.js";
 const PINS_OUT = "runtime/mcp-descriptions.pins.json";
-/** Packages whose lockfiles supply the MCP binary's bare imports (sdk, zod, js-yaml). */
-const MCP_DEPS = ["mcp-servers/guild-memory", "mcp-servers/guild-telemetry"];
+/**
+ * Packages whose lockfiles supply the MCP binary's bare imports (sdk, zod, js-yaml).
+ * TRAP: both servers import the sdk and zod only through src/runtime/mcp/sdk.ts,
+ * which resolves them from the first home here. A bare sdk or zod import inside a
+ * server folder resolves from that folder's own node_modules: a second copy.
+ */
+const MCP_DEPS = ["src/runtime/mcp/telemetry", "src/runtime/mcp/knowledge"];
+
+/**
+ * Shared head of every generated hook entry: turn on Node's compile cache
+ * before the hook bundle is loaded, so its 3 MB are parsed once, not per
+ * process (KTD29 budgets the after-edit path at 250 ms).
+ * TRAP: only on a Guild root. Outside one a hook must write nothing, and the
+ * cache is a write (to the OS temp dir). Bun has no such call and skips it.
+ */
+/** The durable state folder's name, from the storage module that owns it (KTD15). */
+const GUILD_DIR_NAME = path.basename(durableGuildDir(path.sep));
+
+const HOOK_ENTRY_HEAD =
+  '#!/usr/bin/env node\n"use strict";\n' +
+  "// Generated by scripts/compile.ts. Do not edit.\n" +
+  'const fs = require("node:fs"), path = require("node:path"), mod = require("node:module");\n' +
+  "let dir = process.env.GUILD_CWD || process.cwd(), root = false;\n" +
+  `for (;;) { if (fs.existsSync(path.join(dir, ${JSON.stringify(GUILD_DIR_NAME)}))) { root = true; break; } const up = path.dirname(dir); if (up === dir) break; dir = up; }\n` +
+  'if (root && typeof mod.enableCompileCache === "function") { try { mod.enableCompileCache(); } catch {} }\n';
+
+/** The text of a per-hook entry file. Deterministic: it is committed and byte-checked. */
+export function hookShim(id: string, kernelRel: string): string {
+  return `${HOOK_ENTRY_HEAD}// Runs the '${id}' hook out of the hook bundle.\nrequire(${JSON.stringify(kernelRel)}).standalone(${JSON.stringify(id)});\n`;
+}
+
+/** The text of the entry the launcher runs: every handler of one event, in one process. */
+export function hookEventEntry(kernelRel: string): string {
+  return `${HOOK_ENTRY_HEAD}// Runs every handler of the event named in argv[2].\nrequire(${JSON.stringify(kernelRel)}).runEventProcess(process.argv[2] || "", process.argv.slice(3));\n`;
+}
 
 export function targets(): Target[] {
   const t: Target[] = [];
+  t.push({ id: `hooks/${HOOK_KERNEL_ID}`, entry: `hooks/${HOOK_KERNEL_ID}.ts`, out: `hooks/dist/${HOOK_KERNEL_ID}.js`, yamlFrom: "hooks", group: "hooks" });
+  t.push({
+    id: "hooks/guild-hook-entry",
+    entry: `hooks/${HOOK_KERNEL_ID}.ts`,
+    out: "hooks/dist/guild-hook-entry.js",
+    group: "hooks",
+    shim: hookEventEntry(`./${HOOK_KERNEL_ID}.js`),
+  });
+  // The module shims Pi, OpenCode, Cline and Amp load in-process. Each spawns guild-hook-entry.js
+  // beside it, so both must ship in the same hooks/dist/ folder.
+  for (const [id, entry] of [
+    ["pi-extension", "src/runtime/shims/pi-extension.ts"],
+    ["opencode-plugin", "src/runtime/shims/opencode-plugin.ts"],
+    ["cline-plugin", "src/runtime/shims/cline-plugin.ts"],
+    ["amp-plugin", "src/runtime/shims/amp-plugin.ts"],
+  ] as const) {
+    t.push({ id: `hooks/${id}`, entry, out: `hooks/dist/${id}.js`, yamlFrom: "hooks", group: "hooks" });
+  }
   for (const id of HOOK_IDS) {
-    t.push({ id: `hooks/${id}`, entry: `hooks/${id}.ts`, out: `hooks/dist/${id}.js`, yamlFrom: "hooks", group: "hooks" });
+    t.push({
+      id: `hooks/${id}`,
+      entry: `hooks/${id}.ts`,
+      out: `hooks/dist/${id}.js`,
+      group: "hooks",
+      shim: hookShim(id, `./${HOOK_KERNEL_ID}.js`),
+    });
   }
   for (const id of AGENT_TEAM_IDS) {
     t.push({
       id: `agent-team/${id}`,
       entry: `hooks/agent-team/${id}.ts`,
       out: `hooks/agent-team/dist/${id}.js`,
-      yamlFrom: "hooks",
       group: "agent-team",
+      shim: hookShim(id, `../../dist/${HOOK_KERNEL_ID}.js`),
     });
   }
   t.push({
@@ -263,6 +353,11 @@ export function targets(): Target[] {
     nodePaths: MCP_DEPS.map((d) => `${d}/node_modules`),
     group: "mcp",
   });
+  // The installer core install.sh and install.ps1 run. Outside runtime/ so host
+  // packages (which copy runtime/ whole) do not carry it.
+  t.push({ id: "installer/guild-installer", entry: "src/runtime/installer/guild-installer.ts", out: "installer/dist/guild-installer.js", yamlFrom: "scripts", group: "installer" });
+  // The one command-line entry: `guild <command>` runs the command's own compiled file.
+  t.push({ id: "cli/guild", entry: "src/runtime/cli/guild.ts", out: "runtime/guild.js", yamlFrom: "scripts", group: "cli" });
   for (const s of RUNTIME_SCRIPT_IDS) {
     const usage = RUNTIME_USAGE[s.id];
     if (!usage) throw new Error(`runtime script "${s.id}" has no --help entry in scripts/runtime-usage.ts (#269)`);
@@ -329,6 +424,12 @@ function assertLockedEsbuild(): void {
 export function aliasForTarget(t: Target): Record<string, string> {
   const alias: Record<string, string> = {};
   if (t.yamlFrom) alias["js-yaml"] = path.join(ROOT, t.yamlFrom, "node_modules", "js-yaml");
+  // The stack validators live in src/domains/lifecycle/stack, where no node_modules
+  // resolves ajv. scripts/ is ajv's only declared home; keep this in step with the
+  // `paths` entries in tsconfig.json and tsconfig.typecheck.json.
+  if (t.yamlFrom === "scripts") {
+    for (const pkg of ["ajv", "ajv-formats"]) alias[pkg] = path.join(ROOT, "scripts", "node_modules", pkg);
+  }
   return alias;
 }
 
@@ -344,7 +445,11 @@ export function buildOptionsForTarget(t: Target, outAbs: string): import("esbuil
     outfile: outAbs,
     bundle: true,
     platform: "node",
-    target: "node18",
+    target: "node22",
+    // TRAP: esbuild reads the nearest tsconfig.json by default. The root one
+    // exists for the type-check only; without this line its options (and any
+    // `paths`) would change every committed bundle.
+    tsconfigRaw: "{}",
     format: "cjs",
     alias: aliasForTarget(t),
     nodePaths: (t.nodePaths ?? []).map((p) => path.join(ROOT, p)),
@@ -379,6 +484,10 @@ export function helpBanner(t: Target): string {
  * from --check in the first place).
  */
 export function buildOne(t: Target, outAbs: string): void {
+  if (t.shim !== undefined) {
+    fs.writeFileSync(outAbs, t.shim);
+    return;
+  }
   const options = buildOptionsForTarget(t, outAbs);
   const r = esbuild.buildSync({ ...options, metafile: true });
   if (r.errors.length) {
@@ -572,7 +681,7 @@ function sha256(text: string): string {
 
 /**
  * Run the freshly built binary's `--describe` and hash each description with the
- * same function PreToolUse uses (hooks/lib/security/mcp-hash-pin.ts hashDescription).
+ * same function PreToolUse uses (src/domains/security/mcp/mcp-hash-pin.ts hashDescription).
  * Keys are the bare tool name: the host prefix (`mcp__guild-memory__`,
  * `mcp__plugin_guild_guild-memory__`, …) varies by host and install shape, and the
  * bare names are unique across Guild's two servers.
@@ -624,7 +733,7 @@ function compileAll(outRoot: string, only?: string): string[] {
 }
 
 /** Every directory the compile OWNS: nothing else may live under them (KTD7/KTD9). */
-const OWNED_OUTPUT_ROOTS = ["hooks/dist", "hooks/agent-team/dist", "runtime", "scripts/dist"];
+const OWNED_OUTPUT_ROOTS = ["hooks/dist", "hooks/agent-team/dist", "runtime", "scripts/dist", "installer/dist"];
 
 /** Every committed file under the owned roots, repo-relative. */
 function committedOutputs(): string[] {
@@ -652,7 +761,7 @@ function strayOutputs(expected: string[]): string[] {
   return committedOutputs().filter((f) => !known.has(f));
 }
 
-const GROUPS = ["hooks", "agent-team", "mcp", "scripts", "conformance"];
+const GROUPS = ["hooks", "agent-team", "mcp", "scripts", "cli", "conformance", "installer"];
 
 function main(argv: string[]): number {
   assertLockedEsbuild();

@@ -366,13 +366,16 @@ describe("F4 regression — run-trace-close is import-safe (no import-time main/
    * cancels all timers — so STILL_ALIVE never printed. Inside a Jest worker
    * the same exit(0) truncated the 50-suite aggregate into a false green.
    */
-  it("COMPILED: requiring dist/run-trace-close.js does not execute main", () => {
-    expect(fs.existsSync(DIST_RUN_TRACE_CLOSE)).toBe(true);
+  it("COMPILED: requiring the hook bundle that holds run-trace-close does not execute main", () => {
+    // dist/run-trace-close.js is an ENTRY now (it runs the hook by design); the
+    // module that must stay import-safe is the shared bundle its body lives in.
+    const bundle = path.join(path.dirname(DIST_RUN_TRACE_CLOSE), "guild-hook.js");
+    expect(fs.existsSync(bundle)).toBe(true);
     const r = spawnSync(
       process.execPath,
       [
         "-e",
-        `require(${JSON.stringify(DIST_RUN_TRACE_CLOSE)}); setTimeout(() => console.log("STILL_ALIVE"), 250);`,
+        `require(${JSON.stringify(bundle)}); setTimeout(() => console.log("STILL_ALIVE"), 250);`,
       ],
       { encoding: "utf8", env: hermeticEnv({}), input: "", timeout: 20000 },
     );

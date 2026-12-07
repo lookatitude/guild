@@ -15,7 +15,7 @@
  * changed alias table) makes the plan `global`.
  */
 
-import { basisDigest, type Sha256 } from "../../../src/domains/knowledge/source-basis";
+import { basisDigest, type Sha256 } from "../../../src/domains/knowledge/publish/source-basis";
 import { loadTsAliases } from "./import-map";
 import { loadTsconfigChain } from "./tsconfig-chain";
 import type { GraphEdge } from "./schema";

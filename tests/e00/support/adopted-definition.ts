@@ -14,9 +14,9 @@ import { createHash } from "crypto";
 import * as fs from "fs";
 import * as path from "path";
 
-import { ADOPTION_MANIFEST_SCHEMA, type AdoptionManifestV1 } from "../../../scripts/lib/core/contracts/adoption-manifest";
-import { PROJECT_DEFINITION_REF_SCHEMA, type ProjectDefinitionRefV1 } from "../../../scripts/lib/core/contracts/project-definition-ref";
-import { commitAdoptionManifest } from "../../../scripts/lib/capability/adoption-migrate";
+import { ADOPTION_MANIFEST_SCHEMA, type AdoptionManifestV1 } from "../../../src/domains/config/index";
+import { PROJECT_DEFINITION_REF_SCHEMA, type ProjectDefinitionRefV1 } from "../../../src/domains/config/index";
+import { commitAdoptionManifest } from "../../../src/domains/distribution";
 
 export const TEST_PROFILE_HASH = "c".repeat(64);
 export const TEST_TYPE_HASH = "d".repeat(64);

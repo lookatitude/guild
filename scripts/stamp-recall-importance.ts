@@ -24,9 +24,9 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 
-import { ingestImportanceScore, parseRecallImportance, stampRecallImportance, wikiPageCategory } from "./lib/ingest-importance";
-import { durableGuildDir } from "./lib/state/storage";
-import { ensureStorageLayout } from "./lib/state/ensure-storage-layout";
+import { ingestImportanceScore, parseRecallImportance, stampRecallImportance, wikiPageCategory } from "../src/domains/knowledge";
+import { durableGuildDir } from "../src/domains/state";
+import { ensureStorageLayout } from "../src/domains/state/index";
 
 export interface StampTreeResult {
   scanned: number;
@@ -99,7 +99,7 @@ export function stampWikiTree(
 /** Read models.importanceAtIngest (default true) for the gate. Unreadable → true. */
 function importanceAtIngestEnabled(cwd: string): boolean {
   try {
-    const { resolveSettings } = require("./lib/settings-resolver") as typeof import("./lib/settings-resolver");
+    const { resolveSettings } = require("../src/domains/config") as typeof import("../src/domains/config");
     const models = (resolveSettings({ cwd }).config as { models?: { importanceAtIngest?: boolean } }).models;
     return models?.importanceAtIngest !== false;
   } catch { return true; }

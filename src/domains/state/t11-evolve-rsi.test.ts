@@ -14,13 +14,12 @@ import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 
-import { createGuildStorage, type GuildStorage } from ".";
+import { createGuildStorage, type GuildStorage, assertNotRuntimeTree } from ".";
 import { AUTO_PATH_TARGETS, EVOLVE_TARGETS, EvolveTargetRefusal, HUMAN_ONLY_TARGETS, assertAutoPathAllowed, assertNotPermissionEdit, classifyAutoPath, isPermissionSentence, classifyFileClass, classifyPermissionContent, sentences, blockUnits, evolveHome, isEvolveTarget, routeCheckpointVerdict } from "../evolve";
 import { assertCheapCurator, findLatestOnlyViolation, isCuratorSpan, lintReplacement, planEvolveDelta, renderCuratorSpan, sha256, type EvolveDelta } from "../evolve";
 import { applyEvolveDelta, projectTargetRoot } from "../evolve";
 import { compactHistoryPath, readCompactHistory, rollbackEvolve } from "../evolve";
 import { locatePlaybookSpan } from "../knowledge";
-import { assertNotRuntimeTree } from "../kernel";
 import { learningCheckpoint } from "../lifecycle";
 
 const RUN_ID = "run-t11";

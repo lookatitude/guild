@@ -185,8 +185,12 @@ const SHIPPED_DIST_DIRS = [
 // thing that reads them — and third-party code vendored into a bundle is not
 // Guild source. Each entry names why, and nothing else is exempt.
 const DIST_ALLOWLIST = [
-  // Compiled converter wiring (pre-existing).
+  // Compiled converter wiring (pre-existing). Since 3.4.0 the detector's body
+  // ships inside the one hook bundle, so the bundle carries its exemption.
+  // TRAP: this exempts every hook in that bundle from the DIST markers; the
+  // SOURCE markers still scan each hook file, which is where a v1 key would land.
   path.join(PLUGIN_ROOT, "hooks/dist/detect-guild-version.js"),
+  path.join(PLUGIN_ROOT, "hooks/dist/guild-hook.js"),
   // T02: the compiled v1→v2 converter itself. Its SOURCE
   // (scripts/dot-guild/migrate-guild.ts) is already allowlisted above; the
   // bundle is the same program and must carry the same exemption, or shipping
@@ -769,7 +773,7 @@ describe("SC-VALIDATION: no v1 compat outside converter+wiring", () => {
         normalizedHit.includes("/scripts/capability-adopt.ts:") &&
         /^\s*if \(action === ["']restart["']\) \{$/.test(t);
       const migrationRecordOperation =
-        normalizedHit.includes("/scripts/lib/capability/migration-window.ts:") &&
+        normalizedHit.includes("/src/domains/distribution/capability/migration-window.ts:") &&
         /record\.operation/.test(t) &&
         /(?:===|!==) ["']restart["']/.test(t);
       if (migrationAction || migrationRecordOperation) return false;

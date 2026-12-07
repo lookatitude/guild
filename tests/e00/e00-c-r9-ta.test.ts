@@ -32,7 +32,8 @@ import { spawn as spawnChild } from "child_process";
 import * as fs from "fs";
 import * as path from "path";
 
-import { FilesystemTaskCellRuntime, readControllerStatus, taskCellPaths } from "../../src/domains/dispatch";
+import { FilesystemTaskCellRuntime, readControllerStatus } from "../../src/domains/dispatch";
+import { taskCellPaths } from "../../src/domains/state";
 import { FULL_RUNGS, FakeWorkerPort, ownChild, processStart, teardownOwned, tempRoot, type TempRoot } from "./support/e00-harness";
 import { LANE_RUN, LanePort, runControllerLane } from "./support/controller-lane";
 

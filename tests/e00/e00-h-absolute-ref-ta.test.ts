@@ -37,9 +37,9 @@ import * as path from "path";
 import { buildTaskCell, readTaskAssignmentV2, writeTaskCell } from "../../src/domains/dispatch";
 import { mintRunBinding } from "../../src/domains/lifecycle";
 import { hermeticEnv } from "../../hooks/test-support/hermetic-env";
-import { ensureStorageLayout } from "../../hooks/lib/ensure-layout";
-import { TmuxTaskCellWorkerPort, shellQuote } from "../../scripts/lib/host/tmux-backend";
-import { resolveAdoptedDefinition } from "../../scripts/task-cell-controller";
+import { ensureStorageLayout } from "../../src/runtime/hooks/ensure-layout";
+import { TmuxTaskCellWorkerPort, shellQuote } from "../../src/domains/dispatch/index";
+import { resolveAdoptedDefinition } from "../../src/runtime/cli/task-cell-controller-cli";
 import { PLUGIN, ownedTempDir, receiptBytes, teardownOwned } from "./support/e00-harness";
 import { TEST_PROFILE_HASH, TEST_TYPE_HASH, adoptDefinition } from "./support/adopted-definition";
 

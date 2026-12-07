@@ -16,7 +16,7 @@ import { describe, test, expect } from "bun:test";
 import { planReviewPairing } from "../../src/domains/review";
 import { requireContractModule } from "./_helpers";
 
-const PREDICATE_MODULE = "src/domains/config/independence-predicates";
+const PREDICATE_MODULE = "src/domains/config/policy/independence-predicates";
 const LANE = "T5+T6-review-independence";
 
 /**

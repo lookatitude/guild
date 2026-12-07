@@ -21,7 +21,7 @@ import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 
-import { admitLane } from "./lib/host/__tests__/admit-lane";
+import { admitLane } from "../tests/fixtures/admit-lane";
 
 const ROOT = path.resolve(__dirname, "..");
 const WORK_LOOP = path.join(ROOT, "runtime", "scripts", "work-loop.js");
@@ -111,7 +111,8 @@ function t0Call(entry: string, args: string[], opts: { env?: Record<string, stri
 }
 
 /** Files the queue itself adds (request, claim, result): not a write of the gated target. */
-const notQueue = (f: string): boolean => !f.split(path.sep).includes("queue");
+// The run lock file a guarded append leaves behind is not a write.
+const notQueue = (f: string): boolean => !f.split(path.sep).includes("queue") && !f.endsWith(path.join("logs", ".lock"));
 
 function write(rel: string, body: string): string {
   const abs = path.join(repo, rel);
@@ -156,7 +157,7 @@ function sha(text: string): string {
   return crypto.createHash("sha256").update(text, "utf8").digest("hex");
 }
 
-const { CURRENT_LAYOUT_VERSION } = require(path.join(ROOT, "scripts", "lib", "state", "ensure-storage-layout")) as {
+const { CURRENT_LAYOUT_VERSION } = require(path.join(ROOT, "src", "domains", "state", "storage", "ensure-storage-layout")) as {
   CURRENT_LAYOUT_VERSION: number;
 };
 
@@ -356,7 +357,7 @@ describe("P1 — PreToolUse denies a lane worker's Bash call of the work-loop ha
 
   test("the compiled and the source spellings are both denied, with a lane_wiki_write_refused event", () => {
     expect(refused(hook("worker", `node ${WORK_LOOP} redirect --run-id ${RUN} --input ${input()}`))).toBe(true);
-    expect(refused(hook("worker", `npx tsx scripts/work-loop.ts redirect --run-id ${RUN} --input x.json`))).toBe(true);
+    expect(refused(hook("worker", `npx tsx src/runtime/cli/work-loop.ts redirect --run-id ${RUN} --input x.json`))).toBe(true);
     const ev = securityEvents().filter((e) => e.event_type === "lane_wiki_write_refused");
     expect(ev.length).toBe(2);
     expect(ev[0]).toMatchObject({ decision: "deny", tool: "Bash" });
@@ -384,7 +385,7 @@ describe("P1 — PreToolUse denies a lane worker's Bash call of the work-loop ha
   });
 
   test("CONTROL: a worker reading the work-loop source, or naming another verb, is not denied", () => {
-    expect(refused(hook("worker", "grep -n redirect scripts/work-loop.ts"))).toBe(false);
+    expect(refused(hook("worker", "grep -n redirect src/runtime/cli/work-loop.ts"))).toBe(false);
     expect(refused(hook("worker", `node ${WORK_LOOP} research-packet --run-id ${RUN} --input p.json`))).toBe(false);
   });
 });

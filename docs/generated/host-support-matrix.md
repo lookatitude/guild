@@ -1,6 +1,6 @@
 # Generated Host Support Matrix
 
-Generated: 2026-12-01T09:03:06.939Z
+Generated: 2026-12-07T11:46:47.453Z
 
 This file is generated from host-adapter outputs and review-progress schema validation. Do not hand-edit support cells.
 
@@ -26,6 +26,14 @@ This file is generated from host-adapter outputs and review-progress schema vali
 | kiro | Supported (beta) | file | target | unsupported | verified_bridged | target | — | degraded |
 | qoder | Supported (beta) | file | target | unsupported | verified_bridged | target | — | degraded |
 | trae | Supported (beta) | file | target | unsupported | verified_bridged | target | — | degraded |
+| gemini-cli | Supported (beta) | cli | target | unsupported | verified_wrapped | target | — | degraded |
+| devin-desktop | Supported (app) | app | target | unsupported | verified_bridged | unavailable | — | degraded |
+| factory-droid | Supported (beta) | cli | target | unsupported | verified_wrapped | target | — | degraded |
+| qwen-code | Supported (beta) | cli | target | unsupported | verified_wrapped | target | — | degraded |
+| cline | Supported (beta) | cli | target | unsupported | verified_wrapped | target | — | degraded |
+| amp | Supported (beta) | cli | target | unsupported | verified_wrapped | target | — | degraded |
+| goose | Supported (beta) | cli | target | unsupported | verified_wrapped | target | — | degraded |
+| aider | Supported (beta) | cli | target | unsupported | verified_wrapped | target | — | degraded |
 
 ## Coverage Operations
 
@@ -236,4 +244,108 @@ This file is generated from host-adapter outputs and review-progress schema vali
 - hook_normalization: degraded - host has no native hooks; GuildHookEvent normalization uses forwarded/file-bus/preflight receipts
 - review_progress: verified - all 10 canonical review_progress.v1 states validate
 - install_or_app_refusal: degraded - agents-file renders AGENTS.md plus .agents/skills/guild for any AGENTS-consuming host
+
+### gemini-cli
+
+- capability: verified - registry and adapter capability row resolved
+- command_surface: degraded - Gemini CLI has no native slash-command surface; Guild commands are invoked via gemini and documented in AGENTS.md
+- permission_decision: degraded - Gemini CLI has no per-tool Guild permission hook; approval maps to coarse launch flags recorded as degraded policy receipts
+- preflight: degraded - Gemini CLI has no native Guild hooks; preflight is guild-run/instruction-file based and records the loss
+- model_params: degraded - Gemini CLI maps model, but cannot enforce unsupported model param key(s): effort, reasoning, thinking, verbosity
+- memory: degraded - Gemini CLI uses filesystem/BM25 Guild memory through the active .guild root until native MCP memory is available
+- dispatch: verified - Gemini CLI dispatch runs gemini through a plain process with wrapper bootstrap when needed
+- hook_normalization: degraded - host has no native hooks; GuildHookEvent normalization uses forwarded/file-bus/preflight receipts
+- review_progress: verified - all 10 canonical review_progress.v1 states validate
+- install_or_app_refusal: degraded - Gemini CLI package target renders the instruction file + .agents skill tree + guild-run launcher; live install is target-level
+
+### devin-desktop
+
+- capability: verified - registry and adapter capability row resolved
+- command_surface: unavailable - host lacks native command surface; use instructions/file-bus
+- permission_decision: verified - host advertises a permission decision primitive
+- preflight: degraded - no native hook advertised; preflight must use fallback ladder and record degradation
+- model_params: degraded - model params resolved, but devin-desktop default adapter cannot enforce unsupported key(s): effort, reasoning, thinking, verbosity
+- memory: degraded - memory access must route through MCP, bridge, filesystem, or file-bus fallback in later memory adapter run
+- dispatch: unavailable - host is known but not dispatch-selectable
+- hook_normalization: degraded - host has no native hooks; GuildHookEvent normalization uses forwarded/file-bus/preflight receipts
+- review_progress: verified - all 10 canonical review_progress.v1 states validate
+- install_or_app_refusal: degraded - package renderer/target exists but install is not verified
+
+### factory-droid
+
+- capability: verified - registry and adapter capability row resolved
+- command_surface: degraded - Factory Droid has no native slash-command surface; Guild commands are invoked via droid and documented in AGENTS.md
+- permission_decision: degraded - Factory Droid has no per-tool Guild permission hook; approval maps to coarse launch flags recorded as degraded policy receipts
+- preflight: degraded - Factory Droid has no native Guild hooks; preflight is guild-run/instruction-file based and records the loss
+- model_params: degraded - Factory Droid maps model, but cannot enforce unsupported model param key(s): effort, reasoning, thinking, verbosity
+- memory: degraded - Factory Droid uses filesystem/BM25 Guild memory through the active .guild root until native MCP memory is available
+- dispatch: verified - Factory Droid dispatch runs droid through a plain process with wrapper bootstrap when needed
+- hook_normalization: degraded - host has no native hooks; GuildHookEvent normalization uses forwarded/file-bus/preflight receipts
+- review_progress: verified - all 10 canonical review_progress.v1 states validate
+- install_or_app_refusal: degraded - Factory Droid package target renders the instruction file + .agents skill tree + guild-run launcher; live install is target-level
+
+### qwen-code
+
+- capability: verified - registry and adapter capability row resolved
+- command_surface: degraded - Qwen Code has no native slash-command surface; Guild commands are invoked via qwen and documented in AGENTS.md
+- permission_decision: degraded - Qwen Code has no per-tool Guild permission hook; approval maps to coarse launch flags recorded as degraded policy receipts
+- preflight: degraded - Qwen Code has no native Guild hooks; preflight is guild-run/instruction-file based and records the loss
+- model_params: degraded - Qwen Code maps model, but cannot enforce unsupported model param key(s): effort, reasoning, thinking, verbosity
+- memory: degraded - Qwen Code uses filesystem/BM25 Guild memory through the active .guild root until native MCP memory is available
+- dispatch: verified - Qwen Code dispatch runs qwen through a plain process with wrapper bootstrap when needed
+- hook_normalization: degraded - host has no native hooks; GuildHookEvent normalization uses forwarded/file-bus/preflight receipts
+- review_progress: verified - all 10 canonical review_progress.v1 states validate
+- install_or_app_refusal: degraded - Qwen Code package target renders the instruction file + .agents skill tree + guild-run launcher; live install is target-level
+
+### cline
+
+- capability: verified - registry and adapter capability row resolved
+- command_surface: degraded - Cline has no native slash-command surface; Guild commands are invoked via cline and documented in AGENTS.md
+- permission_decision: degraded - Cline has no per-tool Guild permission hook; approval maps to coarse launch flags recorded as degraded policy receipts
+- preflight: degraded - Cline has no native Guild hooks; preflight is guild-run/instruction-file based and records the loss
+- model_params: degraded - Cline maps model, but cannot enforce unsupported model param key(s): effort, reasoning, thinking, verbosity
+- memory: degraded - Cline uses filesystem/BM25 Guild memory through the active .guild root until native MCP memory is available
+- dispatch: verified - Cline dispatch runs cline through a plain process with wrapper bootstrap when needed
+- hook_normalization: degraded - host has no native hooks; GuildHookEvent normalization uses forwarded/file-bus/preflight receipts
+- review_progress: verified - all 10 canonical review_progress.v1 states validate
+- install_or_app_refusal: degraded - Cline package target renders the instruction file + .agents skill tree + guild-run launcher; live install is target-level
+
+### amp
+
+- capability: verified - registry and adapter capability row resolved
+- command_surface: degraded - Amp has no native slash-command surface; Guild commands are invoked via amp and documented in AGENTS.md
+- permission_decision: degraded - Amp has no per-tool Guild permission hook; approval maps to coarse launch flags recorded as degraded policy receipts
+- preflight: degraded - Amp has no native Guild hooks; preflight is guild-run/instruction-file based and records the loss
+- model_params: degraded - Amp maps model, but cannot enforce unsupported model param key(s): effort, reasoning, thinking, verbosity
+- memory: degraded - Amp uses filesystem/BM25 Guild memory through the active .guild root until native MCP memory is available
+- dispatch: verified - Amp dispatch runs amp through a plain process with wrapper bootstrap when needed
+- hook_normalization: degraded - host has no native hooks; GuildHookEvent normalization uses forwarded/file-bus/preflight receipts
+- review_progress: verified - all 10 canonical review_progress.v1 states validate
+- install_or_app_refusal: degraded - Amp package target renders the instruction file + .agents skill tree + guild-run launcher; live install is target-level
+
+### goose
+
+- capability: verified - registry and adapter capability row resolved
+- command_surface: degraded - Goose has no native slash-command surface; Guild commands are invoked via goose and documented in AGENTS.md
+- permission_decision: degraded - Goose has no per-tool Guild permission hook; approval maps to coarse launch flags recorded as degraded policy receipts
+- preflight: degraded - Goose has no native Guild hooks; preflight is guild-run/instruction-file based and records the loss
+- model_params: degraded - Goose maps model, but cannot enforce unsupported model param key(s): effort, reasoning, thinking, verbosity
+- memory: degraded - Goose uses filesystem/BM25 Guild memory through the active .guild root until native MCP memory is available
+- dispatch: verified - Goose dispatch runs goose through a plain process with wrapper bootstrap when needed
+- hook_normalization: degraded - host has no native hooks; GuildHookEvent normalization uses forwarded/file-bus/preflight receipts
+- review_progress: verified - all 10 canonical review_progress.v1 states validate
+- install_or_app_refusal: degraded - Goose package target renders the instruction file + .agents skill tree + guild-run launcher; live install is target-level
+
+### aider
+
+- capability: verified - registry and adapter capability row resolved
+- command_surface: degraded - Aider has no native slash-command surface; Guild commands are invoked via aider and documented in AGENTS.md
+- permission_decision: degraded - Aider has no per-tool Guild permission hook; approval maps to coarse launch flags recorded as degraded policy receipts
+- preflight: degraded - Aider has no native Guild hooks; preflight is guild-run/instruction-file based and records the loss
+- model_params: degraded - Aider maps model, but cannot enforce unsupported model param key(s): effort, reasoning, thinking, verbosity
+- memory: degraded - Aider uses filesystem/BM25 Guild memory through the active .guild root until native MCP memory is available
+- dispatch: verified - Aider dispatch runs aider through a plain process with wrapper bootstrap when needed
+- hook_normalization: degraded - host has no native hooks; GuildHookEvent normalization uses forwarded/file-bus/preflight receipts
+- review_progress: verified - all 10 canonical review_progress.v1 states validate
+- install_or_app_refusal: degraded - Aider package target renders the instruction file + .agents skill tree + guild-run launcher; live install is target-level
 

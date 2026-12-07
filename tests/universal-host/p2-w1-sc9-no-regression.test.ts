@@ -10,9 +10,9 @@
 import { describe, it, expect } from "bun:test";
 import * as path from "node:path";
 import { execFileSync } from "node:child_process";
-import { classifyIntake } from "../../scripts/lib/classify-intake";
-import { validateExploreV1, EXPLORE_V1_EXAMPLE } from "../../scripts/lib/explore-schema";
-import { validateDefineV1, DEFINE_V1_EXAMPLE } from "../../scripts/lib/define-schema";
+import { classifyIntake } from "../../src/domains/lifecycle";
+import { validateExploreV1, EXPLORE_V1_EXAMPLE } from "../../src/domains/lifecycle";
+import { validateDefineV1, DEFINE_V1_EXAMPLE } from "../../src/domains/lifecycle";
 
 describe("SC-W1-9 — additive pure surfaces are deterministic (A/B)", () => {
   it("classifyIntake: same prompt ⇒ byte-identical result", () => {
@@ -43,9 +43,9 @@ describe("SC-W1-9 — additive pure surfaces are deterministic (A/B)", () => {
 // worktree-vs-HEAD (git is the A=committed / B=working-tree comparator) over the
 // command / hook / package surfaces; the changed set MUST be a subset of an EXPLICIT
 // allowlist. The ONE intentional default-output delta this wave is the config-schema-
-// extension scaffold, which lives under the CONFIG path (scripts/lib/config-schema.ts +
+// extension scaffold, which lives under the CONFIG path (src/domains/config/settings/config-schema.ts +
 // the re-baselined tests/.../config-init-baseline.json) and is byte-pinned separately by
-// scripts/lib/config-reconcile.test.ts (`scaffold() === config-init-baseline.json`).
+// src/domains/config/settings/config-reconcile.test.ts (`scaffold() === config-init-baseline.json`).
 // So the command/hook/package allowlist is EMPTY — those entry paths must be byte-identical.
 const PLUGIN_ROOT = path.resolve(__dirname, "../..");
 const ENTRY_PATHS = ["commands", "hooks", ".claude-plugin"];
@@ -55,13 +55,13 @@ const ENTRY_PATHS = ["commands", "hooks", ".claude-plugin"];
 // host-adapter migration (R0–R13) legitimately changed `hooks/**` entry-path files. Each
 // delta below was verified (git diff HEAD) to be that intended migration work — additive,
 // coherent, no behavior deletions/corruption — NOT a regression:
-//   - hooks/lib/guild-hook-event.ts ....... GuildHostKind extended to the 9-host roster +
+//   - src/domains/kernel/hooks/guild-hook-event.ts ....... GuildHostKind extended to the 9-host roster +
 //                                           new pi/antigravity/app/connector emitters.
 //   - hooks/lib/run-state.ts .............. R5 host-native model-params (LaneModelParams).
 //   - hooks/dist/{run-trace,run-trace-start,run-trace-close,learning-backstop}.js
 //                                           recompiled bundles embedding the above.
-//   - hooks/lib/__tests__/run-state.test.ts ......... covers the R5 host modelParams block.
-//   - hooks/lib/__tests__/guild-hook-event.test.ts .. (new) covers the new host emitters.
+//   - src/domains/lifecycle/runs/record/run-state.test.ts ......... covers the R5 host modelParams block.
+//   - src/domains/kernel/hooks/guild-hook-event.test.ts .. (new) covers the new host emitters.
 //   - hooks/__tests__/using-guild-bootstrap.test.ts + hooks/__tests__/golden/
 //     using-guild-session-start.json ...... golden regenerated from current using-guild
 //                                           source (product-loop intake section); the test
@@ -71,7 +71,7 @@ const ENTRY_PATHS = ["commands", "hooks", ".claude-plugin"];
 // migration moved the shared frontmatter/YAML reader behind src/modules/state and
 // the package-local YAML resolver behind src/modules/kernel. `task-completed.js`
 // is rebuilt from the same hook source, but the bundle shape legitimately changes
-// to use the module runtime resolver. scripts/lib/claude-host-adapter.test.ts
+// to use the module runtime resolver. tests/adapters/claude-host-adapter.test.ts
 // probes generated Claude hook execution from the installed package layout, so
 // this is an explicit, tested re-baseline rather than silent entrypoint drift.
 // The allowlist stays EXPLICIT (named files, never a wildcard) so any OTHER entry-path
@@ -88,9 +88,9 @@ const ENTRY_PATHS = ["commands", "hooks", ".claude-plugin"];
 // config-defaults tree (maybe-reflect, update-check, the agent-team dispatch hooks)
 // picks up the same additive default-tree growth on rebuild — verified (git diff HEAD)
 // to be exactly this schema addition, no behavior deletions/corruption:
-//   - hooks/lib/lean-lead-guard.ts / hooks/dist/lean-lead-guard.js ... schema-anchored
+//   - src/runtime/hooks/lean-lead-guard.ts / hooks/dist/lean-lead-guard.js ... schema-anchored
 //     DEFAULT_THRESHOLD/DEFAULT_ENABLED (was a local hardcoded literal).
-//   - hooks/lib/lifecycle-gate.ts / hooks/dist/lifecycle-gate.js ..... same, for
+//   - src/runtime/hooks/lifecycle-gate.ts / hooks/dist/lifecycle-gate.js ..... same, for
 //     DEFAULT_ADHOC_THRESHOLD/DEFAULT_LIFECYCLE_GATE_ENABLED.
 //   - hooks/dist/maybe-reflect.js, hooks/dist/update-check.js,
 //     hooks/agent-team/dist/{task-created,teammate-idle}.js ........... recompiled
@@ -105,12 +105,12 @@ const ENTRY_ALLOWLIST = new Set<string>([
   "hooks/dist/emit-learning-checkpoint.js",
   "hooks/gate-outcome-writer.ts",
   "hooks/lib/handoff-v2.ts",
-  "hooks/lib/reanchor.ts",
+  "src/runtime/hooks/reanchor.ts",
   "hooks/lib/security/config.ts",
   "hooks/lib/security/events.ts",
   "hooks/lib/security/scrubbed-write.ts",
   "hooks/lib/security/secrets.ts",
-  "hooks/lib/tier-dispatch.ts",
+  "src/domains/dispatch/backends/tier-dispatch.ts",
   "hooks/lib/trace-v2.ts",
   "hooks/lib/v1.4/log-jsonl-schema.ts",
   "hooks/lib/v1.4/log-jsonl-sidecar.ts",
@@ -119,20 +119,20 @@ const ENTRY_ALLOWLIST = new Set<string>([
   "hooks/lib/v1.4/redact-log.ts",
   "hooks/lib/v1.4/v1.4-lock.ts",
   "hooks/update-check.ts",
-  "hooks/lib/guild-hook-event.ts",
+  "src/domains/kernel/hooks/guild-hook-event.ts",
   "hooks/lib/run-state.ts",
   "hooks/dist/run-trace.js",
   "hooks/dist/run-trace-start.js",
   "hooks/dist/run-trace-close.js",
   "hooks/dist/learning-backstop.js",
   "hooks/agent-team/dist/task-completed.js",
-  "hooks/lib/__tests__/run-state.test.ts",
-  "hooks/lib/__tests__/guild-hook-event.test.ts",
+  "src/domains/lifecycle/runs/record/run-state.test.ts",
+  "src/domains/kernel/hooks/guild-hook-event.test.ts",
   "hooks/__tests__/using-guild-bootstrap.test.ts",
   "hooks/__tests__/golden/using-guild-session-start.json",
   // rf-wi-01 (G1) — see doc comment above.
-  "hooks/lib/lean-lead-guard.ts",
-  "hooks/lib/lifecycle-gate.ts",
+  "src/runtime/hooks/lean-lead-guard.ts",
+  "src/runtime/hooks/lifecycle-gate.ts",
   "hooks/dist/lean-lead-guard.js",
   "hooks/dist/lifecycle-gate.js",
   "hooks/dist/maybe-reflect.js",
@@ -140,8 +140,8 @@ const ENTRY_ALLOWLIST = new Set<string>([
   "hooks/agent-team/dist/task-created.js",
   "hooks/agent-team/dist/teammate-idle.js",
   // rf-wi-01 (G1) codex-review round-1 fix: settings.local.json layering tests.
-  "hooks/lib/__tests__/lean-lead-guard.test.ts",
-  "hooks/lib/__tests__/lifecycle-gate.test.ts",
+  "src/runtime/hooks/lean-lead-guard.test.ts",
+  "src/runtime/hooks/lifecycle-gate.test.ts",
   // rf-wi-06 (issue #91) — the direct D5 subagent rung now stamps the line-1
   // producer marker (guild:execute-plan SKILL.md steps (2b)/(2c)), so the LAST
   // unmarked dispatch class is gone and the class-gated legacy 300-char
@@ -150,20 +150,20 @@ const ENTRY_ALLOWLIST = new Set<string>([
   // The two dist bundles are recompiles of that one source change; the three
   // test files re-express the (b)/(c) unmarked-rung fixtures in the now-marked
   // shape and add the "legacy text is inert" properties the deletion adds.
-  "hooks/lib/dispatch-attribution.ts",
+  "src/domains/dispatch/communication/dispatch-attribution.ts",
   "hooks/dist/pre-tool-use.js",
   "hooks/dist/post-tool-use.js",
-  "hooks/__tests__/dispatch-attribution.test.ts",
+  "src/domains/dispatch/communication/dispatch-attribution.test.ts",
   "hooks/__tests__/pre-tool-use-dispatch-guard.test.ts",
-  "hooks/lib/__tests__/backend-degradation.test.ts",
+  "src/domains/dispatch/backends/backend-degradation.test.ts",
   // #93 — promoting the backend-degradation guard's strict rung from the
   // GUILD_BLOCK_UNMARKED_LANES env flag to the registered config key
   // `defaults.dispatch.block_unmarked_lanes`. Same shape as rf-wi-01 above: a
   // guard + its one call site, plus the esbuild bundles that transitively carry
   // the canonical DEFAULTS tree the guard now sources its fallback from.
-  "hooks/lib/backend-degradation.ts",
+  "src/domains/dispatch/backends/backend-degradation.ts",
   "hooks/pre-tool-use.ts",
-  "hooks/lib/__tests__/block-unmarked-lanes-config.test.ts",
+  "src/domains/dispatch/backends/block-unmarked-lanes-config.test.ts",
   // The #56 guard's REAL-hook-path suite, extended with the #93 config-driven
   // deny/allow cases (codex round-1 P2: the unit tests proved the resolution
   // rules but nothing proved the hook wired them to a decision).
@@ -188,8 +188,8 @@ const ENTRY_ALLOWLIST = new Set<string>([
   "hooks/capture-telemetry.ts",
   "hooks/dist/capture-telemetry.js",
   "hooks/dist/comms-format-lint.js",
-  "hooks/lib/run-trace.ts",
-  "hooks/lib/compatibility-skill-guard.ts",
+  "src/runtime/hooks/run-trace.ts",
+  "src/runtime/hooks/compatibility-skill-guard.ts",
   "hooks/maybe-reflect.ts",
   "hooks/post-tool-use.ts",
   "hooks/run-trace-close.ts",
@@ -202,7 +202,7 @@ const ENTRY_ALLOWLIST = new Set<string>([
   "hooks/__tests__/post-tool-use-attribution.test.ts",
   "hooks/__tests__/post-tool-use-scrub.test.ts",
   "hooks/__tests__/pre-tool-use-compatibility-skill.test.ts",
-  "hooks/__tests__/reanchor.test.ts",
+  "src/runtime/hooks/reanchor.test.ts",
   "hooks/__tests__/redact-log-path-exemption.test.ts",
   "hooks/__tests__/run-trace.test.ts",
   "hooks/__tests__/run-trace-close-active-guard.test.ts",
@@ -271,10 +271,10 @@ const ENTRY_ALLOWLIST = new Set<string>([
   "hooks/__tests__/gate-outcome-writer.test.ts",
   "hooks/__tests__/guild-root.test.ts",
   "hooks/__tests__/handoff-v2.test.ts",
-  "hooks/__tests__/heartbeat-tier-timeout.test.ts",
-  "hooks/__tests__/heartbeat-write.test.ts",
-  "hooks/__tests__/hook-binding.test.ts",
-  "hooks/__tests__/injection-guard.test.ts",
+  "src/runtime/hooks/heartbeat-tier-timeout.test.ts",
+  "src/runtime/hooks/heartbeat-write.test.ts",
+  "src/runtime/hooks/hook-binding.test.ts",
+  "src/domains/security/injection/injection-guard.test.ts",
   "hooks/__tests__/learning-backstop.test.ts",
   "hooks/__tests__/maybe-reflect.test.ts",
   "hooks/__tests__/phase-checkpoint-coverage.test.ts",
@@ -287,25 +287,25 @@ const ENTRY_ALLOWLIST = new Set<string>([
   "hooks/__tests__/run-trace-close-checkpoint.test.ts",
   "hooks/__tests__/scrubbed-write.test.ts",
   "hooks/__tests__/security-config.test.ts",
-  "hooks/__tests__/security-enforce.test.ts",
+  "src/domains/security/policy/enforce.test.ts",
   "hooks/__tests__/security-events.test.ts",
-  "hooks/__tests__/security-mcp-hash-pin.test.ts",
+  "src/domains/security/mcp/mcp-hash-pin.test.ts",
   "hooks/__tests__/security-secrets.test.ts",
   "hooks/__tests__/t10-hook-rungs.test.ts",
   "hooks/__tests__/task-completed-injection.test.ts",
   "hooks/__tests__/task-completed-scrub.test.ts",
-  "hooks/agent-team/__tests__/bus-emit.test.ts",
+  "src/domains/dispatch/communication/bus-emit.test.ts",
   "hooks/agent-team/__tests__/task-completed-context-compliance.test.ts",
   "hooks/agent-team/__tests__/task-created.test.ts",
-  "hooks/lib/__tests__/context-compliance.test.ts",
-  "hooks/lib/__tests__/g3-marker-blockable.test.ts",
-  "hooks/lib/__tests__/heartbeat.test.ts",
-  "hooks/lib/__tests__/lane-attribution.test.ts",
-  "hooks/lib/__tests__/run-date.test.ts",
-  "hooks/lib/__tests__/self-build.test.ts",
-  "hooks/lib/__tests__/tier-dispatch.test.ts",
-  "hooks/lib/__tests__/tool-turn-bound.test.ts",
-  "hooks/lib/__tests__/trace-v2.test.ts",
+  "src/domains/lifecycle/runs/record/context-compliance.test.ts",
+  "src/domains/dispatch/backends/g3-marker-blockable.test.ts",
+  "src/domains/lifecycle/runs/record/heartbeat.test.ts",
+  "src/domains/telemetry/capture/lane-attribution.test.ts",
+  "src/domains/lifecycle/runs/record/run-date.test.ts",
+  "src/domains/state/workspace/self-build.test.ts",
+  "src/domains/dispatch/backends/tier-dispatch.test.ts",
+  "src/runtime/hooks/tool-turn-bound.test.ts",
+  "src/domains/telemetry/trace/trace-v2.test.ts",
   "hooks/lib/v1.4/__tests__/append-trace-v2.test.ts",
   "hooks/lib/v1.4/__tests__/log-jsonl-split-parity.test.ts",
   // plugin-layout-reshape T16F: the knowledge domain's recall CLI gained the KTD50

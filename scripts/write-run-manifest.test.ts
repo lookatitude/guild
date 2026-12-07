@@ -28,9 +28,9 @@ import {
   readRunManifest,
   manifestPathFor,
   type RunManifest,
-} from "./write-run-manifest";
+} from "../src/runtime/cli/write-run-manifest";
 
-const SCRIPT = path.resolve(__dirname, "write-run-manifest.ts");
+const SCRIPT = path.resolve(__dirname, "../src/runtime/cli/write-run-manifest.ts");
 const NODE_ENV = { ...process.env, NODE_NO_WARNINGS: "1", PATH: `${require("node:path").dirname(process.execPath)}:${process.env["PATH"] ?? "/usr/bin:/bin"}`, } as NodeJS.ProcessEnv;
 
 function mkTmp(): string {

@@ -5,7 +5,7 @@
  *
  * REAL-PATH proof that the M1/M2 model-routing integration is WIRED into the
  * production dispatch, not isolated test scaffolding. Every assertion below
- * drives the PRODUCTION ENTRYPOINT (scripts/agent-team-launcher.ts, spawned as
+ * drives the PRODUCTION ENTRYPOINT (src/runtime/cli/agent-team-launcher.ts, spawned as
  * a real process exactly as guild:execute-plan spawns it) — team.yaml +
  * settings.json in, backend spec + artifacts out. No module seam is injected:
  *
@@ -49,7 +49,7 @@ import {
 } from "../../src/domains/config";
 import { loadRunBinding, mintRunBinding } from "../../src/domains/lifecycle";
 import { sessionBindingPath, type SessionBinding } from "../../src/domains/config";
-import { selfReferentialHash } from "../../src/domains/teams";
+import { selfReferentialHash } from "../../src/domains/kernel";
 import { recordDecision, writeDecision } from "../../src/domains/teams/index";
 import { composeProposal, writeProposal } from "../../src/domains/teams/index";
 import { createExactClaudePluginFixture } from "../fixtures/exact-claude-plugin-fixture";
@@ -57,7 +57,7 @@ import { createExactClaudePluginFixture } from "../fixtures/exact-claude-plugin-
 const SESSION_CONTEXT_SCHEMA = "guild.session_context.v1";
 
 const EXACT_CLAUDE_PLUGIN_ROOT = createExactClaudePluginFixture();
-const SCRIPT = path.join(EXACT_CLAUDE_PLUGIN_ROOT, "scripts", "agent-team-launcher.ts");
+const SCRIPT = path.join(EXACT_CLAUDE_PLUGIN_ROOT, "src", "runtime", "cli", "agent-team-launcher.ts");
 const TEAM_FIXTURE = path.resolve(__dirname, "../../scripts/fixtures/team-agent-team.yaml");
 
 afterAll(() => fs.rmSync(EXACT_CLAUDE_PLUGIN_ROOT, { recursive: true, force: true }));

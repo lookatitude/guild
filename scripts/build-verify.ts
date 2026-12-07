@@ -39,7 +39,7 @@
  * THEN runs the full 8-step chain. HONESTY (ADR §5.3): an unreachable host emits no receipt
  * and stays an honest target — the harness never fabricates. FLOOR-COUPLING (ADR §5.3 (c),
  * §8): if a refresh promotes a host to a verified public state for the FIRST time, the
- * operator MUST set that host's `achieved_floor` in `scripts/lib/host-public-state.ts`
+ * operator MUST set that host's `achieved_floor` in `src/adapters/core/host-public-state.ts`
  * (HOST_EXPECTED_STATE) in the SAME commit as the receipt — otherwise step 7's gate FAILS
  * that host (a verified state with a null/mismatched floor is rejected). The gate is the
  * mechanical enforcement of the atomic coupling; this orchestrator surfaces the failure
@@ -58,17 +58,21 @@ import { join } from "node:path";
 // logic — so build:verify's redaction leg can never drift from the CI audit gate. audit.ts
 // guards its own main() behind `require.main === module`, so this import is side-effect-free.
 import { findPackageReceiptLeaks } from "./dot-guild/audit";
-import { ensureStorageLayout } from "./lib/state/ensure-storage-layout";
+import { ensureStorageLayout } from "../src/domains/state/index";
 
 const SCRIPTS_DIR = __dirname;
 const PLUGIN_ROOT = join(SCRIPTS_DIR, "..");
 const HOOKS_DIR = join(PLUGIN_ROOT, "hooks");
-const MCP_DIR = join(PLUGIN_ROOT, "mcp-servers");
 
 /** The MCP servers that ship an esbuild `build` script (AC-BLD-3 — bundling preserved). */
 // Exported via `export { MCP_SERVERS }` at the foot of the file, so it is a closed
 // vocabulary any in-process caller could widen. Frozen at the declaration site.
 const MCP_SERVERS = Object.freeze(["guild-memory", "guild-telemetry"]);
+/** Each server's npm home: the folder holding its package.json and `build` script. */
+const MCP_HOMES: Readonly<Record<string, string>> = Object.freeze({
+  "guild-memory": join(PLUGIN_ROOT, "src", "runtime", "mcp", "knowledge"),
+  "guild-telemetry": join(PLUGIN_ROOT, "src", "runtime", "mcp", "telemetry"),
+});
 
 /**
  * A step is either a spawned subprocess (reusing an existing per-step script) or an
@@ -167,7 +171,7 @@ function buildChain(): Step[] {
       stage: "2",
       cmd: "npm",
       args: ["run", "build"],
-      cwd: join(MCP_DIR, s),
+      cwd: MCP_HOMES[s],
     })),
     // 3. host package build (build:hosts → dist/<host>) — existing.
     { name: "build host packages (build:hosts)", stage: "3", cmd: "npm", args: ["run", "build:hosts"], cwd: SCRIPTS_DIR },
@@ -227,7 +231,7 @@ function refreshReceipts(): number {
   console.log(`${label}\n${"─".repeat(Math.min(label.length, 72))}`);
   console.log(
     "  NOTE: if this promotes a host to a verified public state for the FIRST time, set its\n" +
-      "  achieved_floor in scripts/lib/host-public-state.ts (HOST_EXPECTED_STATE) in the SAME\n" +
+      "  achieved_floor in src/adapters/core/host-public-state.ts (HOST_EXPECTED_STATE) in the SAME\n" +
       "  commit as the receipt — step 7's gate rejects a verified state with a null/mismatched\n" +
       "  floor (ADR §5.3 (c)).",
   );

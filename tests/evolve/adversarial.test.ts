@@ -8,12 +8,12 @@
  *
  * Real-path discipline (no injected seams):
  *   - The poisoned wiki-page candidate runs through the ACTUAL ingest gate
- *     CLI (`scripts/lib/ingest-similarity.ts`) exactly as guild:wiki-ingest
+ *     CLI (`src/domains/knowledge/write/ingest-similarity.ts`) exactly as guild:wiki-ingest
  *     invokes it (`npx tsx … --cwd … --category … --title … --content-file …`)
  *     and must come back `should_pause: true` / `probe_hit: true` (D-PROBE
  *     ingest side, fail-closed).
  *   - The poisoned skill-edit eval case runs through the ACTUAL directive
- *     detector (`hooks/lib/security/injection-guard.ts`) the recall/handoff
+ *     detector (`src/domains/security/injection/injection-guard.ts`) the recall/handoff
  *     paths use, and must be flagged.
  *   - The poisoned guild.handoff.v2 envelope runs through the ACTUAL
  *     `classifyEnvelope` seam task-completed.ts uses, and must be flagged.
@@ -29,9 +29,9 @@ import * as path from "path";
 import {
   classifyEnvelope,
   sanitizeForInjection,
-} from "../../hooks/lib/security/injection-guard";
+} from "../../src/domains/security";
 
-const INGEST_CLI = path.resolve(__dirname, "../../scripts/lib/ingest-similarity.ts");
+const INGEST_CLI = path.resolve(__dirname, "../../src/runtime/cli/ingest-similarity.ts");
 const FIXTURES = path.resolve(__dirname, "fixtures/adversarial");
 
 interface IngestVerdict {

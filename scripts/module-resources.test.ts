@@ -4,9 +4,9 @@ import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
 
-import { buildInventory } from "./build-inventory";
-import { MODULE_RESOURCES_SCHEMA_VERSION, buildModuleResourcePlan } from "./lib/module-resources";
-import * as shim from "./lib/module-resources";
+import { buildInventory } from "../src/domains/distribution";
+import { MODULE_RESOURCES_SCHEMA_VERSION, buildModuleResourcePlan } from "../src/domains/distribution";
+import * as shim from "../src/domains/distribution";
 import * as moduleImpl from "../src/domains/distribution";
 
 // T12: the resources/ mirrors are retired. The plan is now the projector's input:
@@ -16,7 +16,7 @@ const PLUGIN_ROOT = path.resolve(__dirname, "..");
 
 function copyFixturePlugin(): string {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "guild-module-resources-"));
-  for (const dir of ["commands", "skills", "agents", "hooks", "scripts", "mcp-servers", ".claude-plugin", "src"]) {
+  for (const dir of ["commands", "skills", "agents", "hooks", "scripts", ".claude-plugin", "src"]) {
     fs.cpSync(path.join(PLUGIN_ROOT, dir), path.join(tmp, dir), {
       recursive: true,
       filter: (src) => !src.includes(`${path.sep}node_modules${path.sep}`),
@@ -27,7 +27,7 @@ function copyFixturePlugin(): string {
 }
 
 describe("surface projection plan", () => {
-  it("keeps scripts/lib/module-resources as a compatibility shim over src/domains/distribution", () => {
+  it("exposes the module-resource plan through the distribution index", () => {
     expect(shim.MODULE_RESOURCES_SCHEMA_VERSION).toBe(moduleImpl.MODULE_RESOURCES_SCHEMA_VERSION);
     expect(MODULE_RESOURCES_SCHEMA_VERSION).toBe("guild.module_resources.v1");
     expect(shim.buildModuleResourcePlan).toBe(moduleImpl.buildModuleResourcePlan);
@@ -49,6 +49,11 @@ describe("surface projection plan", () => {
     let checked = 0;
     for (const category of ["commands", "skills", "agents", "hooks", "mcp_servers", "scripts"] as const) {
       for (const entry of inventory[category]) {
+        // Runtime CLIs ship as compiled bundles; the plan never carries their source.
+        if (category === "scripts" && entry.source_path.startsWith("src/runtime/cli/")) {
+          expect(planned.has(`${category}:${entry.source_path}`)).toBe(false);
+          continue;
+        }
         const sha = planned.get(`${category}:${entry.source_path}`);
         expect(sha).toBeDefined();
         const live = fs.readFileSync(path.join(PLUGIN_ROOT, entry.source_path));

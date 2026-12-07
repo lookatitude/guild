@@ -48,25 +48,25 @@
  * Runner:  bundled to dist/using-guild-bootstrap.js via esbuild (hooks/package.json).
  */
 
+import { defineHook, hookExit } from "../src/runtime/hooks/hook-io.js";
 import * as fs from "node:fs";
 import * as path from "node:path";
-import {
-  emitClaudeHookEvent,
-  readHookStdin,
-  type GuildHookEvent,
-} from "./lib/guild-hook-event.js";
-import { ensureStorageLayout } from "./lib/ensure-layout.js";
-import { detect as detectLayout } from "../scripts/lib/state/ensure-storage-layout.js";
-import { resolveActiveRunId } from "./lib/reanchor.js";
+import { emitClaudeHookEvent, type GuildHookEvent } from "../src/domains/kernel/index.js";
+import { readHookStdin } from "../src/runtime/hooks/hook-io.js";
+import { ensureStorageLayout } from "../src/runtime/hooks/ensure-layout.js";
+import { detectLayout } from "../src/domains/state/index.js";
+import { resolveActiveRunId } from "../src/runtime/hooks/reanchor.js";
 import {
   PromptRejectedError,
-  bindSession,
   composeSessionPrompt,
   detectSession,
 } from "../src/domains/config";
+import { bindSession } from "../src/domains/lifecycle";
 import { projectSurfaces, rungKeyForSession } from "../src/adapters";
 import { createGuildStorage } from "../src/domains/state";
+import { runtimeFloorViolation, type RuntimeVersions } from "../src/domains/kernel";
 import { recordRungLosses, type RungPlan } from "../src/domains/dispatch";
+import { reconcileProjection } from "../src/domains/teams";
 
 /** Relative path (from the plugin root) of the L4 gateway skill source. */
 const USING_GUILD_SRC_REL = path.join(
@@ -75,6 +75,10 @@ const USING_GUILD_SRC_REL = path.join(
   "using-guild",
   "SKILL.src.md",
 );
+/** The same source in an AGENTS.md-layout package (Antigravity, Pi), which ships skills under .agents/skills/guild/. */
+const AGENTS_USING_GUILD_SRC_REL = path.join(".agents", "skills", "guild", "meta", "using-guild", "SKILL.src.md");
+const hasGateway = (dir: string): boolean =>
+  fs.existsSync(path.join(dir, USING_GUILD_SRC_REL)) || fs.existsSync(path.join(dir, AGENTS_USING_GUILD_SRC_REL));
 
 /** Compile outputs a Guild session cannot run without (KTD7/KTD10). */
 export const REQUIRED_COMPILE_OUTPUTS: readonly string[] = Object.freeze([
@@ -93,12 +97,12 @@ export function resolvePluginRoot(env: NodeJS.ProcessEnv = process.env): string 
   for (const key of ["GUILD_PLUGIN_ROOT", "CLAUDE_PLUGIN_ROOT"]) {
     const fromEnv = env[key];
     if (typeof fromEnv === "string" && fromEnv.length > 0) {
-      if (fs.existsSync(path.join(fromEnv, USING_GUILD_SRC_REL))) return fromEnv;
+      if (hasGateway(fromEnv)) return fromEnv;
     }
   }
   let dir = __dirname;
   for (let i = 0; i < 6; i++) {
-    if (fs.existsSync(path.join(dir, USING_GUILD_SRC_REL))) return dir;
+    if (hasGateway(dir)) return dir;
     const parent = path.dirname(dir);
     if (parent === dir) break;
     dir = parent;
@@ -132,7 +136,7 @@ export type SessionStartOutcome =
   | { kind: "fail_closed"; context: string; exitCode: 2; reason: string }
   | { kind: "noop"; exitCode: 0; reason: string };
 
-function failClosed(reason: string): SessionStartOutcome {
+function failClosed(reason: string): Extract<SessionStartOutcome, { kind: "fail_closed" }> {
   return {
     kind: "fail_closed",
     exitCode: 2,
@@ -152,6 +156,8 @@ export function bootstrapSession(input: {
   cwd: string;
   env: NodeJS.ProcessEnv;
   pluginRoot: string | null;
+  /** Injectable for tests; defaults to the running process. */
+  versions?: RuntimeVersions;
 }): SessionStartOutcome {
   // A Guild root is a resolved root with a `.guild/` directory (a pure read).
   const layout = detectLayout(input.cwd);
@@ -172,6 +178,10 @@ export function bootstrapSession(input: {
       ? { kind: "noop", exitCode: 0, reason: "using-guild source is empty" }
       : { kind: "inject", context, exitCode: 0 };
   }
+
+  // The runtime floor is checked first: nothing below is supported on an older Node.
+  const floor = runtimeFloorViolation(input.versions ?? process.versions);
+  if (floor !== null) return failClosed(floor);
 
   // R48: on a Guild root the plugin and its compile outputs are mandatory.
   if (pluginRoot === null) return failClosed("the Guild plugin root cannot be resolved");
@@ -254,6 +264,18 @@ function bootstrapGuildRoot(
   }
   if (projection.summary) notes.push(projection.summary);
 
+  // 5. Host-native capability projection (opt-in, layout 3). Reconciled against
+  //    its ledger; a failure is reported and never blocks the session.
+  if (detected.host_family === "claude") {
+    try {
+      const r = reconcileProjection({ cwd: guildRoot, host: "claude", pluginRoot });
+      if (r.collisions.length > 0) notes.push(`Guild projection skipped files it does not own: ${r.collisions.join(", ")}`);
+      if (r.released.length > 0) notes.push(`Guild projection left edited files in place and stopped managing them: ${r.released.join(", ")}`);
+    } catch (err) {
+      notes.push(`Guild capability projection failed: ${err instanceof Error ? err.message : String(err)}`);
+    }
+  }
+
   const context = gatewayContext([composed.text, ...notes].join("\n\n"));
   return { kind: "inject", context, exitCode: 0 };
 }
@@ -276,17 +298,19 @@ async function main(): Promise<void> {
   const outcome = bootstrapSession({ cwd, env: process.env, pluginRoot: resolvePluginRoot() });
   if (outcome.kind === "noop") {
     process.stderr.write(`[using-guild-bootstrap] warn: ${outcome.reason}; skipping context injection.\n`);
-    process.exit(0);
+    hookExit(0);
   }
   if (outcome.kind === "fail_closed") {
     process.stderr.write(`[using-guild-bootstrap] FAIL CLOSED: ${outcome.reason}\n`);
   }
   process.stdout.write(buildSessionStartInjection(outcome.context));
-  process.exit(outcome.exitCode);
+  hookExit(outcome.exitCode);
 }
 
-if (require.main === module) {
-  main().catch((err: unknown) => {
+export const hook = defineHook({
+  name: "using-guild-bootstrap",
+  main,
+  fatal: (err: unknown) => {
     const cause = err instanceof Error ? err.message : String(err);
     process.stderr.write(`[using-guild-bootstrap] FATAL: ${cause}\n`);
     // Off a Guild root an internal error never blocks the session. On one, the
@@ -297,9 +321,9 @@ if (require.main === module) {
     } catch {
       onGuildRoot = true;
     }
-    if (!onGuildRoot) process.exit(0);
+    if (!onGuildRoot) hookExit(0);
     const outcome = failClosed(`bootstrap error: ${cause}`);
     process.stdout.write(buildSessionStartInjection(outcome.context));
-    process.exit(outcome.exitCode);
-  });
-}
+    hookExit(outcome.exitCode);
+  },
+});

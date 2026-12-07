@@ -1,0 +1,389 @@
+{
+  "domain": "knowledge",
+  "moves": [
+    {
+      "from": "src/domains/knowledge/store-model.ts",
+      "to": "src/domains/knowledge/model/store-model.ts"
+    },
+    {
+      "from": "src/domains/knowledge/store-sources.ts",
+      "to": "src/domains/knowledge/sources/store-sources.ts"
+    },
+    {
+      "from": "src/domains/knowledge/fs-scanner.ts",
+      "to": "src/domains/knowledge/sources/wiki/fs-scanner.ts"
+    },
+    {
+      "from": "src/domains/knowledge/glossary.ts",
+      "to": "src/domains/knowledge/sources/wiki/glossary.ts"
+    },
+    {
+      "from": "src/domains/knowledge/wiki-frontmatter-contract.ts",
+      "to": "src/domains/knowledge/sources/wiki/wiki-frontmatter-contract.ts"
+    },
+    {
+      "from": "src/domains/knowledge/wiki-frontmatter-contract.test.ts",
+      "to": "src/domains/knowledge/sources/wiki/wiki-frontmatter-contract.test.ts"
+    },
+    {
+      "from": "src/domains/knowledge/wiki-lint-knowledge.ts",
+      "to": "src/domains/knowledge/sources/wiki/wiki-lint-knowledge.ts"
+    },
+    {
+      "from": "src/domains/knowledge/wiki-supersede.ts",
+      "to": "src/domains/knowledge/sources/wiki/wiki-supersede.ts"
+    },
+    {
+      "from": "src/domains/knowledge/wiki-render.ts",
+      "to": "src/domains/knowledge/sources/wiki/wiki-render.ts"
+    },
+    {
+      "from": "src/domains/knowledge/memory-lessons.ts",
+      "to": "src/domains/knowledge/sources/memory/memory-lessons.ts"
+    },
+    {
+      "from": "src/domains/knowledge/memory-lessons.test.ts",
+      "to": "src/domains/knowledge/sources/memory/memory-lessons.test.ts"
+    },
+    {
+      "from": "src/domains/knowledge/graph-query.ts",
+      "to": "src/domains/knowledge/sources/graph/graph-query.ts"
+    },
+    {
+      "from": "src/domains/knowledge/graph-scoring.ts",
+      "to": "src/domains/knowledge/sources/graph/graph-scoring.ts"
+    },
+    {
+      "from": "src/domains/knowledge/knowledge-graph-contract.ts",
+      "to": "src/domains/knowledge/sources/graph/knowledge-graph-contract.ts"
+    },
+    {
+      "from": "src/domains/knowledge/knowledge-links-contract.ts",
+      "to": "src/domains/knowledge/sources/graph/knowledge-links-contract.ts"
+    },
+    {
+      "from": "src/domains/knowledge/learn-route.ts",
+      "to": "src/domains/knowledge/sources/graph/learn-route.ts"
+    },
+    {
+      "from": "src/domains/knowledge/learn-route.test.ts",
+      "to": "src/domains/knowledge/sources/graph/learn-route.test.ts"
+    },
+    {
+      "from": "src/domains/knowledge/edge-document.ts",
+      "to": "src/domains/knowledge/sources/graph/edge-document.ts"
+    },
+    {
+      "from": "src/domains/knowledge/bm25.ts",
+      "to": "src/domains/knowledge/index/bm25.ts"
+    },
+    {
+      "from": "src/domains/knowledge/bm25-parity.test.ts",
+      "to": "src/domains/knowledge/index/bm25-parity.test.ts"
+    },
+    {
+      "from": "src/domains/knowledge/tokenizer-identifier.test.ts",
+      "to": "src/domains/knowledge/index/tokenizer-identifier.test.ts"
+    },
+    {
+      "from": "src/domains/knowledge/wiki-index.ts",
+      "to": "src/domains/knowledge/index/wiki-index.ts"
+    },
+    {
+      "from": "src/domains/knowledge/store-sqlite.ts",
+      "to": "src/domains/knowledge/index/store-sqlite.ts"
+    },
+    {
+      "from": "src/domains/knowledge/store-snapshot.ts",
+      "to": "src/domains/knowledge/index/store-snapshot.ts"
+    },
+    {
+      "from": "src/domains/knowledge/store-snapshot.test.ts",
+      "to": "src/domains/knowledge/index/store-snapshot.test.ts"
+    },
+    {
+      "from": "src/domains/knowledge/store-local.ts",
+      "to": "src/domains/knowledge/index/store-local.ts"
+    },
+    {
+      "from": "src/domains/knowledge/store-local.test.ts",
+      "to": "src/domains/knowledge/index/store-local.test.ts"
+    },
+    {
+      "from": "src/domains/knowledge/store-composite.ts",
+      "to": "src/domains/knowledge/index/store-composite.ts"
+    },
+    {
+      "from": "src/domains/knowledge/store-workspace.ts",
+      "to": "src/domains/knowledge/index/store-workspace.ts"
+    },
+    {
+      "from": "src/domains/knowledge/store-workspace.test.ts",
+      "to": "src/domains/knowledge/index/store-workspace.test.ts"
+    },
+    {
+      "from": "src/domains/knowledge/store-vectors.test.ts",
+      "to": "src/domains/knowledge/index/store-vectors.test.ts"
+    },
+    {
+      "from": "src/domains/knowledge/__fixtures__/store-worker.ts",
+      "to": "src/domains/knowledge/index/__fixtures__/store-worker.ts"
+    },
+    {
+      "from": "src/domains/knowledge/embedder.ts",
+      "to": "src/domains/knowledge/embed/embedder.ts"
+    },
+    {
+      "from": "src/domains/knowledge/embedding-job.ts",
+      "to": "src/domains/knowledge/embed/embedding-job.ts"
+    },
+    {
+      "from": "src/domains/knowledge/embedding-store.ts",
+      "to": "src/domains/knowledge/embed/embedding-store.ts"
+    },
+    {
+      "from": "src/domains/knowledge/embedding-store.test.ts",
+      "to": "src/domains/knowledge/embed/embedding-store.test.ts"
+    },
+    {
+      "from": "src/domains/knowledge/freshness-boundary.ts",
+      "to": "src/domains/knowledge/publish/freshness-boundary.ts"
+    },
+    {
+      "from": "src/domains/knowledge/publication-boundary.ts",
+      "to": "src/domains/knowledge/publish/publication-boundary.ts"
+    },
+    {
+      "from": "src/domains/knowledge/publication-boundary.test.ts",
+      "to": "src/domains/knowledge/publish/publication-boundary.test.ts"
+    },
+    {
+      "from": "src/domains/knowledge/publication.ts",
+      "to": "src/domains/knowledge/publish/publication.ts"
+    },
+    {
+      "from": "src/domains/knowledge/publication.test.ts",
+      "to": "src/domains/knowledge/publish/publication.test.ts"
+    },
+    {
+      "from": "src/domains/knowledge/refresh-touched.ts",
+      "to": "src/domains/knowledge/publish/refresh-touched.ts"
+    },
+    {
+      "from": "src/domains/knowledge/knowledge-refresh.test.ts",
+      "to": "src/domains/knowledge/publish/knowledge-refresh.test.ts"
+    },
+    {
+      "from": "src/domains/knowledge/source-basis.ts",
+      "to": "src/domains/knowledge/publish/source-basis.ts"
+    },
+    {
+      "from": "src/domains/knowledge/__fixtures__/k03-publish-worker.ts",
+      "to": "src/domains/knowledge/publish/__fixtures__/k03-publish-worker.ts"
+    },
+    {
+      "from": "src/domains/knowledge/recall.ts",
+      "to": "src/domains/knowledge/retrieval/recall.ts"
+    },
+    {
+      "from": "src/domains/knowledge/recall-score.ts",
+      "to": "src/domains/knowledge/retrieval/recall-score.ts"
+    },
+    {
+      "from": "src/domains/knowledge/recall-protect.ts",
+      "to": "src/domains/knowledge/retrieval/recall-protect.ts"
+    },
+    {
+      "from": "src/domains/knowledge/recall-protect.test.ts",
+      "to": "src/domains/knowledge/retrieval/recall-protect.test.ts"
+    },
+    {
+      "from": "src/domains/knowledge/protect-chunks-cli.ts",
+      "to": "src/domains/knowledge/retrieval/protect-chunks-cli.ts"
+    },
+    {
+      "from": "src/domains/knowledge/protect-chunks.test.ts",
+      "to": "src/domains/knowledge/retrieval/protect-chunks.test.ts"
+    },
+    {
+      "from": "src/domains/knowledge/retrieval-ledger.ts",
+      "to": "src/domains/knowledge/retrieval/retrieval-ledger.ts"
+    },
+    {
+      "from": "src/domains/knowledge/retrieval-ledger.test.ts",
+      "to": "src/domains/knowledge/retrieval/retrieval-ledger.test.ts"
+    },
+    {
+      "from": "src/domains/knowledge/retrieval-spool.ts",
+      "to": "src/domains/knowledge/retrieval/retrieval-spool.ts"
+    },
+    {
+      "from": "src/domains/knowledge/retrieval-spool.test.ts",
+      "to": "src/domains/knowledge/retrieval/retrieval-spool.test.ts"
+    },
+    {
+      "from": "src/domains/knowledge/query-key.ts",
+      "to": "src/domains/knowledge/retrieval/query-key.ts"
+    },
+    {
+      "from": "src/domains/knowledge/query-key.test.ts",
+      "to": "src/domains/knowledge/retrieval/query-key.test.ts"
+    },
+    {
+      "from": "src/domains/knowledge/store-recall.ts",
+      "to": "src/domains/knowledge/retrieval/store-recall.ts"
+    },
+    {
+      "from": "src/domains/knowledge/store-recall.test.ts",
+      "to": "src/domains/knowledge/retrieval/store-recall.test.ts"
+    },
+    {
+      "from": "src/domains/knowledge/recall-layout2-indexes.test.ts",
+      "to": "src/domains/knowledge/retrieval/recall-layout2-indexes.test.ts"
+    },
+    {
+      "from": "src/domains/knowledge/lane-bundle.ts",
+      "to": "src/domains/knowledge/context/lane-bundle.ts"
+    },
+    {
+      "from": "src/domains/knowledge/phase-start.ts",
+      "to": "src/domains/knowledge/context/phase-start.ts"
+    },
+    {
+      "from": "src/domains/knowledge/research-packet.ts",
+      "to": "src/domains/knowledge/context/research-packet.ts"
+    },
+    {
+      "from": "src/domains/knowledge/working-set.ts",
+      "to": "src/domains/knowledge/context/working-set.ts"
+    },
+    {
+      "from": "src/domains/knowledge/decision-catalog.ts",
+      "to": "src/domains/knowledge/write/decision-catalog.ts"
+    },
+    {
+      "from": "src/domains/knowledge/decision-catalog.test.ts",
+      "to": "src/domains/knowledge/write/decision-catalog.test.ts"
+    },
+    {
+      "from": "src/domains/knowledge/decision-propagation.ts",
+      "to": "src/domains/knowledge/write/decision-propagation.ts"
+    },
+    {
+      "from": "src/domains/knowledge/decision-propagation.test.ts",
+      "to": "src/domains/knowledge/write/decision-propagation.test.ts"
+    },
+    {
+      "from": "src/domains/knowledge/harvest-journal.ts",
+      "to": "src/domains/knowledge/write/harvest-journal.ts"
+    },
+    {
+      "from": "src/domains/knowledge/harvest.ts",
+      "to": "src/domains/knowledge/write/harvest.ts"
+    },
+    {
+      "from": "src/domains/knowledge/ingest-importance.ts",
+      "to": "src/domains/knowledge/write/ingest-importance.ts"
+    },
+    {
+      "from": "src/domains/knowledge/redirect-ledger.ts",
+      "to": "src/domains/knowledge/write/redirect-ledger.ts"
+    },
+    {
+      "from": "src/domains/knowledge/redirect-route.ts",
+      "to": "src/domains/knowledge/write/redirect-route.ts"
+    },
+    {
+      "from": "src/domains/knowledge/redirect-route.test.ts",
+      "to": "src/domains/knowledge/write/redirect-route.test.ts"
+    },
+    {
+      "from": "src/domains/knowledge/redirect-template.test.ts",
+      "to": "src/domains/knowledge/write/redirect-template.test.ts"
+    },
+    {
+      "from": "src/domains/knowledge/wiki-write.ts",
+      "to": "src/domains/knowledge/write/wiki-write.ts"
+    },
+    {
+      "from": "src/domains/knowledge/wiki-write.test.ts",
+      "to": "src/domains/knowledge/write/wiki-write.test.ts"
+    },
+    {
+      "from": "src/domains/knowledge/__fixtures__/wiki-write-worker.ts",
+      "to": "src/domains/knowledge/write/__fixtures__/wiki-write-worker.ts"
+    },
+    {
+      "from": "src/domains/knowledge/memory-adapter.ts",
+      "to": "src/domains/knowledge/remote/memory-adapter.ts"
+    },
+    {
+      "from": "src/domains/knowledge/memory-adapter-composite.test.ts",
+      "to": "src/domains/knowledge/remote/memory-adapter-composite.test.ts"
+    },
+    {
+      "from": "src/domains/knowledge/remote-factory.ts",
+      "to": "src/domains/knowledge/remote/remote-factory.ts"
+    },
+    {
+      "from": "src/domains/knowledge/remote-pg-tls.test.ts",
+      "to": "src/domains/knowledge/remote/remote-pg-tls.test.ts"
+    },
+    {
+      "from": "src/domains/knowledge/remote-pg-wire.ts",
+      "to": "src/domains/knowledge/remote/remote-pg-wire.ts"
+    },
+    {
+      "from": "src/domains/knowledge/remote-pgvector.ts",
+      "to": "src/domains/knowledge/remote/remote-pgvector.ts"
+    },
+    {
+      "from": "src/domains/knowledge/remote-publisher.ts",
+      "to": "src/domains/knowledge/remote/remote-publisher.ts"
+    },
+    {
+      "from": "src/domains/knowledge/remote-qdrant.ts",
+      "to": "src/domains/knowledge/remote/remote-qdrant.ts"
+    },
+    {
+      "from": "src/domains/knowledge/remote-store.ts",
+      "to": "src/domains/knowledge/remote/remote-store.ts"
+    },
+    {
+      "from": "src/domains/knowledge/remote-stores.test.ts",
+      "to": "src/domains/knowledge/remote/remote-stores.test.ts"
+    },
+    {
+      "from": "src/domains/knowledge/remote-templates.test.ts",
+      "to": "src/domains/knowledge/remote/remote-templates.test.ts"
+    },
+    {
+      "from": "src/domains/state/storage/dependency-graph-reader.ts",
+      "to": "src/domains/knowledge/publish/dependency-graph-reader.ts"
+    },
+    {
+      "from": "src/domains/state/storage/dependency-graph-schema.ts",
+      "to": "src/domains/knowledge/publish/dependency-graph-schema.ts"
+    },
+    {
+      "from": "src/domains/state/migrations/wiki-importance.ts",
+      "to": "src/domains/knowledge/index/wiki-importance.ts"
+    },
+    {
+      "from": "src/domains/distribution/wiki-lint-checks.ts",
+      "to": "src/domains/knowledge/sources/wiki/wiki-lint-checks.ts"
+    },
+    {
+      "from": "src/domains/lifecycle/event-log-schema.ts",
+      "to": "src/domains/telemetry/trace/event-log-schema.ts"
+    },
+    {
+      "from": "src/domains/lifecycle/event-log-writer.ts",
+      "to": "src/domains/telemetry/trace/event-log-writer.ts"
+    },
+    {
+      "from": "src/domains/lifecycle/trace-v2.ts",
+      "to": "src/domains/telemetry/trace/trace-v2.ts"
+    }
+  ]
+}

@@ -15,13 +15,7 @@
   ],
   "owns": {
     "scripts": [
-      "lint-context-bundle",
-      "lib/fs-scanner",
-      "lib/memory-adapter",
-      "lib/protect-chunks",
-      "lib/recall",
-      "lib/recall-protect",
-      "lib/wiki-recall"
+      "lint-context-bundle"
     ]
   }
 }

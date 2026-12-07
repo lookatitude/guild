@@ -19,9 +19,10 @@ import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
 
-import { buildTaskCell, validateExecutableDoneWhen, validateTaskAssignmentV2, writeTaskCell } from "../../../src/domains/dispatch";
+import { buildTaskCell, validateExecutableDoneWhen, writeTaskCell } from "../../../src/domains/dispatch";
+import { validateTaskAssignmentV2 } from "../../../src/domains/state";
 import { mintRunBinding } from "../../../src/domains/lifecycle";
-import { ensureStorageLayout } from "../../../hooks/lib/ensure-layout";
+import { ensureStorageLayout } from "../../../src/runtime/hooks/ensure-layout";
 import { PLUGIN, ownChild, ownedTempDir, sha256, teardownOwned } from "../support/e00-harness";
 
 afterEach(teardownOwned);
@@ -59,6 +60,9 @@ function setup(mode: string) {
   const pkg = ownedTempDir("guild-e00-fw-pkg-");
   fs.mkdirSync(path.join(pkg, "hooks", "agent-team", "dist"), { recursive: true });
   fs.copyFileSync(COMPILED_HOOK, path.join(pkg, "hooks", "agent-team", "dist", "task-completed.js"));
+  // The hook file is a thin entry; its body is in the shared hook bundle.
+  fs.mkdirSync(path.join(pkg, "hooks", "dist"), { recursive: true });
+  fs.copyFileSync(path.join(PLUGIN, "hooks", "dist", "guild-hook.js"), path.join(pkg, "hooks", "dist", "guild-hook.js"));
   const ackLog = path.join(root, "ack-calls.txt");
   const ackCli = path.join(pkg, "runtime", "scripts", "task-cell-ack.js");
   fs.mkdirSync(path.dirname(ackCli), { recursive: true });

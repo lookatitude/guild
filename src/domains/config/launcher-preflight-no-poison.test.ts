@@ -35,8 +35,8 @@ import { createExactClaudePluginFixture } from "../../../tests/fixtures/exact-cl
 // guild.session_binding.v1 and BLOCKS without one; every pre-minted run tree
 // seeds it through the same file the lifecycle writes.
 // eslint-disable-next-line @typescript-eslint/no-var-requires
-const __sessionBinding = require("./session-binding") as
-  typeof import("./session-binding");
+const __sessionBinding = require("./models/session-identity") as
+  typeof import("./models/session-identity");
 function __seedSessionBinding(root: string, runId: string): void {
   const runDir = path.join(root, ".guild", "runs", runId);
   const file = __sessionBinding.sessionBindingPath(runDir);
@@ -164,7 +164,7 @@ function runLauncher(
   for (const [k, v] of Object.entries({ ...baseEnv, ...extraEnv })) {
     if (v !== undefined) finalEnv[k] = v;
   }
-  const script = path.join(pluginRoot, "scripts", "agent-team-launcher.ts");
+  const script = path.join(pluginRoot, "src", "runtime", "cli", "agent-team-launcher.ts");
   const tsxBin = process.env["GUILD_TSX_BIN"];
   const result = tsxBin
     ? spawnSync(tsxBin, [script, ...args], { encoding: "utf8", env: finalEnv, timeout: 120_000 })

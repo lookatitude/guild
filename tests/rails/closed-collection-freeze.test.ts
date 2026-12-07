@@ -96,7 +96,7 @@ const WRAPPER_IMPLEMENTATIONS = new Set([
   // T12: the kernel domain's public index is the import surface every domain and
   // adapter file uses (`../kernel`, `../domains/kernel`).
   "src/domains/kernel/index.ts",
-  "src/domains/kernel/sealed-collections.ts",
+  "src/domains/kernel/collections/sealed-collections.ts",
   // The neutral core's deliberate duplicate; `neutralFreeze` is re-exported by the index.
   "src/domains/lifecycle/index.ts",
   "src/domains/lifecycle/neutral-runtime-contracts.ts",
@@ -944,11 +944,11 @@ describe("closed collections — POSITIVE CONTROLS for the round-1 findings", ()
       expect(found).toHaveLength(1);
       expect(found[0]).toMatchObject({ name: "VOCAB", kind: "array", frozen: false });
       // This form is what surfaced `scripts/build-verify.ts::MCP_SERVERS` and
-      // `scripts/lib/host-adapters/app-host.ts::APP_HOSTS` — both genuinely unfrozen,
+      // `src/adapters/core/app-host.ts::APP_HOSTS` — both genuinely unfrozen,
       // both invisible to the previous scan, both now frozen at their declaration site.
       expect(statics.some((c) => c.file === "scripts/build-verify.ts" && c.name === "MCP_SERVERS")).toBe(true);
       expect(
-        statics.some((c) => c.file === "scripts/lib/host-adapters/app-host.ts" && c.name === "APP_HOSTS"),
+        statics.some((c) => c.file === "src/adapters/core/app-host.ts" && c.name === "APP_HOSTS"),
       ).toBe(true);
     });
 
@@ -1357,7 +1357,7 @@ describe("closed collections — the exploits, demonstrated against this branch"
     // index-exports-only runtime half could not see them.
     // eslint-disable-next-line @typescript-eslint/no-var-requires
     const config = require(
-      path.join(REPO, "src", "domains", "config", "init-scaffold-manifest.ts"),
+      path.join(REPO, "src", "domains", "state", "storage", "init-scaffold-manifest.ts"),
     ) as {
       singleProject: readonly { path: string }[];
       repairRequired: readonly { path: string }[];
@@ -1374,21 +1374,21 @@ describe("closed collections — the exploits, demonstrated against this branch"
 
   it("a terminal task-cell state cannot be reopened", () => {
     // eslint-disable-next-line @typescript-eslint/no-var-requires
-    const dispatch = require(path.join(REPO, "src", "domains", "dispatch", "index.ts")) as {
+    const kernel = require(path.join(REPO, "src", "domains", "kernel", "index.ts")) as {
       LEGAL_TRANSITIONS: Readonly<Record<string, readonly string[]>>;
     };
-    expect(dispatch.LEGAL_TRANSITIONS.terminated).toEqual([]);
+    expect(kernel.LEGAL_TRANSITIONS.terminated).toEqual([]);
     // (a) the transition LIST cannot grow
     expect(() => {
-      (dispatch.LEGAL_TRANSITIONS.terminated as string[]).push("running");
+      (kernel.LEGAL_TRANSITIONS.terminated as string[]).push("running");
     }).toThrow(TypeError);
     // (b) and the RECORD cannot be re-pointed at a different list. Freezing every list
     // while leaving the record writable left `LEGAL_TRANSITIONS.terminated = ["running"]`
     // wide open, with the state machine reopened and every rail still green.
     expect(() => {
-      (dispatch.LEGAL_TRANSITIONS as Record<string, readonly string[]>).terminated = Object.freeze(["running"]);
+      (kernel.LEGAL_TRANSITIONS as Record<string, readonly string[]>).terminated = Object.freeze(["running"]);
     }).toThrow(TypeError);
-    expect(dispatch.LEGAL_TRANSITIONS.terminated).toEqual([]);
+    expect(kernel.LEGAL_TRANSITIONS.terminated).toEqual([]);
   });
 
   it("the shipped secrets policy cannot be emptied", () => {
@@ -1429,7 +1429,7 @@ describe("closed collections — nothing branches on the REPRESENTATION of a voc
    * below, so an exempted file that stops containing the use it was exempted for is a
    * failure rather than a quietly widened hole.
    */
-  const PRIMITIVE = "src/domains/kernel/sealed-collections.ts";
+  const PRIMITIVE = "src/domains/kernel/collections/sealed-collections.ts";
   /**
    * The neutral core's deliberate, weaker duplicate of the primitive. It must REFUSE a
    * branded Set/Map rather than "freeze" one — it cannot build the facade — and refusing

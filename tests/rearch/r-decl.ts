@@ -45,9 +45,9 @@
  * Prove: cd tests && npx tsx rearch/r-decl.ts --prove
  */
 import { REPO, RailResult, report, read, proveAssert } from "./_common";
-import { splitFrontmatter, parseFrontmatter, parseYaml } from "../../scripts/lib/frontmatter";
-import { validateSurfaceManifest, SurfaceManifest } from "../../scripts/lib/surface-manifest";
-import { CLAUDE_TIER_FALLBACK } from "../../scripts/lib/capability/tier-defaults";
+import { splitFrontmatter, parseFrontmatter, parseYaml } from "../../src/domains/state/index";
+import { validateSurfaceManifest, SurfaceManifest } from "../../src/domains/distribution";
+import { CLAUDE_TIER_FALLBACK } from "../../src/domains/config/index";
 import * as yaml from "js-yaml";
 import * as fs from "fs";
 import * as path from "path";

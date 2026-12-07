@@ -45,16 +45,17 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { execFileSync } from "node:child_process";
+import { canonicalizeRealPath, isWithin } from "../src/domains/kernel/index";
 
-import type { GuildInventoryV1 } from "./lib/inventory-schema";
-import { validateInventoryV1 } from "./lib/inventory-schema";
+import type { GuildInventoryV1 } from "../src/domains/distribution";
+import { validateInventoryV1 } from "../src/domains/distribution";
 import {
   PLUGIN_ROOT,
   buildInventory,
   serializeInventory,
   discoverSurfaces,
   UNSTAMPED_GENERATED_AT,
-} from "./build-inventory";
+} from "../src/domains/distribution";
 import {
   renderClaudePluginPackage,
   renderClaudeMarketplacePackage,
@@ -67,32 +68,33 @@ import {
   type GuildPluginManifest,
   type McpServerEntry as NeutralMcpServerEntry,
   type HookEntry as NeutralHookEntry,
-} from "./lib/per-host-packaging";
+} from "./package/per-host-packaging";
 // verified-multi-host-support L0 §4.2 — the new-CLI package trees read their host
 // facts (schema_version, host_id) from the L1 registry row (the renderer never
 // re-declares host facts). The 4 new-CLI ids are installability:"target".
-import { HOST_REGISTRY_ROWS } from "./lib/host-registry-schema";
+import { HOST_REGISTRY_ROWS } from "../src/domains/config/index";
 import {
   checkClaudeEquivalence,
   type LogicalPackage,
   type ExpectedSurfaces,
-} from "./lib/equivalence-contract";
-import { checkSubset, type PackageReferences } from "./lib/parity-contract";
+} from "../src/domains/distribution";
+import { checkSubset, type PackageReferences } from "../src/domains/distribution";
 import { adapterLockFamilies, checkPackageAgainstMap } from "../src/adapters";
-import { renderLauncherScript } from "./lib/guild-run-wrapper";
+import { renderLauncherScript } from "../src/domains/dispatch/index";
+import { readScalarField, splitFrontmatter } from "../src/domains/state/index";
 import {
   buildModuleResourcePlan,
   type ModuleResourcePlan,
   type ModuleResourceEntry,
-} from "./lib/module-resources";
-import { OWNED_INVENTORY_CATEGORIES, moduleManifestFiles } from "./lib/module-manifest";
+} from "../src/domains/distribution";
+import { OWNED_INVENTORY_CATEGORIES, moduleManifestFiles } from "../src/domains/kernel";
 import {
   assertNativeClaudePackageIdentityCurrent,
   assertLockedScriptRuntimeDependencies,
   writeNativeClaudePackageIdentity,
   writeReleasePackageIdentitySet,
-} from "./lib/release-package-identity";
-import { ensureStorageLayout } from "./lib/state/ensure-storage-layout";
+} from "../src/domains/distribution";
+import { ensureStorageLayout } from "../src/domains/state/index";
 
 // ---------------------------------------------------------------------------
 // IO helpers
@@ -116,11 +118,18 @@ const DIRECT_TRACKED_BUILD_INPUTS = Object.freeze([
   ".mcp.json",
   "AGENTS.md",
   "CLAUDE.md",
+  "bin/guild",
   "command-src/command-registry.json",
   "hooks/bootstrap.sh",
   "hooks/emit-learning-checkpoint.ts",
   "hooks/hooks.json",
   "hooks/dist/emit-learning-checkpoint.js",
+  "hooks/dist/guild-hook.js",
+  "hooks/dist/guild-hook-entry.js",
+  "hooks/dist/opencode-plugin.js",
+  "hooks/dist/pi-extension.js",
+  "hooks/guild-hook.sh",
+  "hooks/check-skill-coverage.sh",
   "hooks/dist/pre-tool-use.js",
   "hooks/dist/update-check.js",
   "scripts/codex-guild-prompt-bridge.ts",
@@ -130,8 +139,6 @@ const DIRECT_TRACKED_BUILD_INPUTS = Object.freeze([
 ] as const);
 
 const RECURSIVE_TRACKED_BUILD_INPUTS = Object.freeze([
-  "hooks/lib",
-  "mcp-servers",
   "src",
   "templates",
 ] as const);
@@ -197,104 +204,55 @@ function writeFileEnsured(abs: string, content: string): void {
   fs.writeFileSync(abs, content);
 }
 /** Emit the per-host `guild-run` launcher (SC-5 wrapper path) into <dest>/bin/. */
-function writeLauncher(dest: string, host: string): void {
+function writeLauncher(root: string, dest: string, host: string): void {
   const abs = path.join(dest, "bin", "guild-run");
   writeFileEnsured(abs, renderLauncherScript(host));
   fs.chmodSync(abs, 0o755);
+  // The one command line ships beside the host launcher in every package; it
+  // runs runtime/guild.js, which every package already carries with runtime/.
+  const guild = path.join(dest, "bin", "guild");
+  writeFileEnsured(guild, fs.readFileSync(path.join(root, "bin", "guild"), "utf8"));
+  fs.chmodSync(guild, 0o755);
 }
 
 const CODEX_HOOK_COMMAND = 'node "${GUILD_PLUGIN_ROOT:-${PLUGIN_ROOT:-${CLAUDE_PLUGIN_ROOT}}}/hooks/codex-guild-prompt-bridge.js"';
-// Codex supports SessionStart natively (verified against a live ~/.codex/hooks.json,
-// which registers PermissionRequest, PostCompact, PostToolUse, PreCompact,
-// PreToolUse, SessionStart, Stop, SubagentStart, SubagentStop, UserPromptSubmit).
-// Guild simply never wired it, so Codex users got no staleness signal at all
-// while Claude has had one since hooks.json:16 (xhrd-wi-04 / G4).
-//
-// `--host codex-cli` is explicit rather than detected: the per-host package
-// names its own host, so the AC-7 capability row supplies Codex's real update
-// command WITHOUT needing an install receipt — which matters because a
-// host-native `codex plugin add` never writes one.
-const CODEX_UPDATE_CHECK_COMMAND =
-  'node "${GUILD_PLUGIN_ROOT:-${PLUGIN_ROOT:-${CLAUDE_PLUGIN_ROOT}}}/hooks/dist/update-check.js" --host codex-cli';
 
-// ISSUE #94 — the Codex PreToolUse DENY bridge.
-//
-// Codex panes used to launch with NO tool-call enforcement: this manifest wired
-// SessionStart (update-check) and UserPromptSubmit (prompt bridge) only. That is
-// exactly why rf-wi-04 / PR #88 refused to extend a permission-bypass flag to a
-// codex pane — a bypass without enforcement is a net safety regression.
-//
-// A REUSE, NOT A REWRITE. Codex's PreToolUse event payload is snake_case and
-// Claude-shaped — {session_id, cwd, hook_event_name, tool_name, tool_input, …}
-// (captured verbatim on codex-cli 0.146.0) — which is precisely what Guild's
-// existing, already-tested hooks/pre-tool-use.ts consumes, and it accepts the
-// same {"hookSpecificOutput":{"permissionDecision":"deny"}} response. So the
-// correct wiring is to register the SAME enforcement binary Claude uses rather
-// than author a parallel codex-only enforcement path that could drift.
-//
-// The ask -> deny leg is already handled: write-host-capability.ts emits
-// `tool_support.pre_tool_use_ask: false` for every non-Claude-CLI host, and
-// pre-tool-use.ts's HK-07 gate turns an `ask` into a file-bus approval_request
-// plus a `deny` — the decision codex actually enforces. Verified end-to-end.
-const CODEX_PRE_TOOL_USE_COMMAND =
-  'node "${GUILD_PLUGIN_ROOT:-${PLUGIN_ROOT:-${CLAUDE_PLUGIN_ROOT}}}/hooks/dist/pre-tool-use.js"';
+/**
+ * The Guild events Codex CLI fires with Claude-shaped payloads (codex-cli 0.172.0;
+ * src/adapters/codex/map.json). Each runs the one hook entry with `--host codex`,
+ * which decodes apply_patch, sends an ask as a deny, and observes any answer whose
+ * pair is not verified (evidence/host-proofs/codex/).
+ *
+ * TRAP: keep the `node "<path>.js" <Event> --host codex` shape. The codex pane
+ * bypass probe (src/domains/dispatch/backends/pane-adapter.ts) vouches only for that shape, and
+ * Codex re-asks hook trust whenever a command string changes.
+ */
+export const CODEX_HOOK_EVENTS = Object.freeze(["SessionStart", "UserPromptSubmit", "PreToolUse", "PostToolUse", "PreCompact", "SubagentStop", "Stop"] as const);
 
-function writeCodexHookBridge(root: string, dest: string): void {
-  writeFileEnsured(
-    path.join(dest, "hooks", "codex-hooks.json"),
-    stableJson({
-      hooks: {
-        SessionStart: [
-          {
-            hooks: [
-              {
-                type: "command",
-                command: CODEX_UPDATE_CHECK_COMMAND,
-              },
-            ],
-          },
-        ],
-        UserPromptSubmit: [
-          {
-            hooks: [
-              {
-                type: "command",
-                command: CODEX_HOOK_COMMAND,
-              },
-            ],
-          },
-        ],
-        PreToolUse: [
-          {
-            hooks: [
-              {
-                type: "command",
-                command: CODEX_PRE_TOOL_USE_COMMAND,
-              },
-            ],
-          },
-        ],
-      },
-    })
-  );
-  // The signal is useless without its binary: the Codex package previously
-  // shipped only the prompt bridge, so a SessionStart entry alone would point
-  // at a file that is not there (the issue-#55 defect class).
-  copyFileRequired(
-    path.join(root, "hooks", "dist", "update-check.js"),
-    path.join(dest, "hooks", "dist", "update-check.js"),
-    "hooks/dist/update-check.js"
-  );
-  // Same rule for the PreToolUse deny bridge (issue #94): a registered hook whose
-  // binary is absent is that same defect class — the manifest would advertise
-  // enforcement that can never fire, and the codex-pane bypass probe would be
-  // gating on a hook that silently no-ops. copyFileRequired (not
-  // copyFileEnsured) so a missing build FAILS the package build loudly.
-  copyFileRequired(
-    path.join(root, "hooks", "dist", "pre-tool-use.js"),
-    path.join(dest, "hooks", "dist", "pre-tool-use.js"),
-    "hooks/dist/pre-tool-use.js"
-  );
+export function codexEntryCommand(event: string): string {
+  return `node "\${GUILD_PLUGIN_ROOT:-\${PLUGIN_ROOT:-\${CLAUDE_PLUGIN_ROOT}}}/hooks/dist/guild-hook-entry.js" ${event} --host codex`;
+}
+
+/** The Codex hooks manifest: the prompt bridge first on UserPromptSubmit, then the hook entry per event. */
+export function renderCodexHooks(): { hooks: Record<string, Array<{ hooks: Array<{ type: "command"; command: string }> }>> } {
+  const hooks: Record<string, Array<{ hooks: Array<{ type: "command"; command: string }> }>> = {};
+  for (const event of CODEX_HOOK_EVENTS) {
+    const commands = event === "UserPromptSubmit" ? [CODEX_HOOK_COMMAND, codexEntryCommand(event)] : [codexEntryCommand(event)];
+    hooks[event] = [{ hooks: commands.map((command) => ({ type: "command" as const, command })) }];
+  }
+  return { hooks };
+}
+
+function writeCodexHookBridge(root: string, dest: string, inv: GuildInventoryV1, resources: ModuleResourceResolver): void {
+  writeFileEnsured(path.join(dest, "hooks", "codex-hooks.json"), stableJson(renderCodexHooks()));
+  // The kernel refuses to run a handler whose hooks/dist entry is absent, so every
+  // entry ships. Claude's hooks/hooks.json does not: Codex would load it too.
+  for (const h of inv.hooks) resources.copy("hooks", h, path.join(dest, h.source_path));
+  // A registered hook whose file is absent is the issue-#55 defect class:
+  // copyFileRequired so a missing build fails the package build loudly.
+  for (const file of ["guild-hook-entry.js", "guild-hook.js"]) {
+    copyFileRequired(path.join(root, "hooks", "dist", file), path.join(dest, "hooks", "dist", file), `hooks/dist/${file}`);
+  }
   copyFileEnsured(
     path.join(root, "scripts", "codex-guild-prompt-bridge.ts"),
     path.join(dest, "hooks", "codex-guild-prompt-bridge.js")
@@ -303,6 +261,55 @@ function writeCodexHookBridge(root: string, dest: string): void {
     path.join(root, "command-src", "command-registry.json"),
     path.join(dest, "command-src", "command-registry.json")
   );
+}
+/**
+ * The hook runtime a host without hook commands needs: the hook entry, the
+ * kernel bundle, every handler entry the kernel checks for, and (Pi, OpenCode)
+ * the module shim the host loads, which spawns the entry beside it.
+ */
+function writeHookRuntime(root: string, dest: string, inv: GuildInventoryV1, resources: ModuleResourceResolver, shim: "pi-extension" | "opencode-plugin" | "cline-plugin" | "amp-plugin" | null): void {
+  for (const h of inv.hooks) resources.copy("hooks", h, path.join(dest, h.source_path));
+  const files = ["guild-hook-entry.js", "guild-hook.js", ...(shim === null ? [] : [`${shim}.js`])];
+  for (const file of files) {
+    copyFileRequired(path.join(root, "hooks", "dist", file), path.join(dest, "hooks", "dist", file), `hooks/dist/${file}`);
+  }
+  // SessionStart composes the always-on prefix from <plugin root>/skills/meta/using-guild/,
+  // and on a Guild root fails closed without it. These packages keep their skill tree
+  // under .agents/skills/guild/, so the one source file is shipped where the hook reads it.
+  const usingGuild = path.join("skills", "meta", "using-guild", "SKILL.src.md");
+  copyFileRequired(path.join(root, usingGuild), path.join(dest, usingGuild), usingGuild);
+}
+
+/** Pi loads every .js file in a package's extensions/ folder; this one loads Guild's shim. */
+export const PI_EXTENSION_FILE = 'module.exports = require("../hooks/dist/pi-extension.js");\n';
+
+/**
+ * The Guild events Antigravity fires (agy 1.0.8; src/adapters/antigravity/map.json).
+ * Antigravity runs plugin hooks with the plugin root as the working directory and
+ * gives them no root variable, so each command names the entry by a relative path.
+ * PreToolUse and PostToolUse take a matcher list; the other events take handlers directly.
+ */
+export const ANTIGRAVITY_HOOK_EVENTS = Object.freeze(["SessionStart", "PreToolUse", "PostToolUse", "Stop"] as const);
+
+export function antigravityEntryCommand(event: string): string {
+  return `node ./hooks/dist/guild-hook-entry.js ${event} --host antigravity`;
+}
+
+export function renderAntigravityHooks(): Record<string, Record<string, unknown[]>> {
+  const events: Record<string, unknown[]> = {};
+  for (const event of ANTIGRAVITY_HOOK_EVENTS) {
+    const handler = { type: "command", command: antigravityEntryCommand(event) };
+    events[event] = event === "PreToolUse" || event === "PostToolUse" ? [{ matcher: "*", hooks: [handler] }] : [handler];
+  }
+  return { guild: events };
+}
+
+function writeAntigravityHooks(root: string, dest: string, inv: GuildInventoryV1, resources: ModuleResourceResolver): void {
+  writeFileEnsured(path.join(dest, "hooks.json"), stableJson(renderAntigravityHooks()));
+  for (const h of inv.hooks) resources.copy("hooks", h, path.join(dest, h.source_path));
+  for (const file of ["guild-hook-entry.js", "guild-hook.js"]) {
+    copyFileRequired(path.join(root, "hooks", "dist", file), path.join(dest, "hooks", "dist", file), `hooks/dist/${file}`);
+  }
 }
 function copyFileEnsured(srcAbs: string, destAbs: string): boolean {
   if (!fs.existsSync(srcAbs)) return false;
@@ -625,6 +632,8 @@ function copyFileRequired(srcAbs: string, destAbs: string, label: string): void 
  */
 const STANDALONE_HOOK_CLI_ENTRYPOINTS: ReadonlyArray<{ ts: string; js: string }> = [
   { ts: path.join("hooks", "emit-learning-checkpoint.ts"), js: path.join("hooks", "dist", "emit-learning-checkpoint.js") },
+  // Every hooks/dist entry, that one included, is a thin file into this bundle.
+  { ts: path.join("hooks", "guild-hook.ts"), js: path.join("hooks", "dist", "guild-hook.js") },
 ];
 
 /** Ship every standalone hook CLI entrypoint into a rendered package tree. Fails CLOSED. */
@@ -638,10 +647,25 @@ function copyStandaloneHookEntrypoints(root: string, dest: string): void {
 function copyClaudeHooks(root: string, dest: string, inv: GuildInventoryV1, resources: ModuleResourceResolver): void {
   copyFileEnsured(path.join(root, "hooks", "hooks.json"), path.join(dest, "hooks", "hooks.json"));
   copyFileEnsured(path.join(root, "hooks", "bootstrap.sh"), path.join(dest, "hooks", "bootstrap.sh"));
+  copyFileEnsured(path.join(root, "hooks", "check-skill-coverage.sh"), path.join(dest, "hooks", "check-skill-coverage.sh"));
+  // hooks.json launches every event through this script.
+  copyFileRequired(path.join(root, "hooks", "guild-hook.sh"), path.join(dest, "hooks", "guild-hook.sh"), "hooks/guild-hook.sh");
   for (const h of inv.hooks) {
     resources.copy("hooks", h, path.join(dest, h.source_path));
   }
   copyStandaloneHookEntrypoints(root, dest);
+  // Every hooks/dist/<hook>.js is a thin entry into this one bundle.
+  copyFileRequired(
+    path.join(root, "hooks", "dist", "guild-hook.js"),
+    path.join(dest, "hooks", "dist", "guild-hook.js"),
+    "hooks/dist/guild-hook.js"
+  );
+  // The file the launcher runs: it starts the bundle for one event.
+  copyFileRequired(
+    path.join(root, "hooks", "dist", "guild-hook-entry.js"),
+    path.join(dest, "hooks", "dist", "guild-hook-entry.js"),
+    "hooks/dist/guild-hook-entry.js"
+  );
 }
 
 /**
@@ -720,7 +744,7 @@ export function writeClaudeTree(
   copyCompiledRuntime(root, dest);
   copyTemplates(root, dest);
   copyModuleRuntime(root, dest);
-  writeLauncher(dest, "claude");
+  writeLauncher(root, dest, "claude");
   return dest;
 }
 
@@ -777,7 +801,11 @@ export function syncClaudeInstallSurface(root: string, inv: GuildInventoryV1, ge
   // projector cannot read (the inventory is stale, or the file was removed).
   const resources = loadModuleResourceResolver(root);
   for (const category of OWNED_INVENTORY_CATEGORIES) {
-    for (const entry of inv[category] as InventoryResourceEntry[]) resources.resolve(category, entry);
+    for (const entry of inv[category] as InventoryResourceEntry[]) {
+      // A src/runtime/cli entry ships as its compiled bundle (compile --check owns it), not a projected resource.
+      if (category === "scripts" && entry.source_path.startsWith("src/runtime/cli/")) continue;
+      resources.resolve(category, entry);
+    }
   }
   const expected = renderClaudeInstallSurface(inv, generatedAt);
   for (const rel of CLAUDE_INSTALL_SURFACE_FILES) {
@@ -816,9 +844,9 @@ export function writeCodexTree(
   copyCompiledRuntime(root, dest);
   copyTemplates(root, dest);
   copyStandaloneHookEntrypoints(root, dest);
-  writeCodexHookBridge(root, dest);
+  writeCodexHookBridge(root, dest, inv, resources);
   copyModuleRuntime(root, dest);
-  writeLauncher(dest, "codex");
+  writeLauncher(root, dest, "codex");
   return dest;
 }
 
@@ -894,7 +922,13 @@ export function writeAgentsTree(
     path.join(dest, "hooks", "dist", "update-check.js"),
     "hooks/dist/update-check.js"
   );
-  writeLauncher(dest, "agents");
+  // update-check.js is a thin entry: the hook bundle it requires ships with it.
+  copyFileRequired(
+    path.join(root, "hooks", "dist", "guild-hook.js"),
+    path.join(dest, "hooks", "dist", "guild-hook.js"),
+    "hooks/dist/guild-hook.js"
+  );
+  writeLauncher(root, dest, "agents");
   return dest;
 }
 
@@ -915,7 +949,9 @@ export function writePiTree(
   });
   writeFileEnsured(path.join(dest, "pi-manifest.json"), stableJson(manifest));
   exposeGuildSkillTree(root, inv, dest, resources);
-  writeLauncher(dest, "pi");
+  writeLauncher(root, dest, "pi");
+  writeHookRuntime(root, dest, inv, resources, "pi-extension");
+  writeFileEnsured(path.join(dest, "extensions", "guild.js"), PI_EXTENSION_FILE);
   return dest;
 }
 
@@ -937,7 +973,8 @@ export function writeAntigravityTree(
   writeFileEnsured(path.join(dest, "antigravity-manifest.json"), stableJson(manifest));
   writeFileEnsured(path.join(dest, "plugin.json"), stableJson(manifest));
   exposeGuildSkillTree(root, inv, dest, resources);
-  writeLauncher(dest, "antigravity");
+  writeAntigravityHooks(root, dest, inv, resources);
+  writeLauncher(root, dest, "antigravity");
   return dest;
 }
 
@@ -965,7 +1002,7 @@ const GUILD_RUN_LAUNCHER = "bin/guild-run";
  * `provenance` is read off the SAME row (audit fix: previously hardcoded "inferred"
  * inside the renderer, decoupled from the registry fact it claims to reflect).
  */
-function wrappedCliSpec(hostId: NewCliHostId): {
+function wrappedCliSpec(hostId: NewCliHostId | Slice3RowHost): {
   hostId: string;
   schemaVersion: string;
   agentsSkillRoot: string;
@@ -1007,7 +1044,331 @@ export function writeNewCliTree(
   );
   writeFileEnsured(path.join(dest, `${hostId}-manifest.json`), stableJson(manifest));
   exposeGuildSkillTree(root, inv, dest, resources);
-  writeLauncher(dest, hostId);
+  writeLauncher(root, dest, hostId);
+  if (hostId === "opencode") writeHookRuntime(root, dest, inv, resources, "opencode-plugin");
+  if (hostId === "cursor") writeHookRuntime(root, dest, inv, resources, null);
+  return dest;
+}
+
+// ---------------------------------------------------------------------------
+// 3.4.0 Hosts and installer, third slice: Gemini CLI, Qwen Code, Factory Droid,
+// Goose, Cline, Amp, Devin Desktop, and the Claude cloud package.
+// ---------------------------------------------------------------------------
+
+/** Package trees added in the third slice. Aider installs the universal agents package. */
+export const SLICE3_TREES = Object.freeze(["amp", "claude-code-cloud", "cline", "devin", "factory-droid", "gemini", "goose", "qwen"] as const);
+type Slice3RowHost = "cline" | "amp" | "devin-desktop";
+
+/** One hook command: the package's hook entry for a Guild event, with the host's codec. */
+export function slice3EntryCommand(rootVar: string, event: string, host: string): string {
+  return `node "${rootVar}/hooks/dist/guild-hook-entry.js" ${event} --host ${host}`;
+}
+
+type HookGroups = Record<string, Array<{ matcher?: string; hooks: Array<{ type: "command"; command: string }> }>>;
+
+function hookGroups(events: Readonly<Record<string, string>>, rootVar: string, host: string, toolMatcher: string | null): HookGroups {
+  const out: HookGroups = {};
+  for (const [hostEvent, guildEvent] of Object.entries(events)) {
+    const group: { matcher?: string; hooks: Array<{ type: "command"; command: string }> } = { hooks: [{ type: "command", command: slice3EntryCommand(rootVar, guildEvent, host) }] };
+    if (toolMatcher !== null && (guildEvent === "PreToolUse" || guildEvent === "PostToolUse")) group.matcher = toolMatcher;
+    out[hostEvent] = [group];
+  }
+  return out;
+}
+
+/**
+ * Gemini CLI event -> Guild event (src/adapters/gemini/map.json). PreCompress is
+ * left out: gemini 0.71.1 fires it before every model request, not only before a compression.
+ */
+export const GEMINI_HOOK_EVENTS: Readonly<Record<string, string>> = Object.freeze({
+  SessionStart: "SessionStart",
+  BeforeAgent: "UserPromptSubmit",
+  BeforeTool: "PreToolUse",
+  AfterTool: "PostToolUse",
+  AfterAgent: "Stop",
+  SessionEnd: "SessionEnd",
+});
+/** Qwen Code and Factory Droid fire Claude's event names. */
+export const CLAUDE_NAMED_HOOK_EVENTS: Readonly<Record<string, string>> = Object.freeze({
+  SessionStart: "SessionStart",
+  UserPromptSubmit: "UserPromptSubmit",
+  PreToolUse: "PreToolUse",
+  PostToolUse: "PostToolUse",
+  PreCompact: "PreCompact",
+  Stop: "Stop",
+  SessionEnd: "SessionEnd",
+});
+/** Goose (Open Plugins hooks) events Guild registers. */
+export const GOOSE_HOOK_EVENTS: Readonly<Record<string, string>> = Object.freeze({
+  SessionStart: "SessionStart",
+  UserPromptSubmit: "UserPromptSubmit",
+  PreToolUse: "PreToolUse",
+  PostToolUse: "PostToolUse",
+  Stop: "Stop",
+  SessionEnd: "SessionEnd",
+});
+
+export function renderGeminiHooks(): { hooks: HookGroups } {
+  return { hooks: hookGroups(GEMINI_HOOK_EVENTS, "${extensionPath}", "gemini", ".*") };
+}
+export function renderQwenHooks(): { hooks: HookGroups } {
+  // Qwen 0.29.4 substitutes only ${CLAUDE_PLUGIN_ROOT} in extension hook commands, not ${extensionPath}.
+  return { hooks: hookGroups(CLAUDE_NAMED_HOOK_EVENTS, "${CLAUDE_PLUGIN_ROOT}", "qwen", "") };
+}
+export function renderFactoryHooks(): { hooks: HookGroups } {
+  return { hooks: hookGroups(CLAUDE_NAMED_HOOK_EVENTS, "${DROID_PLUGIN_ROOT}", "factory", "*") };
+}
+export function renderGooseHooks(): { hooks: HookGroups } {
+  return { hooks: hookGroups(GOOSE_HOOK_EVENTS, "${PLUGIN_ROOT}", "goose", null) };
+}
+
+/** The two Guild MCP servers, started from the package by its host's root variable. */
+export function slice3McpServers(rootVar: string): Record<string, { command: string; args: string[] }> {
+  return {
+    "guild-knowledge": { command: "node", args: [`${rootVar}/runtime/guild-mcp.js`, "wiki"] },
+    "guild-telemetry": { command: "node", args: [`${rootVar}/runtime/guild-mcp.js`, "trace"] },
+  };
+}
+
+/** What every third-slice package carries: AGENTS.md, the Guild skill tree, the CLI, the launcher and the hook runtime. */
+function writeHookHostBase(
+  root: string,
+  inv: GuildInventoryV1,
+  dest: string,
+  generatedAt: string,
+  resources: ModuleResourceResolver,
+  launcherHost: string,
+  shim: "cline-plugin" | "amp-plugin" | null,
+): void {
+  const pkg = renderAgentsPackage(toNeutralManifest(inv), { renderedAt: generatedAt }, AGENTS_SKILL_ROOT);
+  writeFileEnsured(path.join(dest, "AGENTS.md"), pkg.agents_md);
+  exposeGuildSkillTree(root, inv, dest, resources);
+  writeHookRuntime(root, dest, inv, resources, shim);
+  writeLauncher(root, dest, launcherHost);
+}
+
+/** Skills at skills/<name>/SKILL.md, the layout Gemini, Qwen and Droid extensions read. */
+function writeFlatSkills(dest: string, inv: GuildInventoryV1, generatedAt: string, resources: ModuleResourceResolver): void {
+  const manifest = renderClaudePluginPackage(toNeutralManifest(inv), { renderedAt: generatedAt });
+  for (const sp of resources.sourcePathsForCategory("skills")) resources.copyBySourcePath("skills", sp, path.join(dest, sp));
+  writeCopilotFlatSkills(dest, (manifest.skills ?? []) as string[]);
+}
+
+/**
+ * Gemini CLI and Qwen Code extensions: `<host>-extension.json` (name guild, the MCP
+ * servers, the context file), hooks/hooks.json, and flat skills. Installed with
+ * `gemini|qwen extensions install <dir> --consent`, which copies the folder.
+ */
+export function writeExtensionTree(
+  root: string,
+  inv: GuildInventoryV1,
+  distRoot: string,
+  generatedAt: string,
+  host: "gemini" | "qwen",
+  resourceResolver?: ModuleResourceResolver,
+): string {
+  const dest = path.join(distRoot, host);
+  rmrf(dest);
+  const resources = resourceResolver ?? loadModuleResourceResolver(root);
+  writeHookHostBase(root, inv, dest, generatedAt, resources, host === "gemini" ? "gemini-cli" : "qwen-code", null);
+  const contextFile = host === "gemini" ? "GEMINI.md" : "QWEN.md";
+  copyFileRequired(path.join(dest, "AGENTS.md"), path.join(dest, contextFile), contextFile);
+  const neutral = toNeutralManifest(inv);
+  writeFileEnsured(
+    path.join(dest, `${host}-extension.json`),
+    stableJson({ name: "guild", version: neutral.version, description: neutral.description, contextFileName: contextFile, mcpServers: slice3McpServers("${extensionPath}") }),
+  );
+  writeFileEnsured(path.join(dest, "hooks", "hooks.json"), stableJson(host === "gemini" ? renderGeminiHooks() : renderQwenHooks()));
+  writeFlatSkills(dest, inv, generatedAt, resources);
+  return dest;
+}
+
+/**
+ * Factory Droid: a plugin in Droid's own layout (.factory-plugin/plugin.json and a
+ * local marketplace), hooks/hooks.json on `--host factory`, mcp.json and flat skills.
+ */
+export function writeFactoryTree(root: string, inv: GuildInventoryV1, distRoot: string, generatedAt: string, resourceResolver?: ModuleResourceResolver): string {
+  const dest = path.join(distRoot, "factory-droid");
+  rmrf(dest);
+  const resources = resourceResolver ?? loadModuleResourceResolver(root);
+  writeHookHostBase(root, inv, dest, generatedAt, resources, "factory-droid", null);
+  const neutral = toNeutralManifest(inv);
+  writeFileEnsured(path.join(dest, ".factory-plugin", "plugin.json"), stableJson({ name: "guild", version: neutral.version, description: neutral.description }));
+  writeFileEnsured(
+    path.join(dest, ".factory-plugin", "marketplace.json"),
+    stableJson({ name: "guild", owner: { name: "Guild" }, plugins: [{ name: "guild", source: "./", description: neutral.description, version: neutral.version }] }),
+  );
+  writeFileEnsured(path.join(dest, "hooks", "hooks.json"), stableJson(renderFactoryHooks()));
+  writeFileEnsured(path.join(dest, "mcp.json"), stableJson({ mcpServers: slice3McpServers("${DROID_PLUGIN_ROOT}") }));
+  writeFlatSkills(dest, inv, generatedAt, resources);
+  return dest;
+}
+
+/** Goose: an Open Plugins folder (plugin.json, hooks/hooks.json) the installer copies to ~/.agents/plugins/guild. */
+export function writeGooseTree(root: string, inv: GuildInventoryV1, distRoot: string, generatedAt: string, resourceResolver?: ModuleResourceResolver): string {
+  const dest = path.join(distRoot, "goose");
+  rmrf(dest);
+  const resources = resourceResolver ?? loadModuleResourceResolver(root);
+  writeHookHostBase(root, inv, dest, generatedAt, resources, "goose", null);
+  const neutral = toNeutralManifest(inv);
+  writeFileEnsured(path.join(dest, "plugin.json"), stableJson({ name: "guild", version: neutral.version, description: neutral.description }));
+  writeFileEnsured(path.join(dest, "hooks", "hooks.json"), stableJson(renderGooseHooks()));
+  return dest;
+}
+
+/**
+ * Cline, Amp and Devin Desktop: the hook runtime plus a wrapped-CLI manifest. The
+ * installer writes the host's registration (a plugin file or a hooks entry) that
+ * points into the installed copy of this folder.
+ */
+export function writeShimHostTree(
+  root: string,
+  inv: GuildInventoryV1,
+  distRoot: string,
+  generatedAt: string,
+  tree: "cline" | "amp" | "devin",
+  resourceResolver?: ModuleResourceResolver,
+): string {
+  const dest = path.join(distRoot, tree);
+  rmrf(dest);
+  const resources = resourceResolver ?? loadModuleResourceResolver(root);
+  const hostId: Slice3RowHost = tree === "devin" ? "devin-desktop" : tree;
+  writeHookHostBase(root, inv, dest, generatedAt, resources, hostId, tree === "devin" ? null : `${tree}-plugin`);
+  writeFileEnsured(
+    path.join(dest, `${tree}-manifest.json`),
+    stableJson(renderWrappedCliPackage(toNeutralManifest(inv), { renderedAt: generatedAt }, wrappedCliSpec(hostId))),
+  );
+  return dest;
+}
+
+/**
+ * The Claude cloud package: the Claude Code package without bin/. Cloud sessions
+ * and claude.ai refuse a plugin that ships bin/, and they take plugins only
+ * through claude.ai, so the installer never installs this one; it is uploaded.
+ */
+export function writeClaudeCloudTree(claudeDir: string, distRoot: string): string {
+  const dest = path.join(distRoot, "claude-code-cloud");
+  rmrf(dest);
+  fs.cpSync(claudeDir, dest, { recursive: true });
+  rmrf(path.join(dest, "bin"));
+  return dest;
+}
+
+// ---------------------------------------------------------------------------
+// GitHub Copilot CLI — a native plugin (3.4.0 Hosts and installer, first slice)
+// ---------------------------------------------------------------------------
+
+/**
+ * The Claude Code events Copilot CLI fires with Claude-shaped payloads, each
+ * observed live (evidence/host-proofs/github-copilot/). Copilot also fires its
+ * own camelCase names; Guild registers only these, so one event runs once.
+ */
+export const COPILOT_HOOK_EVENTS = Object.freeze(["SessionStart", "UserPromptSubmit", "PreToolUse", "PostToolUse", "Stop"] as const);
+
+/** hooks.json restricted to the Copilot events, every launcher told it runs under Copilot. */
+export function renderCopilotHooks(claudeHooks: { hooks: Record<string, unknown[]> }): { hooks: Record<string, unknown[]> } {
+  const out: Record<string, unknown[]> = {};
+  for (const event of COPILOT_HOOK_EVENTS) {
+    const groups = claudeHooks.hooks[event];
+    if (!Array.isArray(groups)) throw new Error(`hooks/hooks.json has no ${event} entry for the Copilot package`);
+    out[event] = groups.map((g) => {
+      const group = g as { matcher?: string; hooks: Array<{ type: string; command: string }> };
+      return {
+        ...(group.matcher !== undefined ? { matcher: group.matcher } : {}),
+        hooks: group.hooks.map((h) => ({ ...h, command: `${h.command} --host copilot` })),
+      };
+    });
+  }
+  return { hooks: out };
+}
+
+/** A relative path token in a skill body: `./x`, `../x`, or `dir/x.ext`. */
+const SKILL_BODY_PATH = /(?<![A-Za-z0-9_\/.:-])((?:\.{1,2}\/)*[A-Za-z0-9_.-]+(?:\/[A-Za-z0-9_.-]+)*\.(?:md|json|ya?ml|ts|js|mjs|cjs|sh|txt))(?![A-Za-z0-9_\/-])/g;
+
+/**
+ * Copilot CLI loads only `skills/<name>/SKILL.md`, ignoring the manifest's skill
+ * list, while Guild's assemblers are nested (`skills/knowledge/learn/`). Each
+ * indexed assembler gets a flat `skills/<frontmatter name>/SKILL.md`; every
+ * relative path in its body that resolves to a shipped file is re-pointed at the
+ * nested original, so references, scripts and sibling skills still resolve.
+ * Returns the flat directory names written.
+ */
+export function writeCopilotFlatSkills(dest: string, skillDirs: readonly string[]): string[] {
+  const written: string[] = [];
+  for (const rel of skillDirs) {
+    const nested = path.join(dest, rel);
+    const skillFile = path.join(nested, "SKILL.md");
+    if (!fs.existsSync(skillFile)) continue; // composed at runtime (using-guild ships SKILL.src.md only)
+    if (path.resolve(path.dirname(nested)) === path.resolve(dest, "skills")) continue; // already skills/<name>/
+    const body = fs.readFileSync(skillFile, "utf8");
+    const name = readScalarField(splitFrontmatter(body).frontmatter ?? "", "name")?.trim();
+    if (!name) throw new Error(`${rel}SKILL.md has no frontmatter name`);
+    const flat = path.join(dest, "skills", name);
+    if (fs.existsSync(flat)) throw new Error(`Copilot flat skill ${name} collides with an existing skills/${name}`);
+    const rewritten = body.replace(SKILL_BODY_PATH, (token: string) => {
+      const target = path.resolve(nested, token);
+      if (!fs.existsSync(target) || !isWithin(canonicalizeRealPath(target), canonicalizeRealPath(dest))) return token;
+      return path.relative(flat, target).split(path.sep).join("/");
+    });
+    writeFileEnsured(path.join(flat, "SKILL.md"), rewritten);
+    written.push(name);
+  }
+  return written;
+}
+
+/**
+ * Emit the Copilot package: the Claude tree's commands, skills, agents, hooks and
+ * runtime, with Copilot's own manifest (`plugin.json` at the root, hooks pointing
+ * at hooks/copilot-hooks.json) and a local marketplace (`.github/plugin/`) so
+ * `copilot plugin marketplace add <dir>` + `copilot plugin install guild@guild`
+ * installs it. Copilot loads a local marketplace in place: the directory must stay.
+ * The wrapped-CLI manifest and bin/guild-run stay, so guild-run keeps working.
+ */
+export function writeCopilotTree(
+  root: string,
+  inv: GuildInventoryV1,
+  distRoot: string,
+  generatedAt: string,
+  resourceResolver?: ModuleResourceResolver
+): string {
+  const dest = path.join(distRoot, "github-copilot");
+  rmrf(dest);
+  const resources = resourceResolver ?? loadModuleResourceResolver(root);
+  const neutral = toNeutralManifest(inv);
+  const manifest = { ...renderClaudePluginPackage(neutral, { renderedAt: generatedAt }), hooks: "hooks/copilot-hooks.json" };
+  writeFileEnsured(path.join(dest, "plugin.json"), stableJson(manifest));
+  writeFileEnsured(
+    path.join(dest, ".github", "plugin", "marketplace.json"),
+    stableJson(renderClaudeMarketplacePackage(neutral, { renderedAt: generatedAt }))
+  );
+  writeFileEnsured(
+    path.join(dest, "github-copilot-manifest.json"),
+    stableJson(renderWrappedCliPackage(neutral, { renderedAt: generatedAt }, wrappedCliSpec("github-copilot")))
+  );
+  for (const e of inv.commands) resources.copy("commands", e, path.join(dest, e.source_path));
+  for (const sp of resources.sourcePathsForCategory("skills")) {
+    resources.copyBySourcePath("skills", sp, path.join(dest, sp));
+  }
+  for (const e of inv.agents) resources.copy("agents", e, path.join(dest, e.source_path));
+  copyShippedScripts(inv, dest, resources);
+  copyClaudeHooks(root, dest, inv, resources);
+  writeFileEnsured(
+    path.join(dest, "hooks", "copilot-hooks.json"),
+    stableJson(renderCopilotHooks(readJson(path.join(root, "hooks", "hooks.json")) as { hooks: Record<string, unknown[]> }))
+  );
+  if (inv.mcp_servers.length > 0) {
+    resources.copy("mcp_servers", inv.mcp_servers[0], path.join(dest, ".mcp.json"));
+  } else {
+    copyFileEnsured(path.join(root, ".mcp.json"), path.join(dest, ".mcp.json"));
+  }
+  copyFileEnsured(path.join(root, "AGENTS.md"), path.join(dest, "AGENTS.md"));
+  exposeGuildSkillTree(root, inv, dest, resources);
+  writeCopilotFlatSkills(dest, (manifest.skills ?? []) as string[]);
+  copyScriptRuntime(root, dest);
+  copyCompiledRuntime(root, dest);
+  copyTemplates(root, dest);
+  copyModuleRuntime(root, dest);
+  writeLauncher(root, dest, "github-copilot");
   return dest;
 }
 
@@ -1058,6 +1419,8 @@ export interface BuildResult {
   antigravityDir: string;
   /** verified-multi-host-support: the 4 new-CLI trees, keyed by host id. */
   newCliDirs: Record<string, string>;
+  /** 3.4.0 third slice: the trees in SLICE3_TREES, keyed by tree name. */
+  slice3Dirs: Record<string, string>;
   gateOk: boolean;
   reasons: string[];
   claudeInstallSurface?: ClaudeInstallSurfaceCheck;
@@ -1161,9 +1524,23 @@ export function buildHostPackages(opts: {
   // verified-multi-host-support: the 4 new-CLI trees on the shared renderer base.
   const newCliDirs: Record<string, string> = {};
   for (const hostId of NEW_CLI_HOST_IDS) {
-    newCliDirs[hostId] = writeNewCliTree(opts.root, inv, opts.distRoot, opts.generatedAt, hostId, resources);
+    newCliDirs[hostId] =
+      hostId === "github-copilot"
+        ? writeCopilotTree(opts.root, inv, opts.distRoot, opts.generatedAt, resources)
+        : writeNewCliTree(opts.root, inv, opts.distRoot, opts.generatedAt, hostId, resources);
   }
+  const slice3Dirs: Record<string, string> = {
+    "claude-code-cloud": writeClaudeCloudTree(claudeDir, opts.distRoot),
+    gemini: writeExtensionTree(opts.root, inv, opts.distRoot, opts.generatedAt, "gemini", resources),
+    qwen: writeExtensionTree(opts.root, inv, opts.distRoot, opts.generatedAt, "qwen", resources),
+    "factory-droid": writeFactoryTree(opts.root, inv, opts.distRoot, opts.generatedAt, resources),
+    goose: writeGooseTree(opts.root, inv, opts.distRoot, opts.generatedAt, resources),
+    cline: writeShimHostTree(opts.root, inv, opts.distRoot, opts.generatedAt, "cline", resources),
+    amp: writeShimHostTree(opts.root, inv, opts.distRoot, opts.generatedAt, "amp", resources),
+    devin: writeShimHostTree(opts.root, inv, opts.distRoot, opts.generatedAt, "devin", resources),
+  };
   writeReleasePackageIdentitySet(inv.manifest.version, {
+    ...slice3Dirs,
     "claude-code": claudeDir,
     codex: codexDir,
     agents: agentsDir,
@@ -1237,6 +1614,7 @@ export function buildHostPackages(opts: {
     piDir,
     antigravityDir,
     newCliDirs,
+    slice3Dirs,
     gateOk: reasons.length === 0,
     reasons,
     claudeInstallSurface,
@@ -1358,6 +1736,6 @@ function main(): number {
   return 0;
 }
 
-if (require.main === module) {
+if (require.main === module && /^build-host-packages\.[cm]?[jt]s$/.test((process.argv[1] ?? "").split(/[\\/]/).pop() ?? "")) {
   process.exit(main());
 }

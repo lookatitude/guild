@@ -28,6 +28,8 @@ Before Stage 1, run the receipt gate and gate on its exit code — never judge r
 node "$(r='${CLAUDE_PLUGIN_ROOT}'; case $r in ('${'*) r=${CLAUDE_PLUGIN_ROOT-};; esac; printf %s "${GUILD_PLUGIN_ROOT:-${r:-$HOME/.local/share/guild/dist/claude-code}}")/runtime/scripts/check-handoff-receipts.js" --cwd <repo-root> --run-id <run-id>
 ```
 
+Then fix the inputs this review rests on, before reading any of them: run `guild gate inputs review --session <token>` (add `--slug <plan-slug>` when the run has none) and keep the `Gate inputs: sha256:<hex>` line it prints. The gate holds only while the spec, plan and receipts keep the digests it recorded; an input changed later leaves the review invalidated until it is run again.
+
 Exit 0 → every receipt has the five §8.2 `## <name>` sections and exactly one valid ```` ```guild.handoff.v2 ```` fence; proceed. A non-zero exit → do **not** write a passing `review.md`: record each refused receipt and its defects as a Stage 1 blocker, halt, and loop back to `guild:execute-plan` (a `## files changed` heading or a plain ```` ```json ```` fence is a malformed receipt). Review cannot synthesize a receipt that was never written.
 
 ## Stage 1 — spec compliance
@@ -55,11 +57,34 @@ Beyond receipt-level review, this skill owns Guild's **fresh-context code-review
 
 ## Output
 
-Write a single report to `.guild/runs/<run-id>/review.md`:
+Write a single report to `.guild/runs/<run-id>/review.md`. The gate reads it with a strict parser, so keep this shape:
 
-- **Per-lane status** — one row per plan lane: `specialist`, `task-id`, Stage 1 result, Stage 2 result, and the failing check (if any). A lane skipped by Stage 2 (because Stage 1 failed) is recorded as such.
-- **Aggregated blockers** — every Stage 1 ✗ and Stage 2 ✗ in one list, each with its receipt path and failing check. This is what downstream steps act on.
-- **Follow-ups** — every Stage 2 → follow-up, each with the lane and risk text; non-blocking, feeds the next task's plan.
+- **Lane table** — one row per plan lane, with the columns `specialist`, `task-id`, `Stage 1`, `Stage 2` and `failing check`. Stage 1 is `pass` or `fail`; Stage 2 is `pass`, `fail`, `follow-up`, or `skipped` when Stage 1 failed. Every planned lane appears exactly once.
+- **Aggregated blockers** — every Stage 1 and Stage 2 fail in one list, each with its receipt path and failing check. This is what downstream steps act on.
+- **Follow-ups** — every Stage 2 follow-up, each with the lane and risk text; non-blocking, feeds the next task's plan.
+- **The citation** — the `Gate inputs: sha256:<hex>` line from `guild gate inputs`, exactly once.
+- **The verdict, last** — `Verdict: pass` when every lane passed Stage 1 and passed or followed up Stage 2, otherwise `Verdict: fail`. It must agree with the lane table. No other line starts with `Verdict`, and a draft or a pending review carries no verdict line.
+
+A second-stage follow-up rewrites the whole report in this shape. Template:
+
+```markdown
+# Review — <run-id>
+
+| specialist | task-id | Stage 1 | Stage 2 | failing check |
+|---|---|---|---|---|
+| backend | T1 | pass | pass | |
+| frontend | T2 | pass | follow-up | |
+
+## Blockers
+- none
+
+## Follow-ups
+- T2: <risk text>
+
+Gate inputs: sha256:<hex>
+
+Verdict: pass
+```
 
 Keep `review.md` terse and grep-friendly — it's the compact artifact `guild:verify-done` and the next-task planner read.
 

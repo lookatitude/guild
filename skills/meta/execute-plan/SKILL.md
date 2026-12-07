@@ -16,8 +16,8 @@ Five things, all required:
 
 1. `.guild/plan/<slug>.md` — the approved per-specialist lane plan. Must have frontmatter `approved: true`; if approval is missing, refuse to dispatch and loop back to `guild:plan`'s approval gate.
 1b. **The phase's team decision (`guild.team_decision.v1`) — the dispatch gate.** Dispatch accepts only a **current `approve` decision whose `proposal_hash` equals the hash recomputed from the persisted `guild.team_proposal.v2` artifact** (canonical-YAML SHA-256, hash field omitted — the frozen team-contracts rule). Stale, missing, or hash-mismatched decisions **fail closed**: refuse to dispatch and loop back to `guild:team-compose`'s decision gate (`guild:team-compose §"Team decision gate"`). This applies to EVERY dispatchable participant — workers, advisors, challengers, and reviewer slots alike — in every phase; an advisory label never bypasses the gate. Guild never auto-approves. Any post-approval change to a participant, obligation, dependency, tier/purpose, capability scope, backend, wave structure, concurrency, cost posture, or review independence invalidates the decision and requires renewed user approval.
-2. The resolved per-phase team file from `guild:team-compose` — **resolved via `resolveTeamFile(guildRoot, slug, readActivePhase(cwd))`** (`scripts/lib/team-file.ts`) → `.guild/team/<slug>.<phase>.yaml` (current) or the legacy `.guild/team/<slug>.yaml` (read-only back-compat). **Pass the resolved per-phase path onward to the launcher** (`## Backend + routing`); a `null` return → request a phase-composition pass (loop back to `guild:team-compose`), never fabricate a path; a legacy hit → emit the one-line deprecation notice once per run (*"single-file team.yaml is legacy; re-compose to adopt per-phase teams"*). Authoritative for **team composition**: the specialist roster, per-specialist scope/dependencies/tiers, and agent-definition paths. **Not** the backend authority — the execution backend is resolved at command intake (`runStartPreflight`) and read from the run's resolved-settings snapshot (`snapshot.effective.agent_mode`, see `## Backend + routing (summary)`).
-3. The run's **resolved-settings snapshot** — `.guild/runs/<run-id>/resolved-settings.json`, read via `readResolvedSettingsSnapshot` (`scripts/lib/run-lifecycle.ts`). Authoritative for the execution backend (`snapshot.effective.agent_mode`) and the detected/recommended/selected review providers (`snapshot.providers`).
+2. The resolved per-phase team file from `guild:team-compose` — **resolved via `resolveTeamFile(guildRoot, slug, readActivePhase(cwd))`** (`src/domains/teams/compose/team-file.ts`) → `.guild/team/<slug>.<phase>.yaml` (current) or the legacy `.guild/team/<slug>.yaml` (read-only back-compat). **Pass the resolved per-phase path onward to the launcher** (`## Backend + routing`); a `null` return → request a phase-composition pass (loop back to `guild:team-compose`), never fabricate a path; a legacy hit → emit the one-line deprecation notice once per run (*"single-file team.yaml is legacy; re-compose to adopt per-phase teams"*). Authoritative for **team composition**: the specialist roster, per-specialist scope/dependencies/tiers, and agent-definition paths. **Not** the backend authority — the execution backend is resolved at command intake (`runStartPreflight`) and read from the run's resolved-settings snapshot (`snapshot.effective.agent_mode`, see `## Backend + routing (summary)`).
+3. The run's **resolved-settings snapshot** — `.guild/runs/<run-id>/resolved-settings.json`, read via `readResolvedSettingsSnapshot` (`src/domains/lifecycle/runs/record/run-lifecycle.ts`). Authoritative for the execution backend (`snapshot.effective.agent_mode`) and the detected/recommended/selected review providers (`snapshot.providers`).
 4. `.guild/runs/<run-id>/` — the run directory already created by the lifecycle start. Consume the lifecycle-owned canonical `run-<yyyymmdd-hhmmss>-<slug>` identity from the start result / `.guild/runs/current-run-id` sentinel and pass it unchanged as `--run-id` to the launcher. This skill and the launcher never mint, reshape, or replace a run id; every context bundle, handoff receipt, and assumption log roots under the inherited directory. A missing, unbound, or non-canonical identity blocks dispatch and must be repaired by starting the lifecycle, not by inventing a fallback.
 
 Do not re-derive lanes from chat or from the spec. The plan is the single source of truth for what gets dispatched.
@@ -37,7 +37,7 @@ A specialist dispatched without a bundle violates the context contract (§9); on
 
 The snapshot-resolved backend selects **how** a lane is dispatched, but the
 **subagent / in-process (non-tmux) path runs through this skill** — the
-tmux/team launcher (`scripts/agent-team-launcher.ts`) covers only the team
+tmux/team launcher (`src/runtime/cli/agent-team-launcher.ts`) covers only the team
 backend. So on the model-driven path the task-run write and routing persistence
 are done **here**, per lane.
 
@@ -45,11 +45,11 @@ are done **here**, per lane.
 > {`subagent`, `agent`}`** (the model-driven path; `agent` is the D5 **in-process**
 > rung — use the enum value, not the concept name). The resolved
 > `snapshot.effective.agent_mode` enum is `team | agent | subagent | auto`
-> (`scripts/lib/settings-resolver.ts`) — there is **no** `in-process` value; the
+> (`src/domains/config/settings/settings-resolver.ts`) — there is **no** `in-process` value; the
 > in-process backend's value is **`agent`**. When `agent_mode` resolves to `team`
 > (tmux/agent-team) **or** a remote backend, the **launcher owns the TE-01
 > task_run write + the routing-decision persistence**
-> (`scripts/agent-team-launcher.ts`, EDIT-2/3) — this skill **MUST NOT** also
+> (`src/runtime/cli/agent-team-launcher.ts`, EDIT-2/3) — this skill **MUST NOT** also
 > write them, or the lane double-writes its `task_run.yaml` / receipt `host`
 > block. The two backends partition the work cleanly: launcher = team + remote;
 > this skill = `subagent` + `agent` (in-process). Test the snapshot's
@@ -117,7 +117,7 @@ Implements the cost-aware-tiering ADR (§2). Each lane is dispatched at the **lo
 6. **Persist the re-scored tier into `team.yaml` (ARCH-6 Part 2 / W2-A3).** After auto-scoring a lane, write the scored tier back into the resolved per-phase `team.yaml`'s matching specialist entry via the **concurrent-safe writeback helper** — so the team-backend launcher's `tier ?? default_tier` (tooling's ARCH-6 Part 1) consumes the **re-scored** tier and tmux panes route at the per-lane score, not just the roster `default_tier`:
 
    ```ts
-   import { writeBackScoredTier } from "../scripts/lib/write-back-scored-tier";
+   import { writeBackScoredTier } from "../src/domains/config/capability/write-back-scored-tier";
    const result = writeBackScoredTier(resolvedTeamYamlPath, lane.owner, scoredTier);
    if (!result.ok) console.warn(result.message);  // non-fatal — degrades to default_tier, observably
    ```
@@ -139,10 +139,10 @@ Implements ADR §3. When a low-tier agent hits something above its tier it gets 
 2. **Advisor answers the sub-question only.** Spawn a `powerful` **advisor** agent that sees the **draft + the question + a compact critique instruction (~50 tokens)** and **never the raw file context** — this is what keeps the expensive call cheap. **Route the advisor to the resolved advisory substrate (universal-host C1).** Read the per-run advisory role from the snapshot — `snapshot.roles.advisory.substrate` (`RoleResolutionSet`, recorded by `runStartPreflight`) — and dispatch the advisor on that host. The DEFAULT Claude+Codex box resolves `advisory = claude` (the local advisor), so this is **byte-identical to today** on a default box; a box whose advisory role resolved to a different substrate routes the consult there. Never re-resolve the substrate here or guess from the host name — consume the snapshot's `roles.advisory` (capability-matrix-driven at preflight).
 3. **Fold + continue.** The advisor returns via the same `guild.handoff.v2` envelope; the original cheap agent continues with the advisor's answer folded in. No wholesale re-run.
 4. **Round cap.** `models.advisorRounds` (default `2`) caps advisor consults per lane — mirrors the `codex_cap`/`loop_cap` discipline. On exhaustion, record the lane `inconclusive: advisor budget exhausted` rather than silently escalating cost.
-5. **Trail.** Record the escalation trail (trigger, sub-question, advisor tier, result ref, round count) in the run record under `.guild/runs/<run-id>/` alongside the dispatch trace, so SC-6 is verifiable. **When the escalation is persisted as a durable `guild.advisory.v1` AdvisoryRecord** (`scripts/lib/advisory-record.ts` `makeAdvisoryRecord`), **stamp the C1 `substrate` field from the resolved advisory role** — pass `advisorySubstrateFromRoles(snapshot.roles)` (`scripts/lib/role-resolver.ts`) as the `substrate:` input so the record carries `substrate == roles.advisory`:
+5. **Trail.** Record the escalation trail (trigger, sub-question, advisor tier, result ref, round count) in the run record under `.guild/runs/<run-id>/` alongside the dispatch trace, so SC-6 is verifiable. **When the escalation is persisted as a durable `guild.advisory.v1` AdvisoryRecord** (`src/domains/review/receipts/advisory-record.ts` `makeAdvisoryRecord`), **stamp the C1 `substrate` field from the resolved advisory role** — pass `advisorySubstrateFromRoles(snapshot.roles)` (`src/domains/config/models/role-resolver.ts`) as the `substrate:` input so the record carries `substrate == roles.advisory`:
 
    ```ts
-   import { advisorySubstrateFromRoles } from "../scripts/lib/role-resolver";
+   import { advisorySubstrateFromRoles } from "../src/domains/config/models/role-resolver";
    const rec = makeAdvisoryRecord({
      /* …id, recorded_at, phase, backend, question, advisors, … */
      substrate: advisorySubstrateFromRoles(snapshot.roles),  // C1: routed advisory host
@@ -155,14 +155,14 @@ Review/critic work folds into this advisor pass + the existing `guild:review`/`q
 
 ## Capability-scope env injection
 
-Implements the dispatch-side of the v2 security ADR (bound by pointer). This is a **real orchestrator step, not aspirational scoping**: the scope IS published for the lane, the PreToolUse hook (`hooks/lib/security/enforce.ts`) reads it, and an out-of-scope tool call is **blocked**.
+Implements the dispatch-side of the v2 security ADR (bound by pointer). This is a **real orchestrator step, not aspirational scoping**: the scope IS published for the lane, the PreToolUse hook (`src/domains/security/policy/enforce.ts`) reads it, and an out-of-scope tool call is **blocked**.
 
 **Environment-only delivery on code-backed transports.** Cmux, tmux, and remote backends inject the resolved scope into the real spawned process environment. They do not publish a pathname fallback: the shared writer documents a same-user ancestor-swap race, and raw writes can follow a planted scope symlink. The direct `Agent()` rungs are **unavailable for every scoped lane** until the host capability contract ships and verifies child-env carriage. The launcher enforces that refusal in code before emitting a production agent/subagent signal.
 
 First, the **env vars**, injected **on the spawned lane agent only** (never the orchestrator process):
 
 - **`GUILD_CAPABILITY_SCOPE`** = the resolver's `JSON.stringify(capability_scope)`. An explicit team value wins; when a canonical role omits the field, the source-owned role default is materialized. Only an unknown/project role with no explicit scope retains the legacy unscoped behavior.
-- **`GUILD_AUTONOMY_CONTRACT`** = a JSON string array of tool-permission rules derived from the plan lane's `autonomy-policy` `may act without asking` entries, in Claude Code permission-rule grammar (e.g. `"Bash"`, `"Write"`, `"Read(*)"` — syntax per `hooks/lib/security/enforce.ts`). **Omit when no machine-readable rules can be derived** (absent ⇒ no additional AND-masking).
+- **`GUILD_AUTONOMY_CONTRACT`** = a JSON string array of tool-permission rules derived from the plan lane's `autonomy-policy` `may act without asking` entries, in Claude Code permission-rule grammar (e.g. `"Bash"`, `"Write"`, `"Read(*)"` — syntax per `src/domains/security/policy/enforce.ts`). **Omit when no machine-readable rules can be derived** (absent ⇒ no additional AND-masking).
 
 **Per-backend injection (concrete, code-backed):**
 
@@ -187,7 +187,7 @@ First, the **env vars**, injected **on the spawned lane agent only** (never the 
   //     The plan lane carries `owner` (+ task-id, depends-on, scope). `definition`
   //     and `definition_source` live on the TEAM file's `specialists[]`, keyed by
   //     `name` — they are NOT lane fields. Join them explicitly and FAIL CLOSED.
-  //     Mirror `composeInProcessDispatch` EXACTLY (scripts/lib/host/inprocess-backend.ts):
+  //     Mirror `composeInProcessDispatch` EXACTLY (src/domains/dispatch/backends/inprocess-backend.ts):
   //     for a project specialist the definition must be the role-matched path
   //     `.guild/agents/<name>.md` — a missing, whitespace, arbitrary, or
   //     role-MISMATCHED path is not a valid GUILD_AGENT_DEFINITION, and the
@@ -301,7 +301,7 @@ First, the **env vars**, injected **on the spawned lane agent only** (never the 
     //     instruction the lane runs as a generic agent that merely LOOKS
     //     compliant — syntactically complete, functionally persona-stripped.
     //     Emit the SAME instruction `buildPrompt` emits
-    //     (`src/domains/config/team-prompt.ts` — keep them in step):
+    //     (`src/domains/config/prompting/team-prompt.ts` — keep them in step):
     const adoption = isProject
       ? `Your role definition is at \`${definitionPath}\` — read it FIRST and adopt it ` +
         `fully (persona, boundaries, TRIGGER / DO NOT TRIGGER limits). For each skill listed ` +
@@ -358,9 +358,9 @@ The lead learns a lane finished only from its receipt, through `lane-receipt-wai
 
 ## Backend + routing (summary)
 
-The backend is **not** chosen here, and it is **not** chosen at `guild:team-compose` either. It is resolved **once at command intake** by `runStartPreflight` (U3) per the D5 `agent_mode` ladder — **including the first-class cmux rung: cmux > tmux when the intake probe records `CMUX_WORKSPACE_ID`** — and frozen in the run's resolved-settings snapshot (U6 writes `.guild/runs/<run-id>/resolved-settings.json`). The snapshot carries the decision as **`snapshot.dispatch` = `{backend: cmux|tmux|agent|subagent, reason, facts}`** (W4, initiative `run-identity-and-dispatch`). **`execute-plan` reads that snapshot via `readResolvedSettingsSnapshot` (`scripts/lib/run-lifecycle.ts`) and acts on `snapshot.dispatch.backend` (falling back to `snapshot.effective.agent_mode` + `snapshot.providers` only for a legacy snapshot that predates the field)** — it does NOT re-resolve settings, re-run the preflight, or re-read the ambient environment. The launcher enforces the same authority: `agent-team-launcher.ts` consumes the frozen `snapshot.dispatch` and performs **no dispatch-time ambient CMUX/tmux re-probe** when the block is present, so a mid-run environment change (a cmux workspace appearing or vanishing, tmux installed mid-run) **cannot** select a different backend than the run-start decision. `team.yaml` is authoritative for the **team composition** (which specialists, their scope, dependencies, tiers, agent-definition paths), **not** for the backend selection — the backend authority is the resolved snapshot. Mid-run config edits do not silently change execution behavior because the snapshot is fixed at intake. Three invariants you enforce at dispatch — full detail (backend table, launcher invocation, self-build routing table, parallelism rules) in `dispatch.md`:
+The backend is **not** chosen here, and it is **not** chosen at `guild:team-compose` either. It is resolved **once at command intake** by `runStartPreflight` (U3) per the D5 `agent_mode` ladder — **including the first-class cmux rung: cmux > tmux when the intake probe records `CMUX_WORKSPACE_ID`** — and frozen in the run's resolved-settings snapshot (U6 writes `.guild/runs/<run-id>/resolved-settings.json`). The snapshot carries the decision as **`snapshot.dispatch` = `{backend: cmux|tmux|agent|subagent, reason, facts}`** (W4, initiative `run-identity-and-dispatch`). **`execute-plan` reads that snapshot via `readResolvedSettingsSnapshot` (`src/domains/lifecycle/runs/record/run-lifecycle.ts`) and acts on `snapshot.dispatch.backend` (falling back to `snapshot.effective.agent_mode` + `snapshot.providers` only for a legacy snapshot that predates the field)** — it does NOT re-resolve settings, re-run the preflight, or re-read the ambient environment. The launcher enforces the same authority: `agent-team-launcher.ts` consumes the frozen `snapshot.dispatch` and performs **no dispatch-time ambient CMUX/tmux re-probe** when the block is present, so a mid-run environment change (a cmux workspace appearing or vanishing, tmux installed mid-run) **cannot** select a different backend than the run-start decision. `team.yaml` is authoritative for the **team composition** (which specialists, their scope, dependencies, tiers, agent-definition paths), **not** for the backend selection — the backend authority is the resolved snapshot. Mid-run config edits do not silently change execution behavior because the snapshot is fixed at intake. Three invariants you enforce at dispatch — full detail (backend table, launcher invocation, self-build routing table, parallelism rules) in `dispatch.md`:
 
-- **cmux-first dispatch — the frozen `snapshot.dispatch.backend === "cmux"` rung, checked before tmux at the top of `team` (W4 landed: snapshot-frozen, first-class).** When the run's frozen snapshot records **`snapshot.dispatch.backend: "cmux"`** — resolved ONCE at run-start intake from the `CMUX_WORKSPACE_ID` fact and never re-read from the ambient environment at dispatch time (a legacy snapshot that predates the `dispatch` block falls back to one ambient `CMUX_WORKSPACE_ID` check at dispatch setup, then held constant for the whole run) — dispatch each lane as a **visible cmux terminal surface in the caller's workspace** instead of a tmux pane: one surface per lane via `cmux new-pane` / `cmux new-surface --focus false` (or the host-current equivalent) — **never** a focus-stealing verb; set each lane's own sidebar status/progress (`set-status` / `set-progress`) as it advances, a per-lane signal, never shared/aggregate. Lanes still write their handoff to `.guild/runs/<run-id>/handoffs/<specialist>-<task-id>.md` per the single-channel protocol (`## §task§agent lifecycle` below) — the surface is a dispatch/visibility mechanism, never a second handoff channel. The lead arms a **per-lane completion watcher** on each lane's own handoff file — never one watcher shared across lanes, since a finished lane must be actionable immediately, not sit behind whatever lane a shared watcher happens to be polling next. Once a lane's receipt is accepted, **reap its surface** — do not let finished surfaces linger. **The lead does all commits — lanes dispatched via cmux never commit their own work**, the same invariant as every other backend. **Launcher-owned obligations transfer to the lead.** Dispatching via cmux surfaces bypasses the tmux agent-team launcher, so the lead explicitly assumes what the launcher otherwise owns: (a) the team-mode task-run persistence under `.guild/runs/<run-id>/` — **auto-emit the dispatch receipts the launcher would have** by running the **cmux dispatch-receipt CLI** (`scripts/lib/host/pane-dispatch-trace.ts` — the cmux rung's launcher-bypass entry point, the executable form of "the dispatch records the launcher would have"), never by hand-writing those records. Invoke it ONCE per settled dispatch batch, after the surfaces are created and their pane ids collected — one `guild.trace.dispatch.v1` receipt per lane into the ORCHESTRATING run's `logs/v1.4-events.jsonl` (so `guild:reflect` sees the specialists, not a solo run):
+- **cmux-first dispatch — the frozen `snapshot.dispatch.backend === "cmux"` rung, checked before tmux at the top of `team` (W4 landed: snapshot-frozen, first-class).** When the run's frozen snapshot records **`snapshot.dispatch.backend: "cmux"`** — resolved ONCE at run-start intake from the `CMUX_WORKSPACE_ID` fact and never re-read from the ambient environment at dispatch time (a legacy snapshot that predates the `dispatch` block falls back to one ambient `CMUX_WORKSPACE_ID` check at dispatch setup, then held constant for the whole run) — dispatch each lane as a **visible cmux terminal surface in the caller's workspace** instead of a tmux pane: one surface per lane via `cmux new-pane` / `cmux new-surface --focus false` (or the host-current equivalent) — **never** a focus-stealing verb; set each lane's own sidebar status/progress (`set-status` / `set-progress`) as it advances, a per-lane signal, never shared/aggregate. Lanes still write their handoff to `.guild/runs/<run-id>/handoffs/<specialist>-<task-id>.md` per the single-channel protocol (`## §task§agent lifecycle` below) — the surface is a dispatch/visibility mechanism, never a second handoff channel. The lead arms a **per-lane completion watcher** on each lane's own handoff file — never one watcher shared across lanes, since a finished lane must be actionable immediately, not sit behind whatever lane a shared watcher happens to be polling next. Once a lane's receipt is accepted, **reap its surface** — do not let finished surfaces linger. **The lead does all commits — lanes dispatched via cmux never commit their own work**, the same invariant as every other backend. **Launcher-owned obligations transfer to the lead.** Dispatching via cmux surfaces bypasses the tmux agent-team launcher, so the lead explicitly assumes what the launcher otherwise owns: (a) the team-mode task-run persistence under `.guild/runs/<run-id>/` — **auto-emit the dispatch receipts the launcher would have** by running the **cmux dispatch-receipt CLI** (`src/domains/dispatch/backends/pane-dispatch-trace.ts` — the cmux rung's launcher-bypass entry point, the executable form of "the dispatch records the launcher would have"), never by hand-writing those records. Invoke it ONCE per settled dispatch batch, after the surfaces are created and their pane ids collected — one `guild.trace.dispatch.v1` receipt per lane into the ORCHESTRATING run's `logs/v1.4-events.jsonl` (so `guild:reflect` sees the specialists, not a solo run):
 
     ```bash
     node "$(r='${CLAUDE_PLUGIN_ROOT}'; case $r in ('${'*) r=${CLAUDE_PLUGIN_ROOT-};; esac; printf %s "${GUILD_PLUGIN_ROOT:-${r:-$HOME/.local/share/guild/dist/claude-code}}")/runtime/scripts/pane-dispatch-trace.js" \
@@ -465,9 +465,9 @@ artifact; it does not create a second result.
    typed result is the mandatory identity join.
 
 Contract: `guild.team_result.v1` in
-`src/domains/teams/station-composer.ts`; read/write path in
+`src/domains/teams/compose/station-composer.ts`; read/write path in
 `station-signals.ts`; TaskCell canonical paths in
-`scripts/lib/core/contracts/task-cell-backend.ts`.
+`src/domains/kernel/ports/task-cell.ts`.
 
 ## Inline shortcut under high autonomy (`--rigor=deep --auto-approve=all`)
 
@@ -553,10 +553,10 @@ first:
    `.guild/settings.json` `defaults.lean_lead.hands_on_edit_threshold`
    (default **8**; `defaults.lean_lead.enabled: false` disables the guard
    entirely), read tolerantly straight off `settings.json` the same way
-   `defaults.resume.enabled` is (`hooks/lib/run-state.ts readResumeEnabled`).
+   `defaults.resume.enabled` is (`src/domains/lifecycle/runs/record/run-state.ts readResumeEnabled`).
    **Known gap:** this key is not yet wired through `guild:config`'s
-   validate/set/resolve surfaces (`scripts/lib/core/config-cli.ts`,
-   `scripts/config-cmd.ts`, `src/domains/config/settings-reader.ts`)
+   validate/set/resolve surfaces (`src/domains/config/settings/config-cli.ts`,
+   `scripts/config-cmd.ts`, `src/domains/config/settings/settings-reader.ts`)
    — those files are outside this lane's scope — so `guild:config set` and
    `guild:config validate` do not yet recognize it; only a direct hand-edit
    of `settings.json` takes effect. Follow-up: register it as a proper
@@ -591,7 +591,7 @@ naming the count, the threshold, and the open-lane count, and pointing
 back at `guild:execute-plan` / `guild:resume`. It never denies a tool call
 and never forces a specific corrective action — a solo one-off task or a
 run with no dispatched lanes has nothing this guard needs to protect —
-see `hooks/lib/lean-lead-guard.ts` header for the full zero-noise gating
+see `src/runtime/hooks/lean-lead-guard.ts` header for the full zero-noise gating
 (disabled, overridden, no open lanes, under threshold, already fired this
 cycle) and for the honest caveat that Stop's `additionalContext` does
 still cost the lead one more turn to read it, unlike a bare stderr log.
@@ -745,27 +745,34 @@ A lane is **FAILED** when its receipt is missing/malformed (step 4) or the agent
      [--plan-slug <slug>] [--wave-index <n>] [--cwd <repo-root>]
    ```
 
-   `<runDir>` = `.guild/runs/<run-id>/`; `<laneId>` = the lane's `task-id`; `--attempts N` = total attempts made; `${CLAUDE_PLUGIN_ROOT}` = the plugin install root (the dir containing `scripts/`). This funnels to `markLaneDead` (`hooks/lib/run-state.ts`) → run-state `dead` + `resume.json` (the CLI writes the resume checkpoint **only when `defaults.resume.enabled` is true** — it reads that key tolerantly itself), so a later `/guild:resume` re-enters the dead lane from its checkpoint. **Do not write run-state directly** — the CLI is the only sanctioned funnel (parity with the SSH `runWithRetry` `onExhausted` path; both converge on `markLaneDead` for identical run-state + resume semantics).
+   `<runDir>` = `.guild/runs/<run-id>/`; `<laneId>` = the lane's `task-id`; `--attempts N` = total attempts made; `${CLAUDE_PLUGIN_ROOT}` = the plugin install root (the dir containing `scripts/`). This funnels to `markLaneDead` (`src/domains/lifecycle/runs/record/run-state.ts`) → run-state `dead` + `resume.json` (the CLI writes the resume checkpoint **only when `defaults.resume.enabled` is true** — it reads that key tolerantly itself), so a later `/guild:resume` re-enters the dead lane from its checkpoint. **Do not write run-state directly** — the CLI is the only sanctioned funnel (parity with the SSH `runWithRetry` `onExhausted` path; both converge on `markLaneDead` for identical run-state + resume semantics).
 
 A dead lane is **not** a clean receipt — see `## Stop condition`.
 
 ## Resuming dead lanes (R-016)
 
-The READ/re-enter half of dead-lettering (the WRITE half is `## Lane retry + dead-lettering`). When `/guild:resume` continues a run, **before** it locates the next pending gate it re-enters any checkpointed dead lane so a transient failure doesn't strand the run. (`/guild:resume`'s command `## Dispatch` invokes this section before gate location.)
+The READ/re-enter half of dead-lettering (the WRITE half is `## Lane retry + dead-lettering`). A run is never re-opened: resuming a parked run goes through `guild run continue <parked-run> --session <token>`, which starts a **new** run that names the parked one and never writes into it. `/guild:resume` runs it, then invokes this section **before** it locates the next pending gate, so a transient failure doesn't strand the work. (`/guild:resume`'s command `## Dispatch` invokes this section before gate location.)
 
-1. **List resumable dead lanes** via the read-side bridge CLI (the mirror of `mark-lane-dead.ts`) — the `--json` flag is **required** for parseable output (without it the CLI prints a human table):
+0. **Continue the parked run** and read its JSON result. `status: refused` names why (`not-parked`, `no-token`, …): surface it, do not fall back to writing into the parked run. On `status: ready`, `run_id` is the new run, and the session token now resolves to it. `init` says where it stands:
+   - `cursor` is where the new run resumes. Replay stopped at the earliest checkpoint of a gate that no longer holds (`init.replay.invalid_gates`), so that gate runs again; a gate that still holds is listed in `inherited_gates` and is not rerun.
+   - `inherited_lanes` are done: their receipts stay in the parked run and the receipt gate reads them there. Do not re-dispatch them or copy their receipts.
+   - `rerun_lanes` lost their inheritance (a receipt or plan entry changed): dispatch them as first attempts.
+   - `resumable_lanes` were dead in the parked run: steps 1–2 re-enter them.
+   - `approval.required` is always true: ask for approval again before any dispatch, naming the spec, plan and team files in `approval.changed`.
+   - `kind: session` (a plain-question session) has no cursor and no lanes: there is nothing for this section to do.
+1. **List the resumable dead lanes' checkpoints** via the read-side bridge CLI (the mirror of `mark-lane-dead.ts`), against the **parked** run's directory, where the checkpoints were written — the `--json` flag is **required** for parseable output (without it the CLI prints a human table):
    ```
-   node "$(r='${CLAUDE_PLUGIN_ROOT}'; case $r in ('${'*) r=${CLAUDE_PLUGIN_ROOT-};; esac; printf %s "${GUILD_PLUGIN_ROOT:-${r:-$HOME/.local/share/guild/dist/claude-code}}")/runtime/scripts/resume-lanes.js" <runDir> --json
+   node "$(r='${CLAUDE_PLUGIN_ROOT}'; case $r in ('${'*) r=${CLAUDE_PLUGIN_ROOT-};; esac; printf %s "${GUILD_PLUGIN_ROOT:-${r:-$HOME/.local/share/guild/dist/claude-code}}")/runtime/scripts/resume-lanes.js" <parkedRunDir> --json
    ```
-   It scans `<runDir>/lanes/*/resume.json`, applies the **`guild.lane_resume.v1`** schema-version guard (skips foreign/older versions), honors `defaults.resume.enabled`, joins each lane's `tier` from run-state, sorts by `lane_id`, and writes a **bare JSON array** (one object per resumable dead lane) to stdout:
+   It scans `<parkedRunDir>/lanes/*/resume.json`, applies the **`guild.lane_resume.v1`** schema-version guard (skips foreign/older versions), honors `defaults.resume.enabled`, joins each lane's `tier` from run-state, sorts by `lane_id`, and writes a **bare JSON array** (one object per resumable dead lane) to stdout:
    ```json
    [{ "lane_id": "...", "run_id": "...", "attempts": N, "last_attempt_at": "...", "last_error": "...", "resumable_at": "...", "tier": "mid" }, …]
    ```
-   **Consume the array directly — it is NOT wrapped in an object.** It is already version-guarded + `resume.enabled`-filtered + `lane_id`-sorted CLI-side. `tier` is present when run-state carried it (absent otherwise — default skill-side); `bundle_path` is **not** in the output — recover it skill-side (step 2). **An empty array `[]` ⇒ no resumable lanes ⇒ exactly today's resume behavior** (proceed straight to the next gate). `<runDir>` = `.guild/runs/<run-id>/`; an optional `--cwd <repo-root>` overrides the repo root for the `resume.enabled` read; `${CLAUDE_PLUGIN_ROOT}` = the plugin install root.
-2. **Re-enter each resumable dead lane** through the normal dispatch path: spawn a **fresh** ephemeral `Agent()` against the lane's bundle, folding `last_error` in as backoff guidance. Use the entry's `tier` when present (else recover from run-state `lanes[<lane_id>].tier`, `hooks/lib/run-state.ts`); **recover/rebuild `bundle_path`** skill-side (the lane's `.guild/context/<run-id>/<specialist>-<task-id>.md`, or rebuild via `guild:context-assemble` if the bundle file is gone). This **resets the lane from `dead` back into `## Lane retry + dead-lettering`** — operator-initiated resume grants a **fresh retry budget** (`defaults.retry.max_attempts` again); the prior `attempts` count is preserved in the checkpoint for audit but does **not** subtract from the resumed budget (otherwise a lane already at `max_attempts` would re-dead immediately). Re-entry follows the same `## Per-lane flow` (bundle → tier → dispatch → receipt) as a first dispatch; a lane that re-fails past `max_attempts` on the resumed run is re-marked dead via the same `mark-lane-dead.ts` funnel.
-3. **Then continue** to the next pending gate as today.
+   **Consume the array directly — it is NOT wrapped in an object.** It is already version-guarded + `resume.enabled`-filtered + `lane_id`-sorted CLI-side, and its lane ids match `init.resumable_lanes`. `tier` is present when run-state carried it (absent otherwise — default skill-side); `bundle_path` is **not** in the output — recover it skill-side (step 2). **An empty array `[]` ⇒ no resumable lanes** (proceed straight to the next gate). `<parkedRunDir>` = `.guild/runs/<parked-run-id>/`; an optional `--cwd <repo-root>` overrides the repo root for the `resume.enabled` read; `${CLAUDE_PLUGIN_ROOT}` = the plugin install root.
+2. **Re-enter each resumable dead lane in the new run** through the normal dispatch path: spawn a **fresh** ephemeral `Agent()` against the lane's bundle, folding `last_error` in as backoff guidance. Use the entry's `tier` when present (else recover from the parked run-state `lanes[<lane_id>].tier`, `src/domains/lifecycle/runs/record/run-state.ts`); **rebuild the bundle** for the new run via `guild:context-assemble` (the parked run's `.guild/context/<parked-run-id>/<specialist>-<task-id>.md` is feedstock, not the new run's bundle). The continuation already set the lane `pending` in the new run, so it enters `## Lane retry + dead-lettering` with a **fresh retry budget** (`defaults.retry.max_attempts` again); the prior `attempts` count stays in the parked checkpoint for audit and does **not** subtract from the new budget. Re-entry follows the same `## Per-lane flow` (bundle → tier → dispatch → receipt) as a first dispatch, and its receipt lands in the new run; a lane that re-fails past `max_attempts` is marked dead in the new run via the same `mark-lane-dead.ts` funnel.
+3. **Then continue** from the new run's cursor to the next pending gate.
 
-Gated + graceful: the whole step is a no-op when `resume-lanes.ts` emits an empty list (no checkpoints written, or `defaults.resume.enabled: false`). This closes the R-016 write↔read symmetry — `## Lane retry + dead-lettering` WRITES dead-lane checkpoints; this section READS + re-enters them.
+Gated + graceful: steps 1–2 are a no-op when `resume-lanes.ts` emits an empty list (no checkpoints written, or `defaults.resume.enabled: false`). This closes the R-016 write↔read symmetry — `## Lane retry + dead-lettering` WRITES dead-lane checkpoints; this section READS + re-enters them in a continuing run.
 
 ### Close requires review + verify-done (issue #59 — resuming is not a shortcut past the gates)
 
@@ -780,17 +787,19 @@ and no verify gate.
 
 So: **a build run MUST pass `guild:review` and then `guild:verify-done`
 before it may close** — whether it ran straight through or was picked back
-up here. Resuming re-enters dead lanes (steps 1–3 above) and then continues
+up here. Resuming continues the parked run (step 0), re-enters dead lanes (steps 1–3 above) and then continues
 to *the next pending gate*, which for a `build`-phase run is `review`, then
 `verify-done`; it does not skip whatever the interrupted run had not yet
 passed. **Receipts are not close.** `## Stop condition` below is the handoff
 INTO `guild:review`, never a substitute for it, and `guild:verify-done` is
 the only thing that writes `.guild/runs/<run-id>/verify.md`. A run whose
 records show build activity (dispatched lanes, collected receipts) but no
-`review.md` / `verify.md` has not closed — it has been abandoned.
+`review.md` / `verify.md` has not closed — it has been abandoned. The one
+exception is a continuation that inherited the gate: its report stays in the
+run that decided it, and the gate record in the new run names that run.
 
 **Enforcement lives in code, not prose.** Two surfaces, both in
-`hooks/lib/lifecycle-gate.ts`, reading the real v1.4 trace + run state
+`src/runtime/hooks/lifecycle-gate.ts`, reading the real v1.4 trace + run state
 rather than any self-report:
 
 1. **The active UserPromptSubmit gate** (`hooks/lifecycle-gate.ts`, invoked

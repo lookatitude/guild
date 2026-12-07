@@ -1,0 +1,78 @@
+{
+  "schema_version": "guild.adapter_map.v2",
+  "family": "goose",
+  "host_ids": [
+    "goose"
+  ],
+  "package_trees": [
+    "goose"
+  ],
+  "projects": {
+    "manifest": "plugin.json",
+    "hooks": "hooks/hooks.json",
+    "instructions": ".agents/skills/guild/"
+  },
+  "runtime": [
+    "runtime/",
+    "hooks/dist/"
+  ],
+  "never_projects": [
+    "src/domains/**/*.ts"
+  ],
+  "rungs": "src/adapters/adapter.lock.json#/families/goose",
+  "register": "json-hooks-file",
+  "codec": {
+    "id": "goose",
+    "revision": 1
+  },
+  "hooks_config": "~/.agents/plugins/guild/hooks/hooks.json (Open Plugins folder, Guild-owned), commands on ${PLUGIN_ROOT}",
+  "events": {
+    "SessionStart": "SessionStart",
+    "UserPromptSubmit": "UserPromptSubmit",
+    "PreToolUse": "PreToolUse",
+    "PostToolUse": "PostToolUse",
+    "PreCompact": null,
+    "SubagentStop": null,
+    "Stop": "Stop",
+    "TaskCreated": null,
+    "TaskCompleted": null,
+    "TeammateIdle": null,
+    "SessionEnd": "SessionEnd",
+    "SubagentStart": null
+  },
+  "decode": {
+    "session_key": "session_id",
+    "cwd": "working_dir",
+    "tool": "tool_name",
+    "input": "tool_input",
+    "result": null,
+    "call_id": "tool_call_id",
+    "agent_id": null
+  },
+  "encode": {
+    "PreToolUse": {
+      "deny": "decision=block",
+      "ask": "decision=block"
+    },
+    "Stop": {
+      "block": "decision=block"
+    },
+    "SessionStart": {
+      "context": "stderr"
+    },
+    "UserPromptSubmit": {
+      "context": "stderr"
+    },
+    "PostToolUse": {
+      "context": "stderr"
+    },
+    "SessionEnd": {}
+  },
+  "surfaces": {
+    "mcp": null,
+    "skills": ".agents/skills/",
+    "agents": null,
+    "commands": null,
+    "instructions": "AGENTS.md"
+  }
+}

@@ -24,7 +24,7 @@ import * as path from "node:path";
 import { measure } from "../../scripts/lint/description-budget";
 import { policyKeySpec } from "../../src/domains/config";
 import { CELL_LAST_FAILURES } from "../../src/domains/dispatch";
-import { DEFAULT_CONCERN_ENUM } from "../../src/domains/distribution";
+import { DEFAULT_CONCERN_ENUM } from "../../src/domains/knowledge";
 
 const PLUGIN_ROOT = path.resolve(__dirname, "..", "..");
 const SCRIPTS = path.join(PLUGIN_ROOT, "scripts");
@@ -242,7 +242,7 @@ describe("authored Verification Contract fixtures", () => {
       "hooks > assignment `done_when` oracles > project `AGENTS.md` / `CLAUDE.md` > playbook > skill body > this file",
     );
     // The accept-path proof (a failure outside this enum voids the ledger) runs on the
-    // real runtime in scripts/lib/three-tier-dispatch.test.ts.
+    // real runtime in tests/dispatch/three-tier-dispatch.test.ts.
     expect([...CELL_LAST_FAILURES]).toEqual(["retry", "replan", "escalate", "skip-recorded"]);
   });
 
@@ -427,11 +427,17 @@ describe("authored Verification Contract fixtures", () => {
     ]);
   });
 
-  test("KTD6 · Bun authors and CI compiles; the user path is Node with no Bun", () => {
+  test("KTD6 · Bun authors and CI compiles; the user path runs under Bun when present, else Node", () => {
     const pkg = JSON.parse(read("package.json")) as { scripts: Record<string, string> };
     expect(pkg.scripts.compile.startsWith("bun ")).toBe(true);
     expect(pkg.scripts.test).toBe("bun test --isolate");
-    expect(userPathRuntimes(read("hooks/hooks.json"))).toEqual(["bash", "node"]);
+    // hooks.json starts only the launcher; the launcher picks Bun or Node and
+    // never a TypeScript runner (KTD6 as amended for 3.4.0).
+    expect(userPathRuntimes(read("hooks/hooks.json"))).toEqual(["sh"]);
+    const launcher = read("hooks/guild-hook.sh");
+    expect(launcher).toContain("command -v bun");
+    expect(launcher).toContain("else RUNTIME=node");
+    expect(launcher).not.toMatch(/\b(npx|tsx)\b/);
     const workflow = read(".github/workflows/compile-gates.yml");
     const nodeOnly = workflow.split("  node-only-runtime:\n")[1]?.split(/\n  [a-z-]+:\n/)[0] ?? "";
     expect(nodeOnly).toContain("node runtime/guild-mcp.js");
@@ -511,7 +517,8 @@ function authoringHomeFindings(root = PLUGIN_ROOT): string[] {
     const nested = fs.existsSync(path.join(root, d, ".git")) ||
       fs.existsSync(path.join(root, d, ".claude-plugin", "plugin.json"));
     if (d === "plugin" || nested) out.push(`nested clone: ${d}`);
-    if (path.basename(d) === "workflows") out.push(`workflows dir: ${d}`);
+    // The architecture's one workflows home: lifecycle/workflows/{graphs,components}.
+    if (path.basename(d) === "workflows" && d !== "src/domains/lifecycle/workflows") out.push(`workflows dir: ${d}`);
   }
   for (const f of tree.files) {
     if (/(^|\/)jest\.config\.[cm]?[jt]s(on)?$/.test(f)) out.push(`jest config: ${f}`);
@@ -664,7 +671,7 @@ const DISPATCH_COMMANDS = [
   "maintain", "ops", "plan", "qa", "status", "wiki",
 ].map((c) => `commands/${c}.md`);
 const USING_GUILD = "skills/meta/using-guild/SKILL.src.md";
-const MCP_READMES = ["mcp-servers/guild-memory/README.md", "mcp-servers/guild-telemetry/README.md"];
+const MCP_READMES = ["src/runtime/mcp/knowledge/README.md", "src/runtime/mcp/telemetry/README.md"];
 /** Every plugin-local doc this D8 owns: README, AGENTS.md, CLAUDE.md, using-guild, command help, MCP READMEs. */
 const D8_DOCS = [
   "README.md", "AGENTS.md", "CLAUDE.md", USING_GUILD, ...MCP_READMES,
@@ -679,8 +686,6 @@ interface DocRule {
   locked: RegExp[];
   /** no D8 doc may match any `retired` pattern */
   retired?: RegExp[];
-  /** Exact source-qualified compatibility mentions excluded only in the named files. */
-  sourceQualifications?: Partial<Record<string, RegExp[]>>;
 }
 
 /** Whitespace-normalized, so a sentence wrapped across lines still matches. */
@@ -698,11 +703,7 @@ function docProblems(texts: Texts, rules: DocRule[]): string[] {
     }
     for (const re of rule.retired ?? []) {
       for (const [f, t] of Object.entries(texts)) {
-        const unqualified = (rule.sourceQualifications?.[f] ?? []).reduce(
-          (text, qualification) => text.replace(new RegExp(qualification.source, "g"), ""),
-          t,
-        );
-        if (re.test(unqualified)) out.push(`${rule.id}: ${f} still says ${re}`);
+        if (re.test(t)) out.push(`${rule.id}: ${f} still says ${re}`);
       }
     }
   }
@@ -787,7 +788,7 @@ const R28_RULES: DocRule[] = [
   {
     id: "mcp-source-home",
     files: MCP_READMES,
-    locked: [/The source lives at `src\/runtime\/mcp\/guild-(memory|telemetry)\/`/, /bun test --isolate/],
+    locked: [/The source lives at `src\/runtime\/mcp\/(knowledge|telemetry)\/`/, /bun test --isolate/],
   },
   {
     id: "retired-layout",
@@ -804,14 +805,7 @@ const R28_RULES: DocRule[] = [
   },
 ];
 
-const INDEX_CACHE_SOURCE = /Retained (?:`index-cache` compatibility helpers still derive `\.guild\/index\.sqlite`|source exceptions include `\.guild\/index\.sqlite` in `src\/domains\/state\/index-cache\.ts` compatibility helpers)/;
-const INDEX_CACHE_CLASSIFICATION = /storage (?:architecture|contract) classifies (?:the SQLite index|rebuildable caches) as (?:an )?external/;
-const INDEX_CACHE_WRITE_CAVEAT = /(?:this source path is not evidence of a freshly observed cache write|do not commit derived indexes or describe these source paths as freshly observed writes)/;
-const INDEX_CACHE_SOURCE_MENTIONS = [
-  INDEX_CACHE_SOURCE,
-  /Retained source paths include `\.guild\/index\.sqlite` in compatibility helpers/,
-  /Its declared external-cache classification and retained `\.guild\/index\.sqlite` compatibility path are distinct, as qualified above/,
-];
+const INDEX_CACHE_CLASSIFICATION = /storage (?:architecture|contract) classifies rebuildable caches as (?:an )?external/;
 
 /** F9: each colliding sentence reads the locked way, and its retired form is gone everywhere. */
 const F9_RULES: DocRule[] = [
@@ -843,15 +837,11 @@ const F9_RULES: DocRule[] = [
       /SQLite read-through wiki cache\*\* — lazy-build/,
       /\b(?:all (?:rebuildable )?caches|every (?:rebuildable )?cache|caches(?: \([^)]*\))?(?: and scratch)?) (?:always )?(?:live|lives|are|is|stay|stays)(?: stored)? (?:entirely |exclusively )?(?:off[- ](?:the )?repo|outside (?:the )?(?:repo(?:sitory)?|durable state|`?\.guild\/`?)|external)/i,
     ],
-    sourceQualifications: {
-      "README.md": INDEX_CACHE_SOURCE_MENTIONS,
-      "AGENTS.md": INDEX_CACHE_SOURCE_MENTIONS,
-    },
   },
   {
     id: "cache-source-qualification",
     files: ["README.md", "AGENTS.md"],
-    locked: [INDEX_CACHE_CLASSIFICATION, INDEX_CACHE_SOURCE, INDEX_CACHE_WRITE_CAVEAT],
+    locked: [INDEX_CACHE_CLASSIFICATION],
   },
   {
     id: "skill-versions",
@@ -974,34 +964,23 @@ describe("T17 plugin-local docs and producer boundary", () => {
 
   const cacheRules = F9_RULES.filter((rule) => ["bm25", "cache-source-qualification"].includes(rule.id));
   const qualifiedCacheDocs: Texts = {
-    "README.md": "A missing embedding model fails open to BM25. The storage architecture classifies the SQLite index as an external, rebuildable cache. Retained `index-cache` compatibility helpers still derive `.guild/index.sqlite`; this source path is not evidence of a freshly observed cache write. Retained source paths include `.guild/index.sqlite` in compatibility helpers.",
-    "AGENTS.md": "A missing embedding model fails open to BM25. The storage contract classifies rebuildable caches as external and scratch as temporary. Retained source exceptions include `.guild/index.sqlite` in `src/domains/state/index-cache.ts` compatibility helpers; do not commit derived indexes or describe these source paths as freshly observed writes. Its declared external-cache classification and retained `.guild/index.sqlite` compatibility path are distinct, as qualified above.",
+    "README.md": "A missing embedding model fails open to BM25. The storage architecture classifies rebuildable caches as external.",
+    "AGENTS.md": "A missing embedding model fails open to BM25. The storage contract classifies rebuildable caches as external and scratch as temporary.",
     "commands/wiki.md": "A cache-only rerank fails open to BM25.",
   };
 
-  test("F9 · CONTROL: source-qualified compatibility paths preserve the external-cache distinction", () => {
+  test("F9 · CONTROL: the external-cache classification passes", () => {
     expect(cacheRules.map((rule) => rule.id)).toEqual(["bm25", "cache-source-qualification"]);
     expect(docProblems(qualifiedCacheDocs, cacheRules)).toEqual([]);
   });
 
-  test("F9 · CONTROL: source qualifications do not exempt other D8 docs from the retired path guard", () => {
+  test("F9 · CONTROL: any `.guild/index.sqlite` mention in a D8 doc is flagged (the index was deleted)", () => {
     const bm25 = cacheRules.find((rule) => rule.id === "bm25")!;
-    expect(Object.keys(bm25.sourceQualifications ?? {}).sort()).toEqual(["AGENTS.md", "README.md"]);
-    const otherDocs = D8_DOCS.filter((f) => !["README.md", "AGENTS.md"].includes(f));
-    expect(otherDocs).toContain("commands/wiki.md");
-    const qualifiedMentions = [
-      "Retained `index-cache` compatibility helpers still derive `.guild/index.sqlite`",
-      "Retained source exceptions include `.guild/index.sqlite` in `src/domains/state/index-cache.ts` compatibility helpers",
-      "Retained source paths include `.guild/index.sqlite` in compatibility helpers",
-      "Its declared external-cache classification and retained `.guild/index.sqlite` compatibility path are distinct, as qualified above",
-    ];
-    for (const f of otherDocs) {
+    for (const f of D8_DOCS) {
       const valid = { ...qualifiedCacheDocs, [f]: `${qualifiedCacheDocs[f] ?? ""} A cache-only rerank fails open to BM25.` };
       expect(docProblems(valid, cacheRules)).toEqual([]);
-      for (const mention of qualifiedMentions) {
-        const planted = { ...valid, [f]: `${valid[f]} ${mention}` };
-        expect(docProblems(planted, cacheRules)).toContain(`bm25: ${f} still says ${bm25.retired![0]}`);
-      }
+      const planted = { ...valid, [f]: `${valid[f]} Retained source paths include \`.guild/index.sqlite\` in compatibility helpers.` };
+      expect(docProblems(planted, cacheRules)).toContain(`bm25: ${f} still says ${bm25.retired![0]}`);
     }
   });
 

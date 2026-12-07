@@ -14,9 +14,9 @@
  */
 import * as fs from "fs";
 import * as path from "path";
-import { deriveInitiativeStatus, validateInitiativeManifest, type InitiativeAxes, type DerivedStatus, DERIVED_STATUS } from "./lib/initiative";
-import { durableGuildDir } from "./lib/state/storage";
-import { ensureStorageLayout } from "./lib/state/ensure-storage-layout";
+import { deriveInitiativeStatus, validateInitiativeManifest, type InitiativeAxes, type DerivedStatus, DERIVED_STATUS } from "../src/domains/lifecycle";
+import { durableGuildDir } from "../src/domains/state";
+import { ensureStorageLayout } from "../src/domains/state/index";
 import { independentIndexReadPath, knowledgeIndexesDir } from "../src/domains/state";
 
 const yaml = require("js-yaml") as { load: (s: string) => unknown; dump: (o: unknown) => string };
@@ -222,7 +222,7 @@ export function buildInitiativesRegistry(guildDir: string): InitiativesRegistry 
       if (existing) {
         // Only a VALID manifest gets field authority. An invalid legacy body
         // may seed a new entry, but cannot roll a trusted cached entry backward.
-        const authoritative = { ...fromManifest };
+        const authoritative: Partial<RegistryEntry> = { ...fromManifest };
         delete authoritative.run_ids;
         delete authoritative.last_run_id;
         delete authoritative.final_status; // bucket-derived, not manifest-supplied

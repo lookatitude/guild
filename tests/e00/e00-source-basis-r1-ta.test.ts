@@ -31,9 +31,9 @@ import { writeApprovedTeam } from "./support/team-authority-fixture";
 afterEach(teardownOwned);
 
 const DISPATCH = "src/domains/dispatch/index.ts";
-const JOIN = "src/domains/dispatch/task-cell-artifact-join.ts";
-const BUS = "src/domains/dispatch/artifact-bus.ts";
-const CONTROLLER = "src/domains/dispatch/task-cell-controller.ts";
+const JOIN = "src/domains/dispatch/taskcell/task-cell-artifact-join.ts";
+const BUS = "src/domains/dispatch/communication/artifact-bus.ts";
+const CONTROLLER = "src/domains/dispatch/taskcell/task-cell-controller.ts";
 const UID = process.getuid?.() ?? -1;
 
 // ── F1 · pre-release bus join must bind to the latest publication ────────────
@@ -483,8 +483,9 @@ async function sharedPhase() {
     ids.push({ run_id: root.runId, logical_task_id: id, attempt: 1, instance_id: d.instance.instance_id });
   }
   const teams = await import("../../src/domains/teams");
+  const { writeTeamPlan } = await import("../../src/domains/dispatch");
   const plan = teams.composeStationTeam("build", {}, { tierIndex: {} });
-  const writePlan = () => path.relative(root.cwd, teams.writeTeamPlan(root.cwd, root.runId, plan, { now: () => FIXED_NOW }));
+  const writePlan = () => path.relative(root.cwd, writeTeamPlan(root.cwd, root.runId, plan, { now: () => FIXED_NOW }));
   const planRel = writePlan();
   for (const i of ids) await publishAs(root, i, "team_plan", planRel);
   const [j1, j2] = [await joinOf(root, ids[0], "team_plan"), await joinOf(root, ids[1], "team_plan")];

@@ -1,0 +1,83 @@
+{
+  "schema_version": "guild.adapter_map.v2",
+  "family": "factory",
+  "host_ids": [
+    "factory-droid"
+  ],
+  "package_trees": [
+    "factory-droid"
+  ],
+  "projects": {
+    "manifest": ".factory-plugin/plugin.json",
+    "hooks": "hooks/hooks.json",
+    "mcp": "mcp.json",
+    "skills": "skills/"
+  },
+  "runtime": [
+    "runtime/",
+    "hooks/dist/"
+  ],
+  "never_projects": [
+    "src/domains/**/*.ts"
+  ],
+  "rungs": "src/adapters/adapter.lock.json#/families/factory",
+  "register": "plugin-manifest",
+  "codec": {
+    "id": "factory",
+    "revision": 1
+  },
+  "hooks_config": "hooks/hooks.json in the plugin (droid plugin install guild@guild), commands on ${DROID_PLUGIN_ROOT}; also .factory/settings.json#hooks",
+  "events": {
+    "SessionStart": "SessionStart",
+    "UserPromptSubmit": "UserPromptSubmit",
+    "PreToolUse": "PreToolUse",
+    "PostToolUse": "PostToolUse",
+    "PreCompact": "PreCompact",
+    "SubagentStop": "SubagentStop",
+    "Stop": "Stop",
+    "TaskCreated": null,
+    "TaskCompleted": null,
+    "TeammateIdle": null,
+    "SessionEnd": "SessionEnd",
+    "SubagentStart": null
+  },
+  "decode": {
+    "session_key": "session_id",
+    "cwd": "cwd",
+    "tool": "tool_name",
+    "input": "tool_input",
+    "result": "tool_response",
+    "call_id": null,
+    "agent_id": null
+  },
+  "encode": {
+    "SessionStart": {
+      "context": "hookSpecificOutput.additionalContext",
+      "banner": "systemMessage"
+    },
+    "UserPromptSubmit": {
+      "context": "hookSpecificOutput.additionalContext",
+      "block": "decision=block"
+    },
+    "PreToolUse": {
+      "deny": "hookSpecificOutput.permissionDecision=deny",
+      "ask": "hookSpecificOutput.permissionDecision=ask",
+      "input_patch": "hookSpecificOutput.updatedInput"
+    },
+    "PostToolUse": {
+      "context": "hookSpecificOutput.additionalContext"
+    },
+    "Stop": {
+      "block": "decision=block"
+    },
+    "PreCompact": {},
+    "SessionEnd": {}
+  },
+  "surfaces": {
+    "mcp": "mcp.json",
+    "skills": "skills/",
+    "agents": null,
+    "commands": null,
+    "instructions": "AGENTS.md"
+  }
+}

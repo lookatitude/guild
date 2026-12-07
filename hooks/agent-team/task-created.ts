@@ -40,15 +40,16 @@
  *     | CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1 npx tsx hooks/agent-team/task-created.ts
  */
 
+import { defineHook, hookExit, kernelStdin } from "../../src/runtime/hooks/hook-io.js";
 import * as fs from "fs";
 import * as path from "path";
 import * as readline from "readline";
-import { resolveGuildRoot } from "../lib/guild-root.js";
-import { markLaneInProgress } from "../lib/run-state.js";
-import { emitBusEvent } from "../lib/bus-emit.js";
-import { authorizeHookWrite, formatBindingRejected } from "../lib/hook-binding.js";
+import { resolveGuildRoot } from "../../src/domains/state/index.js";
+import { markLaneInProgress } from "../../src/domains/lifecycle/index.js";
+import { emitBusEvent } from "../../src/domains/dispatch/index.js";
+import { authorizeHookWrite, formatBindingRejected } from "../../src/runtime/hooks/hook-binding.js";
 // T10 (KTD23/R45): the layout bootstrap, fail-open wrapper for hook entries.
-import { ensureStorageLayout } from "../lib/ensure-layout.js";
+import { ensureStorageLayout } from "../../src/runtime/hooks/ensure-layout.js";
 import { durableGuildDir } from "../../src/domains/state";
 
 // ── Types ──────────────────────────────────────────────────────────────────
@@ -68,7 +69,7 @@ interface TaskCreatedPayload {
 
 function die(reason: string): never {
   process.stderr.write(`[task-created] BLOCKED: ${reason}\n`);
-  process.exit(1);
+  hookExit(1);
 }
 
 function warn(msg: string): void {
@@ -115,14 +116,19 @@ async function main(): Promise<void> {
   const agentTeamEnabled = process.env["CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS"] === "1";
   if (!agentTeamEnabled) {
     // No-op: feature not enabled
-    process.exit(0);
+    hookExit(0);
   }
 
   // Read JSON payload from stdin
-  const rl = readline.createInterface({ input: process.stdin });
+  const fromKernel = kernelStdin();
   const lines: string[] = [];
-  for await (const line of rl) {
-    lines.push(line);
+  if (fromKernel !== null) {
+    lines.push(fromKernel);
+  } else {
+    const rl = readline.createInterface({ input: process.stdin });
+    for await (const line of rl) {
+      lines.push(line);
+    }
   }
   const raw = lines.join("\n").trim();
 
@@ -179,7 +185,7 @@ async function main(): Promise<void> {
   // ── Seed run-state in_progress (ADR-RE-1 dispatch seam) ──────────────────
   // TaskCreated is the closest hook-layer observable to a lane dispatch.
   // There is no "TaskStarted" event, so this is the best proxy available.
-  // The agent-team launcher (scripts/agent-team-launcher.ts) MUST ALSO call
+  // The agent-team launcher (src/runtime/cli/agent-team-launcher.ts) MUST ALSO call
   // `markLaneInProgress` per specialist pane before spawning so the transition
   // is seeded from the launch side (launcher owns the authoritative write;
   // this hook-side write is the earliest observable hook checkpoint).
@@ -238,12 +244,16 @@ async function main(): Promise<void> {
   process.stderr.write(
     `[task-created] OK: task "${taskId}" owned by "${owner}" passed all validations.\n`
   );
-  process.exit(0);
+  hookExit(0);
 }
 
-main().catch((err: unknown) => {
-  process.stderr.write(
-    `[task-created] FATAL: ${err instanceof Error ? err.message : String(err)}\n`
-  );
-  process.exit(1);
+export const hook = defineHook({
+  name: "task-created",
+  main,
+  fatal: (err: unknown) => {
+    process.stderr.write(
+      `[task-created] FATAL: ${err instanceof Error ? err.message : String(err)}\n`
+    );
+    hookExit(1);
+  },
 });

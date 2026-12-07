@@ -6,12 +6,10 @@
  * reorg can move internals without breaking existing script paths.
  */
 
-import { runFederatedQueryCli } from "../../src/domains/state";
+import { runFederatedQueryCli } from "../../src/runtime/cli/workspace-federated-query";
 
-export {
-  federatedQuery,
-  runFederatedQueryCli,
-} from "../../src/domains/state";
+export { federatedQuery } from "../../src/domains/state";
+export { runFederatedQueryCli } from "../../src/runtime/cli/workspace-federated-query";
 
 if (require.main === module) {
   runFederatedQueryCli();

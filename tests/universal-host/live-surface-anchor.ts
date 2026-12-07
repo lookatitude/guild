@@ -187,7 +187,7 @@ export const PLUGIN_ROOT = path.resolve(__dirname, "../..");
  * the §"Close requires review + verify-done" contract — a build run must pass
  * guild:review + guild:verify-done before close, resuming is not a shortcut
  * past a skipped gate — plus the code-not-prose enforcement pointer at the new
- * `hooks/lib/lifecycle-gate.ts` (the active UserPromptSubmit gate and the
+ * `src/runtime/hooks/lifecycle-gate.ts` (the active UserPromptSubmit gate and the
  * close-time Stop backstop), their override/threshold semantics, and the two
  * honestly-stated known gaps. `skill-src/skill-registry.json` re-extracted in
  * the SAME commit (all 5 wave-2 skills round-trip byte-identical).
@@ -212,14 +212,14 @@ export const PLUGIN_ROOT = path.resolve(__dirname, "../..");
  * DELIBERATE skill-surface change, two files:
  *   (a) `skills/meta/execute-plan/SKILL.md` §"Backend + routing (summary)" cmux
  *       obligation (a) now WIRES the cmux dispatch-receipt CLI
- *       (`scripts/lib/host/pane-dispatch-trace.ts`) as the executable form of
+ *       (`src/domains/dispatch/backends/pane-dispatch-trace.ts`) as the executable form of
  *       "the dispatch records the launcher would have" — removing the
  *       manual-lead-invocation limitation (G6a).
  *   (d) `skills/meta/codex-review/SKILL.md` §"Cap handling"/"Trail format"/
  *       "Output shape" now name the two codex-review cap TERMINAL states —
  *       `cap-pushback-recorded` ("cap + reasoned pushback recorded") and
  *       `cap-verification-only` ("verification-only round beyond cap") — matching
- *       the two new clean terminals in `scripts/verify-codex-review-trail.ts`
+ *       the two new clean terminals in `src/runtime/cli/verify-codex-review-trail.ts`
  *       (G6d).
  * `skill-src/skill-registry.json` was re-extracted in the SAME commit
  * (extractSkillV1 → all 5 WAVE2 skills round-trip byte-identical via
@@ -243,7 +243,7 @@ export const PLUGIN_ROOT = path.resolve(__dirname, "../..");
  *   (b) `skills/meta/reflect/SKILL.md` §Input now names summary.md's new
  *       `## Sink audit` section + `backend_degradations`/`tier_violations`/
  *       `untiered_dispatches` frontmatter (produced by trace-summarize.ts via
- *       `scripts/lib/run-sinks.ts`) as a first-class reflection signal.
+ *       `src/domains/telemetry/analysis/run-sinks.ts`) as a first-class reflection signal.
  * `skill-src/skill-registry.json` was re-extracted in the SAME commit
  * (extractSkillV1 → all 5 WAVE2 skills round-trip byte-identical; only the
  * verify-done `body` changed — reflect is not a registry skill). `commands/**`
@@ -274,8 +274,8 @@ export const PLUGIN_ROOT = path.resolve(__dirname, "../..");
  *        REACHABLE: registered in plugin.json `agents[]` (the host's dispatch
  *        surface), carried in `guild.inventory.json`, named as the executor by
  *        `skills/knowledge/learn-graph/SKILL.md`, and bound to
- *        `scripts/lib/capability/context-manager-contract.ts` by the F5 suite
- *        (`scripts/lib/capability/context-manager-contract.test.ts` asserts the
+ *        `src/domains/config/capability/context-manager-contract.ts` by the F5 suite
+ *        (`src/domains/config/capability/context-manager-contract.test.ts` asserts the
  *        frontmatter `tools:`/`name:`/`model:` ARE the contract's values).
  *        `check-roster-consistency` green.
  *   The `.claude-plugin/**` FILE SET is UNCHANGED (still exactly the two
@@ -654,7 +654,13 @@ export const RATIFIED_TREES: Readonly<Record<string, string>> = Object.freeze({
   // Hardened the same day: the token sits in single quotes (nothing in a root is evaluated), the
   // non-substituting fallback reads ${CLAUDE_PLUGIN_ROOT-}, and the whole path is double-quoted.
   // Prose mentions of the root (not executed) keep the bare ${CLAUDE_PLUGIN_ROOT} token.
-  commands: "5aa9dc061a8476b488089d27c4458069dfcf84e4",
+  // Re-ratified 2026-12-04 (3.4.0 Run view and lifetime): maintain's `gc` row runs the
+  // lifetime sweep (`guild run sweep`), from the run-view core commit ec62fd13, which left
+  // this pin stale. Same tree as origin/next. ANTI-VACUITY: SC-W2-5, SC-W3-6(A) and
+  // check-surface-pins were RED.
+  // Re-ratified 2026-12-05 (3.4.0 Intake gate): the seven phase commands' run-start
+  // comment now also says to append --session <token> from the guild-session block.
+  commands: "4c1b1456fd85fbd35484e236dffbf0d60f4fd73f",
   // Re-ratified 2026-09-14 (T01 pattern lock): using-guild absorbed the principles
   // body, the glossary one-liner and "bare /guild is T0" (KTD25); no other skill changed.
   // Re-ratified 2026-09-14 (T03 skills fold): 17 indexed assemblers + references/ chapters,
@@ -756,7 +762,61 @@ export const RATIFIED_TREES: Readonly<Record<string, string>> = Object.freeze({
   // entry re-extracted (byte-identical round-trip). ANTI-VACUITY: check-surface-pins was RED.
   // Re-ratified 2026-11-27 (#289, plugin-root resolution): DELIBERATE mechanical rewrite of the (see commands above; skills tree: same change)
   // Re-ratified 2026-11-28 (merge of next into #322): W04 plan text + #289 rewrite combined; team-compose bind line moved to the canonical root form.
-  skills: "0d0c80b83005ce0669210a3b01b15c895b16d769",
+  // Re-ratified 2026-12-04 (3.4.0 Capabilities): create-skill gains the tool chapter
+  // (references/tool.md) and its Tool mode / same-session loading sections. The indexed
+  // list stays at 17. ANTI-VACUITY: SC-W2-5, SC-W3-6(B) and check-surface-pins were RED.
+  // Re-ratified 2026-12-04 (3.4.0 Run view and lifetime): evolve's `gc` row runs
+  // `guild run sweep` (ec62fd13), and execute-plan's resume chapter goes through
+  // `guild run continue`: the continuation's replay, inherited lanes and gates, rerun and
+  // resumable lanes, renewed approval, and dead-lane checkpoints read from the parked run.
+  // skill-src execute-plan entry re-extracted (byte-identical round-trip). ANTI-VACUITY:
+  // SC-W2-5, SC-W3-6(B) and check-surface-pins were RED.
+  // Re-ratified 2026-12-04 (3.4.0 run lifetime core): evolve's `gc` row names the lifetime sweep.
+  // ANTI-VACUITY: SC-W3-6(B) and check-surface-pins were RED on PR #363.
+  // Re-ratified 2026-12-04 (3.4.0 Knowledge core): wiki-ingest and reflect name the one
+  // journaled wiki write operation (scripts/wiki-write.ts) and the lessons it records.
+  // ANTI-VACUITY: SC-W2-5, SC-W3-6(B) and check-surface-pins were RED.
+  // Re-ratified 2026-12-04 (3.4.0 Knowledge core, indexes deleted): wiki-query,
+  // query-modes and wiki-revert stop naming the deleted wiki-recall path and BM25 index.
+  // ANTI-VACUITY: SC-W2-5, SC-W3-6(B) and check-surface-pins were RED.
+  // Re-ratified 2026-12-04 (3.4.0 authorization gates, merged with next): specialist recipes
+  // write deliverables under lanes/<lane-id>/<kind>/; execute-plan dispatch.md gains R6 and
+  // names the dispatch integrity gate. ANTI-VACUITY: check-surface-pins and SC-W3-6(B) were RED.
+  // Re-ratified 2026-12-05 (3.4.0 run lineage merged with next): the union of both trees above.
+  // ANTI-VACUITY: check-surface-pins and SC-W3-6(B) were RED against both prior pins.
+  // Re-ratified 2026-12-05 (3.4.0 run gates): review, quality and verify-done take a
+  // `guild gate inputs` manifest and end in strict verdict lines; verify-done names its
+  // checks. skill-src review entry re-extracted (byte-identical round-trip).
+  // ANTI-VACUITY: check-surface-pins was RED (registry_stale review, tree_pin_stale skills).
+  // Re-ratified 2026-12-05 (3.4.0 run lineage merged with run gates): the union of both trees above.
+  // ANTI-VACUITY: check-surface-pins and SC-W3-6(B) were RED against both prior pins.
+  // Re-ratified 2026-12-05 (3.4.0 run lineage): team-compose lists the plan as an input of
+  // the team approval, which `team-decide record` records with the plan's and team plan's digests.
+  // Re-ratified 2026-12-06 (3.4 knowledge move): recall, fs-scanner and the dispatch
+  // table name the src/runtime/cli and src/runtime/mcp/knowledge paths.
+  // ANTI-VACUITY: check-surface-pins and SC-W3-6(B) were RED against the prior pin.
+  // Re-ratified 2026-12-06 (3.4 review move): the codex-review reference and its
+  // scenarios name src/runtime/cli/verify-codex-review-trail.ts.
+  // ANTI-VACUITY: check-surface-pins and SC-W3-6(B) were RED against the prior pin.
+  // Re-ratified 2026-12-06 (3.4 evolve move): evolve, plan and the explore/define chapters
+  // name the src/domains/evolve subfolders, src/domains/lifecycle/documents and src/runtime/cli.
+  // ANTI-VACUITY: check-surface-pins and SC-W3-6(B) were RED against the prior pin.
+  // Re-ratified 2026-12-06 (3.4 residue move merged over the teams move): skill references
+  // name the teams, config, security and runtime/cli homes of the moved files.
+  // ANTI-VACUITY: check-surface-pins and SC-W3-6(B) were RED against the prior pin.
+  // Re-ratified 2026-12-06 (3.4 dispatch move, over the residue merge): execute-plan and
+  // team-compose name the src/domains/dispatch, kernel/ports and runtime/cli paths.
+  // ANTI-VACUITY: check-surface-pins and SC-W3-6(B) were RED against the prior pin.
+  // Re-ratified 2026-12-07 (3.4 lifecycle move, over the dispatch merge): skill references
+  // name the src/domains/lifecycle, runtime/hooks and runtime/cli homes of the moved files.
+  // ANTI-VACUITY: check-surface-pins and SC-W3-6(B) were RED against the prior pin.
+  // Re-ratified 2026-12-07 (3.4 distribution move, over the lifecycle merge): the evolve
+  // skill spawns the compiled runtime/scripts/description-optimizer.js.
+  // ANTI-VACUITY: check-surface-pins and SC-W3-6(B) were RED against the prior pin.
+  // Re-ratified 2026-12-07 (3.4 final sweep): skill references name the src/ homes of the
+  // retired scripts/lib, hooks/lib and mcp-servers files.
+  // ANTI-VACUITY: check-surface-pins and SC-W3-6(B) were RED against the prior pin.
+  skills: "57a22b6ef9180c06997aed005f6e3c899b852d9b",
 });
 
 /** Version-stripped content hashes for the two release-tolerant manifests. */

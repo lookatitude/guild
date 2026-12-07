@@ -1,10 +1,10 @@
 /**
  * hooks/__tests__/run-trace.test.ts
  *
- * TDD — written before hooks/lib/run-trace.ts (Lane B3 / SC-B + SC-G).
+ * TDD — written before src/runtime/hooks/run-trace.ts (Lane B3 / SC-B + SC-G).
  *
  * Covers the three B3 deliverables against the B1 run-lifecycle contract
- * (.guild/.../run-lifecycle-contract.md) + B2's lib (scripts/lib/run-lifecycle.ts):
+ * (.guild/.../run-lifecycle-contract.md) + B2's lib (src/domains/lifecycle/runs/record/run-lifecycle.ts):
  *
  *   1. run_started / run_closed guild.trace_event.v1 lines land in
  *      <runDir>/logs/v1.4-events.jsonl (the contract's terminal_trace_event.log_ref).
@@ -34,9 +34,9 @@ import {
   writeSkippedFiles,
   resolveRunIdForTrace,
   type SkippedFileEntry,
-} from "../lib/run-trace";
+} from "../../src/runtime/hooks/run-trace";
 // T3b §5: sentinel assertions go through the INTAKE surface, never a writer.
-import { locateCandidateRunId } from "../lib/hook-binding";
+import { resolveHookRunId } from "../../src/runtime/hooks/hook-binding";
 
 // B2's lib — the real spine we wire into.
 import {
@@ -44,20 +44,20 @@ import {
   createRealEnv,
   readRecordStatusRuns,
   readResolvedSettingsSnapshot,
-} from "../../scripts/lib/run-lifecycle";
+} from "../../src/domains/lifecycle";
 
 // Imported from the ORIGINAL declaring module (not the scripts/lib/
 // runstart-preflight.ts `export *` shim) so jest.spyOn can replace the
 // function in place — spying on a re-exported star-binding hits TS's
 // getter-only __createBinding indirection and throws "Cannot redefine
 // property" under ts-jest (no babel-jest hoisting in this project's jest
-// config). hooks/lib/run-trace.ts's own `export *` chain re-reads this same
+// config). src/runtime/hooks/run-trace.ts's own `export *` chain re-reads this same
 // module's exports object on every call, so the spy is visible end-to-end.
 import * as runstartPreflightOriginal from "../../src/domains/lifecycle";
 
 // Shared js-yaml frontmatter parser (OD-3 compliant) — read run.yaml fields by
 // parsing the document instead of hand-rolled line-anchored regex assertions.
-import { parseYaml } from "../../scripts/lib/frontmatter";
+import { parseYaml } from "../../src/domains/state/index";
 import {
   compareCheckpointToJournal,
   defaultJournalIo,
@@ -99,8 +99,8 @@ function startedRun(root: string, runClass: "full" | "lightweight"): string {
 // run id, so these tests read the minted record back to SIMULATE the caller
 // that was handed the nonce at run start (the guard itself never does this).
 // eslint-disable-next-line @typescript-eslint/no-var-requires
-const { loadRunBinding } = require("../../scripts/lib/run-binding") as
-  typeof import("../../scripts/lib/run-binding");
+const { loadRunBinding } = require("../../src/domains/lifecycle") as
+  typeof import("../../src/domains/lifecycle");
 const refOf = (r: string, id: string): string =>
   loadRunBinding({ root: r, run_id: id })!.binding_ref;
 
@@ -328,7 +328,7 @@ describe("run-trace lib (Lane B3)", () => {
         checkpointWrite.mockRestore();
       }
       expect(runId).not.toBeNull();
-      expect(fs.readFileSync(path.join(root, ".guild", "runs", "current-run-id"), "utf8")).toBe(runId);
+      expect(fs.existsSync(path.join(root, ".guild", "runs", "current-run-id"))).toBe(false);
       const receipts = path.join(root, ".guild", "runs", runId as string, "receipts");
       const scan = scanReceiptJournal(path.join(receipts, "journal.jsonl"));
       expect(scan.records).toHaveLength(1);
@@ -885,9 +885,9 @@ describe("run-trace lib (Lane B3)", () => {
 
   // ── recordPhase (T0 — join-path phase writer) ───────────────────────────────
   //
-  // F5 coverage: `recordPhase` in hooks/lib/run-trace.ts was uncovered.
+  // F5 coverage: `recordPhase` in src/runtime/hooks/run-trace.ts was uncovered.
   // The moduleNameMapper in hooks/package.json already handles the
-  // ../../scripts/lib/run-lifecycle.js transitive import (^(\\.{1,2}/.*)\\.js$ → $1),
+  // ../../src/domains/lifecycle/runs/record/run-lifecycle.ts transitive import (^(\\.{1,2}/.*)\\.js$ → $1),
   // so no resolver fix is needed — these tests exercise the function directly
   // under ts-jest in the hooks jest project.
 
@@ -1003,88 +1003,34 @@ describe("run-trace lib (Lane B3)", () => {
     });
   });
 
-  // ── #13 — startRun self-heals a STALE prior open run ───────────────────────
-  describe("#13 — startRun finalizes a stale prior open run (interrupted-session self-heal)", () => {
-    // Grace = resolveHeartbeatTimeoutMs(root,"powerful") × 3 = 20min × 3 = 60min
-    // (no settings.json in temp root → powerful tier default). Age past it to abandon.
-    const ABANDONED_MS = 61 * 60 * 1000;
-    const runRel = (r: string, id: string, rel: string) =>
-      path.join(r, ".guild", "runs", id, rel);
+  // ── A start writes no run pointer and closes no previous run ───────────────
+  describe("a start writes no per-root run pointer and leaves a previous run alone (the sweep owns idle runs)", () => {
+    const runRel = (r: string, id: string, rel: string) => path.join(r, ".guild", "runs", id, rel);
     const statusOf = (r: string, id: string) =>
       (runYamlFields(fs.readFileSync(runRel(r, id, "run.yaml"), "utf8")) ?? {})["status"];
 
-    /** Backdate the run's TRACE files (not the heartbeat surface) to age it. */
-    function backdateTrace(r: string, id: string, ageMs: number): void {
-      const t = (Date.now() - ageMs) / 1000;
-      for (const rel of ["logs/v1.4-events.jsonl", "events.ndjson", "run.yaml"]) {
-        const p = runRel(r, id, rel);
-        if (fs.existsSync(p)) fs.utimesSync(p, t, t);
+    it("two starts give two open runs, and neither writes .guild/runs/current-run-id", () => {
+      const prior = startedRun(root, "full");
+      const t = (Date.now() - 24 * 60 * 60 * 1000) / 1000;
+      for (const rel of ["logs/v1.4-events.jsonl", "run.yaml"]) {
+        if (fs.existsSync(runRel(root, prior, rel))) fs.utimesSync(runRel(root, prior, rel), t, t);
       }
-    }
-
-    it("REWORK F1: an ABANDONED open prior run is REFUSED (left open) — the janitor holds no caller nonce; the new run still starts", () => {
-      // CORRECTED (rework F1): the self-heal janitor previously finalized the
-      // orphan by letting the guard recover the nonce from the orphan's own
-      // binding.json — the exact fail-open escape T3B-R1-F1 closed. The
-      // janitor's process holds NO caller-presented nonce for the prior run,
-      // so the close is now refused (binding_rejected) and the orphan is
-      // honestly left open. Orphan finalization needs an authorized channel
-      // (T3-core follow-up) — never nonce recovery.
-      const prior = startedRun(root, "full"); // status:open, sentinel -> prior
-      expect(statusOf(root, prior)).toBe("open");
-      backdateTrace(root, prior, ABANDONED_MS);
-
       const next = startRunOnly(root, resolveHost, { command: "/guild:evolve" }) as string;
       expect(next).toBeTruthy();
       expect(next).not.toBe(prior);
-
-      // prior is NOT closed (fail closed, no write) — no provenance minted.
       expect(statusOf(root, prior)).toBe("open");
       expect(fs.existsSync(runRel(root, prior, "provenance.json"))).toBe(false);
-      // and the new run is open and owns the sentinel — asserted through the
-      // INTAKE surface (locateCandidateRunId), since resolveRunIdForTrace is
-      // env-only under T3b §5 and never reads a sentinel.
       expect(statusOf(root, next)).toBe("open");
-      expect(locateCandidateRunId(root)?.run_id).toBe(next);
-      expect(resolveRunIdForTrace(root, {})).toBeNull();
+      expect(fs.existsSync(path.join(root, ".guild", "runs", "current-run-id"))).toBe(false);
+      expect(fs.existsSync(path.join(root, ".guild", "current-run-id"))).toBe(false);
+      // Outside a session, no run is resolved from the root: neither open run is "current".
+      expect(resolveHookRunId(root, {})).toBeUndefined();
     });
 
-    it("ANTI-VACUITY: a FRESH open prior run is LEFT OPEN — an active run is never closed", () => {
-      const prior = startedRun(root, "full"); // just started → live (not backdated)
-      const next = startRunOnly(root, resolveHost, { command: "/guild:evolve" }) as string;
-      expect(next).not.toBe(prior);
-      expect(statusOf(root, prior)).toBe("open");
-    });
-
-    it("ANTI-VACUITY (the risky case): stale TRACE mtimes but a FRESH structured heartbeat → LEFT OPEN", () => {
+    it("the lightweight path records and closes its own run and leaves the previous one open", () => {
       const prior = startedRun(root, "full");
-      // age the top-level trace files well past the grace window…
-      backdateTrace(root, prior, ABANDONED_MS);
-      // …but the run has a LIVE lane: write a fresh in-progress/<specialist> heartbeat.
-      const hbDir = runRel(root, prior, "in-progress");
-      fs.mkdirSync(hbDir, { recursive: true });
-      fs.writeFileSync(
-        path.join(hbDir, "backend.json"),
-        JSON.stringify({ timestamp: new Date().toISOString() }),
-      );
-
-      const next = startRunOnly(root, resolveHost, { command: "/guild:evolve" }) as string;
-      expect(next).not.toBe(prior);
-      // the heartbeat surface proves liveness → the run must NOT be finalized
-      expect(statusOf(root, prior)).toBe("open");
-    });
-
-    it("REWORK F1: the lightweight path also REFUSES the orphan close (no caller nonce) but records its own run", () => {
-      const prior = startedRun(root, "full");
-      backdateTrace(root, prior, ABANDONED_MS);
-      const statusRun = startAndCloseRun(root, resolveHost, {
-        command: "/guild:status",
-        run_class: "lightweight",
-      }) as string;
+      const statusRun = startAndCloseRun(root, resolveHost, { command: "/guild:status", run_class: "lightweight" }) as string;
       expect(statusRun).toBeTruthy();
-      // The orphan stays open (fail closed) — but the lightweight run ITSELF
-      // closed fine via its mint-origin nonce (anti-vacuity: the refusal is
-      // specific to the foreign run, not a broken close path).
       expect(statusOf(root, prior)).toBe("open");
       expect(statusOf(root, statusRun)).toBe("closed");
     });

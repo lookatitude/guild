@@ -4,7 +4,7 @@
  *
  * Reads a run's event log — canonical .guild/runs/<run-id>/logs/v1.4-events.jsonl
  * first, legacy .guild/runs/<run-id>/events.ndjson fallback (see
- * scripts/lib/run-events.ts) — and writes a structured summary.md.
+ * src/domains/telemetry/trace/run-events.ts) — and writes a structured summary.md.
  * Called by hooks/maybe-reflect.ts when a reflection is warranted.
  *
  * Usage:
@@ -28,21 +28,21 @@
 
 import * as fs from "fs";
 import * as path from "path";
-import { loadRunEvents, RunEvent } from "./lib/run-events";
+import { loadRunEvents, RunEvent } from "../src/domains/telemetry/index";
 import {
   loadRunSinks,
   renderSinkAuditSection,
   sinkAuditFrontmatterLines,
   sinkAuditReflectionHint,
   type RunSinkAudit,
-} from "./lib/run-sinks";
-import { durableGuildDir } from "./lib/state/storage";
-import { ensureStorageLayout } from "./lib/state/ensure-storage-layout";
+} from "../src/domains/telemetry";
+import { durableGuildDir, guardRunWrite } from "../src/domains/state";
+import { ensureStorageLayout } from "../src/domains/state/index";
 
 // ── Types ──────────────────────────────────────────────────────────────────
 
 /**
- * The fields this module reads, all optional (matches scripts/lib/run-events.ts's
+ * The fields this module reads, all optional (matches src/domains/telemetry/trace/run-events.ts's
  * RunEvent — the canonical log interleaves hook-mirror lines with
  * guild.trace_event.v1 lines that carry none of these fields; every access
  * below is defensive/undefined-safe, same as before this module read events
@@ -80,10 +80,10 @@ type TelemetryEvent = RunEvent;
  * as an "unmeasured" sentinel on `status:"err"` rows, not a real duration.
  *
  * `hook_name` bridges to `tool` for `hook_event` rows so a canonical
- * `hook_event status:"err"` (e.g. hooks/lib/context-compliance.ts) is
+ * `hook_event status:"err"` (e.g. src/domains/lifecycle/runs/record/context-compliance.ts) is
  * visible in buildTimeline() the same way a `tool_call` error is, keeping
  * the Timeline and the frontmatter error count in agreement. Mirrors
- * src/runtime/mcp/guild-telemetry/index.ts's normalizeEvent — the same fix
+ * src/runtime/mcp/telemetry/index.ts's normalizeEvent — the same fix
  * already shipped there for this issue's sibling MCP-query symptom.
  */
 function normalizeEvent(raw: TelemetryEvent): TelemetryEvent {
@@ -443,7 +443,7 @@ function computeStats(runId: string, events: TelemetryEvent[]): RunStats {
 
   // Specialists: alphabetically sorted, non-empty values
   const specialists = Array.from(
-    new Set(events.map((e) => e.specialist).filter(Boolean))
+    new Set(events.map((e) => e.specialist).filter((s): s is string => Boolean(s)))
   ).sort();
 
   // Tool counts: exclude empty-tool entries (SubagentStop), sort by count desc then alpha
@@ -495,7 +495,7 @@ function computeStats(runId: string, events: TelemetryEvent[]): RunStats {
   // denominator was every line, so a verdict-less event silently scored as a
   // success — an undefined verdict (canonical status:"n/a"/"escalated", a
   // guild.trace.*.v1 line) belongs in NEITHER the numerator nor the
-  // denominator (mirrors mcp-servers/guild-telemetry). #76 makes that worse by
+  // denominator (mirrors src/runtime/mcp/telemetry). #76 makes that worse by
   // putting one dispatch receipt per lane on the log: a pane-only run would
   // read `ok_rate: 1` having verified nothing, and any mixed run's rate would
   // be diluted upward by its own receipts.
@@ -776,60 +776,62 @@ function buildSummary(
 
 // ── Main ───────────────────────────────────────────────────────────────────
 
+/**
+ * Summarize one run into its summary.md. Throws when the run has no event log.
+ * The hook that reflects on a finished run calls this directly; the CLI below
+ * is the same function behind argv.
+ */
+export function summarizeRun(runId: string, cwdArg: string, outArg?: string): { outFile: string; parseErrors: number } {
+  ensureStorageLayout(cwdArg, { detectOnly: true });
+  const cwd = path.resolve(cwdArg);
+  const runDir = path.join(durableGuildDir(cwd), "runs", runId);
+  const outFile = outArg ? path.resolve(outArg) : path.join(runDir, "summary.md");
+
+  // Canonical logs/v1.4-events.jsonl first, legacy events.ndjson fallback.
+  const { events, source, filePath, parseErrors } = loadRunEvents(runDir);
+  if (source === "none") {
+    throw new Error(`no event log found for run ${runId} (looked for ${filePath} and ${path.join(runDir, "events.ndjson")})`);
+  }
+
+  // rf-wi-02: the dispatch-integrity sinks live OUTSIDE the event log (their own
+  // frozen-vocabulary jsonl), so they are read separately and folded in.
+  const sinkAudit = loadRunSinks(runDir);
+
+  // Normalize canonical status/latency_ms onto ok/ms first (src/domains/telemetry/trace/run-events.ts
+  // leaves shape interpretation to the caller; see normalizeEvent above).
+  const summary = buildSummary(runId, events.map(normalizeEvent), sinkAudit);
+  guardRunWrite(outFile, () => {
+    fs.mkdirSync(path.dirname(outFile), { recursive: true });
+    fs.writeFileSync(outFile, summary, "utf8");
+  });
+  return { outFile, parseErrors };
+}
+
 function main(): void {
   ensureStorageLayout(process.cwd(), { detectOnly: true });
   const args = process.argv.slice(2);
   const { runId, cwd: cwdArg, out: outArg } = parseArgs(args);
 
-  // Validate --run-id
   if (!runId) {
     process.stderr.write("[trace-summarize] ERROR: --run-id <id> is required\n");
     process.exit(1);
   }
 
-  // Resolve paths
-  const cwd = path.resolve(cwdArg);
-  const runDir = path.join(durableGuildDir(cwd), "runs", runId);
-  const defaultOut = path.join(runDir, "summary.md");
-  const outFile = outArg ? path.resolve(outArg) : defaultOut;
-
-  // Load events: canonical logs/v1.4-events.jsonl first, legacy events.ndjson fallback.
-  const { events, source, filePath, parseErrors } = loadRunEvents(runDir);
-
-  // Validate an event log was found
-  if (source === "none") {
-    process.stderr.write(
-      `[trace-summarize] ERROR: no event log found for run ${runId} ` +
-        `(looked for ${filePath} and ${path.join(runDir, "events.ndjson")})\n`
-    );
+  let result: { outFile: string; parseErrors: number };
+  try {
+    result = summarizeRun(runId, cwdArg, outArg ?? undefined);
+  } catch (err) {
+    process.stderr.write(`[trace-summarize] ERROR: ${err instanceof Error ? err.message : String(err)}\n`);
     process.exit(1);
   }
-
-  if (parseErrors > 0) {
-    process.stderr.write(
-      `[trace-summarize] WARN: ${parseErrors} line(s) failed to parse and were skipped\n`
-    );
+  if (result.parseErrors > 0) {
+    process.stderr.write(`[trace-summarize] WARN: ${result.parseErrors} line(s) failed to parse and were skipped\n`);
   }
-
-  // rf-wi-02: read the dispatch-integrity sinks from the SAME run dir. They live
-  // OUTSIDE the event log (their own frozen-vocabulary jsonl), so they are read
-  // separately from `events` and folded into the summary — see run-sinks.ts.
-  const sinkAudit = loadRunSinks(runDir);
-
-  // Build summary — normalize canonical status/latency_ms onto ok/ms first
-  // (scripts/lib/run-events.ts intentionally leaves shape interpretation to
-  // the caller; see normalizeEvent's docstring above).
-  const summary = buildSummary(runId, events.map(normalizeEvent), sinkAudit);
-
-  // Write output
-  const outDir = path.dirname(outFile);
-  fs.mkdirSync(outDir, { recursive: true });
-  fs.writeFileSync(outFile, summary, "utf8");
-
-  process.stderr.write(
-    `[trace-summarize] wrote summary for run ${runId} → ${outFile}\n`
-  );
+  process.stderr.write(`[trace-summarize] wrote summary for run ${runId} → ${result.outFile}\n`);
   process.exit(0);
 }
 
-main();
+// Gated on the entry basename: this module is also bundled into the hook bundle.
+if (require.main === module && /^trace-summarize\.[cm]?[jt]s$/.test((process.argv[1] ?? "").split(/[\\/]/).pop() ?? "")) {
+  main();
+}

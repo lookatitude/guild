@@ -37,7 +37,7 @@
 
 import { readFileSync, existsSync } from "node:fs";
 import { validateGuildTraceEvent } from "../src/domains/telemetry";
-import { ensureStorageLayout } from "./lib/state/ensure-storage-layout";
+import { ensureStorageLayout } from "../src/domains/state/index";
 
 // ──────────────────────────────────────────────────────────────────────────
 // Closed enums — copied verbatim from `guild-benchmark/plans/v1.4-jsonl-schema.md`.
@@ -556,7 +556,7 @@ export function validateEvent(parsed: unknown): ValidationResult {
   }
   const o = parsed as Record<string, unknown>;
 
-  // Family 0 — the two frozen lifecycle markers emitted by hooks/lib/run-trace.ts
+  // Family 0 — the two frozen lifecycle markers emitted by src/runtime/hooks/run-trace.ts
   // into this exact mixed log. Keep the member set closed: a marker that grows an
   // unreviewed field is not silently admitted to the public run record.
   if (o.schema_version === "guild.trace_event.v1") {

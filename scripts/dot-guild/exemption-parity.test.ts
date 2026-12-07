@@ -59,8 +59,8 @@ interface Representative {
 // silent reorder/miscount between this list and the source array).
 const REPRESENTATIVES: Representative[] = [
   { rel: "benchmark/fixtures/exemption-parity-tmp/.guild/wiki/foo.md", scratch: true },
-  { rel: "mcp-servers/guild-memory/fixtures/alt-repo/.guild/wiki/only-page.md" },
-  { rel: "mcp-servers/guild-telemetry/fixtures/.guild/runs/run-alpha/events.ndjson" },
+  { rel: "src/runtime/mcp/knowledge/fixtures/alt-repo/.guild/wiki/only-page.md" },
+  { rel: "src/runtime/mcp/telemetry/fixtures/.guild/runs/run-alpha/events.ndjson" },
   { rel: "tests/dot-guild/fixtures/scrub/run-with-flag/.guild/runs/run-with-flag/events.ndjson" },
   { rel: "tests/wiki-lint/fixtures/exemption-parity-tmp/.guild/wiki/foo.md", scratch: true },
   {

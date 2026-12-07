@@ -14,6 +14,7 @@
  */
 
 import { describe, it, expect, beforeEach, afterEach } from "bun:test";
+import { isGateEnvelope } from "../prompt-gate";
 import { spawnSync } from "child_process";
 import * as path from "path";
 import * as fs from "fs";
@@ -111,7 +112,7 @@ describe("check-skill-coverage.sh — runtime template-coverage check", () => {
    * delegates to `hooks/dist/lifecycle-gate.js`. These tests pin the SHELL
    * wiring (delegation happens, the block envelope is the only stdout, the
    * nudge is short-circuited, absence degrades to silence). The gate's own
-   * detection logic is covered in `hooks/lib/__tests__/lifecycle-gate.test.ts`.
+   * detection logic is covered in `src/runtime/hooks/lifecycle-gate.test.ts`.
    */
   describe("lifecycle-gate delegation (issue #59)", () => {
     let workRoot: string;
@@ -122,7 +123,6 @@ describe("check-skill-coverage.sh — runtime template-coverage check", () => {
     function seedDriftingRun(): void {
       runDir = path.join(workRoot, ".guild", "runs", RUN_ID);
       fs.mkdirSync(path.join(runDir, "logs"), { recursive: true });
-      fs.writeFileSync(path.join(workRoot, ".guild", "runs", "current-run-id"), RUN_ID);
       fs.writeFileSync(
         path.join(workRoot, ".guild", "settings.json"),
         JSON.stringify({ defaults: { lifecycle_gate: { adhoc_activity_threshold: 3 } } }),
@@ -142,7 +142,7 @@ describe("check-skill-coverage.sh — runtime template-coverage check", () => {
       );
       // Real v1.4 trace lines, written in the on-disk format post-tool-use.ts emits.
       // Timestamps must be RECENT: the gate only blocks on CURRENT drift
-      // (hooks/lib/lifecycle-gate.ts isDriftCurrent), so a fixed historical
+      // (src/runtime/hooks/lifecycle-gate.ts isDriftCurrent), so a fixed historical
       // epoch would make this fixture look like an abandoned run.
       const base = Date.now() - 60_000;
       const lines: string[] = [];
@@ -178,6 +178,7 @@ describe("check-skill-coverage.sh — runtime template-coverage check", () => {
       // outright, because mixing plain text into the JSON would corrupt it.
       const { exitCode, stdout } = runScript("keep editing the pytorch training pipeline", {
         GUILD_CWD: workRoot,
+        GUILD_RUN_ID: RUN_ID,
       });
       expect(exitCode).toBe(0);
       const parsed = JSON.parse(stdout) as { decision: string; reason: string };
@@ -199,6 +200,7 @@ describe("check-skill-coverage.sh — runtime template-coverage check", () => {
       seedDriftingRun();
       const { exitCode, stdout } = runScript("keep going [guild:gate-override]", {
         GUILD_CWD: workRoot,
+        GUILD_RUN_ID: RUN_ID,
       });
       expect(exitCode).toBe(0);
       expect(stdout.trim()).toBe("");
@@ -216,7 +218,7 @@ This block is automatically supplied ambient UI state, not part of the user's re
 ## My request:
 approve
 `;
-      const { exitCode, stdout, stderr } = runScript(prompt, { GUILD_CWD: workRoot });
+      const { exitCode, stdout, stderr } = runScript(prompt, { GUILD_CWD: workRoot, GUILD_RUN_ID: RUN_ID });
       expect(exitCode).toBe(0);
       const parsed = JSON.parse(stdout) as {
         decision?: string;
@@ -233,6 +235,7 @@ approve
       seedDriftingRun();
       const { exitCode, stdout } = runScript("keep going", {
         GUILD_CWD: workRoot,
+        GUILD_RUN_ID: RUN_ID,
         GUILD_LIFECYCLE_GATE_OVERRIDE: "1",
       });
       expect(exitCode).toBe(0);
@@ -241,13 +244,13 @@ approve
 
     it("fires once per crossing, then hands the correction to the MODEL", () => {
       seedDriftingRun();
-      const first = runScript("keep going", { GUILD_CWD: workRoot });
+      const first = runScript("keep going", { GUILD_CWD: workRoot, GUILD_RUN_ID: RUN_ID });
       expect(JSON.parse(first.stdout).decision).toBe("block");
 
       // The block reached the USER only. The next prompt is ACCEPTED (never
       // dead-ends) and carries the same body to the model as additionalContext
       // — the delivery a bare block cannot do.
-      const second = runScript("keep going", { GUILD_CWD: workRoot });
+      const second = runScript("keep going", { GUILD_CWD: workRoot, GUILD_RUN_ID: RUN_ID });
       expect(second.exitCode).toBe(0);
       const parsed = JSON.parse(second.stdout) as {
         hookSpecificOutput: { hookEventName: string; additionalContext: string };
@@ -256,48 +259,40 @@ approve
       expect(parsed.hookSpecificOutput.additionalContext).toContain("[GUILD LIFECYCLE GATE]");
 
       // Delivered exactly once — the third prompt is fully silent.
-      const third = runScript("keep going", { GUILD_CWD: workRoot });
+      const third = runScript("keep going", { GUILD_CWD: workRoot, GUILD_RUN_ID: RUN_ID });
       expect(third.exitCode).toBe(0);
       expect(third.stdout.trim()).toBe("");
     });
 
     it("ignores malformed gate output instead of forwarding it as a decision", () => {
-      // A stub bundle that prints a crash message + concatenated JSON. A prefix
-      // test would forward this as a hook decision AND suppress the nudge.
-      const stubRoot = fs.mkdtempSync(path.join(os.tmpdir(), "guild-stub-gate-"));
-      fs.mkdirSync(path.join(stubRoot, "hooks", "dist"), { recursive: true });
-      fs.mkdirSync(path.join(stubRoot, "templates", "specialists"), { recursive: true });
-      fs.writeFileSync(
-        path.join(stubRoot, "hooks", "dist", "lifecycle-gate.js"),
-        'process.stdout.write(\'{"decision":"block","reason":"a"}{"decision":"block"}\');\n',
-      );
-      try {
-        const { exitCode, stdout, stderr } = runScript(
-          "help me set up a pytorch training pipeline",
-          { GUILD_CWD: workRoot, GUILD_PLUGIN_ROOT: stubRoot },
-        );
-        expect(exitCode).toBe(0);
-        expect(stdout).not.toContain('"decision"');
-        expect(stderr).toContain("ignoring unrecognized lifecycle-gate output");
-        // ...and the ordinary nudge still gets its turn.
-        expect(stdout).toMatch(/ML \/ AI engineering/);
-      } finally {
-        fs.rmSync(stubRoot, { recursive: true, force: true });
-      }
+      // The gate runs in-process now, so there is no bundle to stub. What the
+      // shell guarded is the shape check itself: a crash message, a stray
+      // warning, or concatenated JSON is never a hook decision.
+      expect(isGateEnvelope('{"decision":"block","reason":"a"}{"decision":"block"}')).toBe(false);
+      expect(isGateEnvelope("TypeError: boom")).toBe(false);
+      expect(isGateEnvelope('{"decision":"block"}')).toBe(false);
+      expect(isGateEnvelope('{"decision":"block","reason":"a","extra":1}')).toBe(false);
+      expect(isGateEnvelope('{"hookSpecificOutput":{"hookEventName":"Stop","additionalContext":"x"}}')).toBe(false);
+      expect(isGateEnvelope('{"decision":"block","reason":"a"}')).toBe(true);
+      expect(isGateEnvelope('{"hookSpecificOutput":{"hookEventName":"UserPromptSubmit","additionalContext":"x"}}')).toBe(true);
     });
 
-    it("degrades to silence when the gate bundle is absent (source-only checkout)", () => {
+    it("degrades to silence when the compiled hook is absent (source-only checkout)", () => {
       seedDriftingRun();
-      // A plugin root with no dist/ — the shell must skip the gate, not error.
+      // The script alone, with no dist/ beside it: it must exit quietly, not error.
       const bare = fs.mkdtempSync(path.join(os.tmpdir(), "guild-bare-root-"));
-      fs.mkdirSync(path.join(bare, "templates", "specialists"), { recursive: true });
+      fs.mkdirSync(path.join(bare, "hooks"), { recursive: true });
+      const lone = path.join(bare, "hooks", "check-skill-coverage.sh");
+      fs.copyFileSync(SCRIPT, lone);
       try {
-        const { exitCode, stdout } = runScript("keep going", {
-          GUILD_CWD: workRoot,
-          GUILD_PLUGIN_ROOT: bare,
+        const result = spawnSync("bash", [lone], {
+          input: JSON.stringify({ prompt: "keep going", session_id: `test-${crypto.randomUUID()}` }),
+          encoding: "utf8",
+          env: { ...process.env, GUILD_CWD: workRoot },
+          timeout: 15000,
         });
-        expect(exitCode).toBe(0);
-        expect(stdout.trim()).toBe("");
+        expect(result.status).toBe(0);
+        expect((result.stdout ?? "").trim()).toBe("");
       } finally {
         fs.rmSync(bare, { recursive: true, force: true });
       }

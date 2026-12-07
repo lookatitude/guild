@@ -23,11 +23,12 @@ import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
 
-import { bindSession, detectSession, readSessionBinding, sessionBindingPath } from "../src/domains/config";
+import { detectSession, readSessionBinding, sessionBindingPath } from "../src/domains/config";
+import { bindSession } from "../src/domains/lifecycle";
 import { POLICY_KEYS, scanHostIdentity } from "../src/domains/config";
 import { policyOverlayFile, policyValue, resolvePolicy } from "../src/domains/config";
 import { composeSessionPrompt, loadPromptExtensions, promptIdentityIn, PromptRejectedError } from "../src/domains/config";
-import { createRunLifecycle, type RunLifecycleEnv, type StartRunOpts } from "./lib/run-lifecycle";
+import { createRunLifecycle, type RunLifecycleEnv, type StartRunOpts } from "../src/domains/lifecycle";
 
 /**
  * Every env var `detectSession` reads. The test runner IS a Claude Code session,
@@ -314,6 +315,8 @@ describe("P1-3 · config set writes the closed policy key set and refuses the re
       // R46: concurrency cap. Listed here so the closed set and this table stay
       // the same length — the assertion below is what actually enforces that.
       ["dispatch.max_instances", "6"],
+      // 3.4.0 Capabilities: opt-in host projection of project definitions.
+      ["capabilities.projection", "true"],
     ];
     expect(accepted).toHaveLength(POLICY_KEYS.length);
     const root = mkRoot();

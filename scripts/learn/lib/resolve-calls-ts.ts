@@ -23,7 +23,7 @@ import * as ts from "typescript";
 import * as path from "path";
 import type { ResolvedCall } from "./resolved-call";
 import { effectiveAliasOptions, loadTsconfigChain } from "./tsconfig-chain";
-import { readContainedFile } from "../../../src/domains/knowledge/source-basis";
+import { readContainedFile } from "../../../src/domains/knowledge/publish/source-basis";
 
 const TS_EXTS = new Set([".ts", ".tsx", ".js", ".jsx", ".mts", ".cts", ".mjs", ".cjs"]);
 

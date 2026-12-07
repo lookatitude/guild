@@ -46,12 +46,12 @@ import {
   loadSkillRegistry,
   renderSkillFromRegistry,
   WAVE2_SKILL_IDS,
-} from "../../scripts/lib/skill-source-transform";
+} from "../../src/domains/distribution";
 import {
   renderCommandV1,
   validateCommandRegistryV1,
   type CommandRegistryV1,
-} from "../../scripts/lib/command-registry";
+} from "../../src/domains/distribution";
 import { PLUGIN_ROOT, RATIFIED_TREES, withLiveSurfaceLock, worktreeTreeHash } from "./live-surface-anchor";
 
 /** A single checklist failure, with the deterministic fix. */

@@ -10,17 +10,16 @@
       "using-guild"
     ],
     "hooks": [
-      "SessionStart:bootstrap.sh",
       "SessionStart:detect-guild-version.js",
+      "SessionStart:session-banner.js",
       "SessionStart:update-check.js",
       "SessionStart:using-guild-bootstrap.js",
-      "UserPromptSubmit:check-skill-coverage.sh"
+      "UserPromptSubmit:prompt-gate.js"
     ],
     "scripts": [
       "check-path-containment",
-      "lib/module-manifest",
-      "lib/path-containment-registry",
-      "lib/path-containment-scan",
+      "lint/path-containment-registry",
+      "lint/path-containment-scan",
       "types/js-yaml.d"
     ]
   }

@@ -16,7 +16,7 @@
  *      in JSON. Anti-vacuous throughout - the same tree without the plant exits
  *      0, and a forged persisted report cannot mint a trust label.
  *   3. Every phase that can dispatch blocks on a PERSISTED decision, and the
- *      block is executed code (`scripts/team-decide.ts gate`), not prose. The
+ *      block is executed code (`src/runtime/cli/team-decide.ts gate`), not prose. The
  *      COMPLETE trail is validated: a corrupt artifact or a conflicting
  *      decision anywhere in it blocks a valid approve.
  *   4. Restructure loops CONVERGE (a repeated, already-satisfied edit mints no
@@ -24,7 +24,7 @@
  *
  * REAL-PATH DISCIPLINE: the behavioural blocks drive the SHIPPED CLI
  * entrypoints as child processes (`scripts/models-cmd.ts`,
- * `scripts/team-decide.ts`), not the module functions with hand-wired seams -
+ * `src/runtime/cli/team-decide.ts`), not the module functions with hand-wired seams -
  * a green in-module test would not prove the command a host actually runs.
  *
  * RUNTIME (T6B-R1-M1): the child processes run on the PACKAGE-LOCAL tsx that
@@ -42,7 +42,7 @@ import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 
-import { splitFrontmatter, parseYaml } from "../../scripts/lib/frontmatter";
+import { splitFrontmatter, parseYaml } from "../../src/domains/state/index";
 import { parseModelsArgs } from "../../src/domains/config/index";
 import { moduleManifestFiles } from "../../src/domains/kernel/index";
 import {
@@ -60,7 +60,7 @@ import {
 } from "../../src/domains/teams/index";
 import { composeProposal, writeProposal } from "../../src/domains/teams/index";
 import { recordDecision, writeDecision } from "../../src/domains/teams/index";
-import { canonicalYaml } from "../../src/domains/teams";
+import { canonicalYaml } from "../../src/domains/kernel";
 
 const PLUGIN_ROOT = path.resolve(__dirname, "../..");
 
@@ -107,7 +107,7 @@ function runCli(script: string, args: string[]): { code: number; stdout: string;
   try {
     const stdout = execFileSync(
       process.execPath,
-      [TSX_CLI, path.join(PLUGIN_ROOT, "scripts", script), ...args],
+      [TSX_CLI, path.join(PLUGIN_ROOT, script.startsWith("team-decide") ? "src/runtime/cli" : "scripts", script), ...args],
       { cwd: PLUGIN_ROOT, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }
     );
     return { code: 0, stdout, stderr: "" };

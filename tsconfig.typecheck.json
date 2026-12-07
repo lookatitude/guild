@@ -1,0 +1,22 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "paths": {
+      "zod": [
+        "./src/runtime/mcp/knowledge/node_modules/zod"
+      ],
+      "@modelcontextprotocol/sdk/*": [
+        "./src/runtime/mcp/knowledge/node_modules/@modelcontextprotocol/sdk/dist/esm/*"
+      ],
+      "js-yaml": [
+        "./hooks/node_modules/@types/js-yaml"
+      ],
+      "ajv/dist/2020": [
+        "./scripts/node_modules/ajv/dist/2020"
+      ],
+      "ajv-formats": [
+        "./scripts/node_modules/ajv-formats"
+      ]
+    }
+  }
+}

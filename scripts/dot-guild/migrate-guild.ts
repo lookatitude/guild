@@ -14,6 +14,7 @@
  *   --mode=verify    re-check a root already stamped current: plan the chain, write
  *                    NOTHING, exit 1 when a step would still change the tree
  *   --recheck        with --mode=migrate: run the chain on a root stamped current
+ *   --confirm=<id>   answer a step's confirmation question (comma-separated ids)
  *   --workspace      the ONE explicit child fan-out (the updater never scans disk)
  *   --accept-grades  unchanged: the human gate for the v1 wiki importance backfill
  *
@@ -31,7 +32,7 @@ import * as fs from "fs";
 import * as path from "path";
 
 import { acceptGrades, realFs } from "./convert";
-import { CURRENT_LAYOUT_VERSION, detect, ensureStorageLayout } from "../lib/state/ensure-storage-layout";
+import { CURRENT_LAYOUT_VERSION, detectLayout as detect, ensureStorageLayout } from "../../src/domains/state/index";
 
 type Mode = "migrate" | "dry-run" | "skip" | "verify";
 
@@ -93,7 +94,7 @@ function verifyOne(root: string, prefix: string): number {
   return 1;
 }
 
-function upgradeOne(root: string, mode: Mode, prefix: string, recheck: boolean): number {
+function upgradeOne(root: string, mode: Mode, prefix: string, recheck: boolean, confirm: readonly string[] = []): number {
   const before = detect(root);
   if (before.state === "absent") {
     process.stdout.write(`${prefix}no .guild/ at ${root} — nothing to migrate.\n`);
@@ -113,7 +114,7 @@ function upgradeOne(root: string, mode: Mode, prefix: string, recheck: boolean):
 
   let status;
   try {
-    status = ensureStorageLayout(root, { dryRun: mode === "dry-run", recheck });
+    status = ensureStorageLayout(root, { dryRun: mode === "dry-run", recheck, confirm });
   } catch (e) {
     // The `future` refusal lands here: a root ahead of this build is never
     // down-migrated, and saying so is the whole point of the exit code.
@@ -168,6 +169,11 @@ function main(): void {
   }
   const mode = rawMode as Mode;
   const recheck = args.includes("--recheck");
+  const confirm = args
+    .filter((a) => a.startsWith("--confirm="))
+    .flatMap((a) => a.slice("--confirm=".length).split(","))
+    .map((s) => s.trim())
+    .filter((s) => s.length > 0);
 
   const roots = workspace ? [root, ...childGuildRoots(root)] : [root];
   let exit = 0;
@@ -175,7 +181,7 @@ function main(): void {
     const prefix = roots.length > 1 ? `[${target}] ` : "";
     // A child failure must not abort its siblings.
     try {
-      exit = upgradeOne(target, mode, prefix, recheck) === 0 ? exit : 1;
+      exit = upgradeOne(target, mode, prefix, recheck, confirm) === 0 ? exit : 1;
     } catch (e) {
       process.stderr.write(`${prefix}ERROR: ${(e as Error).message}\n`);
       exit = 1;

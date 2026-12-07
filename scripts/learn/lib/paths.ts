@@ -14,7 +14,7 @@
 import * as fs from "fs";
 import * as path from "path";
 import { execFileSync } from "child_process";
-import { durableGuildDir } from "../../lib/state/ensure-storage-layout";
+import { durableGuildDir } from "../../../src/domains/state/storage/ensure-storage-layout";
 import { indexesAreOffTree, knowledgeIndexesDir, legacyIndexesDir, knowledgeIndexReadPath } from "../../../src/domains/state";
 import { canonicalizeRealPath, isWithin } from "../../../src/domains/kernel";
 import {
@@ -23,7 +23,7 @@ import {
   readContainedFile,
   resolveSourceWorktreeRoot,
   type SourceBasis,
-} from "../../../src/domains/knowledge/source-basis";
+} from "../../../src/domains/knowledge/publish/source-basis";
 import { DEFAULT_IGNORE_PATTERNS } from "./ignore";
 import { registeredSubGuildPaths, walkRepo } from "./walk";
 import { loadTsconfigChain, TSCONFIG_MAX_DEPTH } from "./tsconfig-chain";

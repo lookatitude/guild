@@ -1,5 +1,5 @@
 import { describe, it, expect, spyOn } from "bun:test";
-import { releaseId } from "./activated-host-conformance";
+import { releaseId } from "./activated-host-verify";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
@@ -7,9 +7,9 @@ import { spawnSync } from "node:child_process";
 import * as yaml from "js-yaml";
 
 import { NEUTRAL_REQUIRED_SUITE_SCENARIO_IDS } from "../src/domains/lifecycle";
-import { snapshotMigrationRuntimePackage } from "./lib/capability/migration-evidence";
+import { snapshotMigrationRuntimePackage } from "../src/domains/distribution";
 import { buildHostPackages, AGENTS_SKILL_ROOT } from "./build-host-packages";
-import { moduleManifestFiles } from "./lib/module-manifest";
+import { moduleManifestFiles } from "../src/domains/kernel";
 import { targets, buildOne } from "./compile";
 
 /** The module ownership manifests, at their source paths (what a package ships). */
@@ -51,7 +51,7 @@ const {
   runActivatedConformanceWorker,
   verifyActivatedHostConformanceReceipt,
   verifyActivatedHostPublicEvidence,
-} = require("./activated-host-conformance") as any;
+} = { ...require("./activated-host-conformance"), ...require("./activated-host-verify") } as any;
 
 const SOURCE_COMMIT = "cdbf6d1b9018f8e48f8d135898e47e64eb640b05";
 const RELEASE = "2.7.0-beta.4";
@@ -283,6 +283,7 @@ function productionWorkerFixture(host: HostId = "claude-code-cli") {
   fs.mkdirSync(path.join(plugin, "hooks", "dist"), { recursive: true });
   fs.cpSync(path.resolve(__dirname, "../hooks/dist/pre-tool-use.js"), path.join(plugin, "hooks", "dist", "pre-tool-use.js"));
   fs.cpSync(path.resolve(__dirname, "activated-host-conformance.ts"), path.join(plugin, "scripts", "activated-host-conformance.ts"));
+  fs.cpSync(path.resolve(__dirname, "activated-host-verify.ts"), path.join(plugin, "scripts", "activated-host-verify.ts"));
   fs.writeFileSync(path.join(plugin, "hooks", "dist", "runtime.cjs"), "module.exports = {};\n");
   fs.mkdirSync(path.join(website, "src"), { recursive: true });
   fs.mkdirSync(path.join(benchmark, "src"), { recursive: true });
@@ -675,6 +676,7 @@ describe("activated-host conformance capture", () => {
     fs.mkdirSync(path.join(plugin, "hooks", "dist"), { recursive: true });
     fs.cpSync(path.resolve(__dirname, "../hooks/dist/pre-tool-use.js"), path.join(plugin, "hooks", "dist", "pre-tool-use.js"));
     fs.cpSync(path.resolve(__dirname, "activated-host-conformance.ts"), path.join(plugin, "scripts", "activated-host-conformance.ts"));
+    fs.cpSync(path.resolve(__dirname, "activated-host-verify.ts"), path.join(plugin, "scripts", "activated-host-verify.ts"));
     fs.writeFileSync(path.join(plugin, "hooks", "dist", "runtime.cjs"), "module.exports = {};\n");
     fs.mkdirSync(path.join(website, "src"), { recursive: true });
     fs.mkdirSync(path.join(benchmark, "src"), { recursive: true });
@@ -726,6 +728,7 @@ describe("activated-host conformance capture", () => {
     fs.mkdirSync(path.join(plugin, "hooks", "dist"), { recursive: true });
     fs.cpSync(path.resolve(__dirname, "../hooks/dist/pre-tool-use.js"), path.join(plugin, "hooks", "dist", "pre-tool-use.js"));
     fs.cpSync(path.resolve(__dirname, "activated-host-conformance.ts"), path.join(plugin, "scripts", "activated-host-conformance.ts"));
+    fs.cpSync(path.resolve(__dirname, "activated-host-verify.ts"), path.join(plugin, "scripts", "activated-host-verify.ts"));
     fs.writeFileSync(path.join(plugin, "hooks", "dist", "runtime.cjs"), "module.exports = {};\n");
     fs.mkdirSync(path.join(website, "src"), { recursive: true });
     fs.mkdirSync(path.join(benchmark, "src"), { recursive: true });

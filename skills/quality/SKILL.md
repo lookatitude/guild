@@ -58,11 +58,17 @@ full disposition enum.
   reason) in the quality report.
 - `task_run` permission envelope + the immutable always-ask hard set
   (`./quality-contract.md §"task_run envelope & always-ask hard set"`, which
-  cites `scripts/lib/permission-policy-schema.ts`).
+  cites `src/domains/security/policy/permission-policy-schema.ts`).
 - Canonical budget `defaults.quality.budget` **by pointer to
   `./quality-contract.md §Budget`** (numbers never restated).
 - Signal rules `./quality-contract.md §selection`; frozen
   `guild.quality.v1` (`./quality-contract.md §"guild.quality.v1 fields"`, pointer only).
+- The gate's inputs, fixed before any is read: run `guild gate inputs
+  product.qa --session <token>` and keep the `Gate inputs: sha256:<hex>` line it
+  prints. It records the spec under `.guild/spec/`, the plan under
+  `.guild/plan/`, the receipts under `handoffs/`, `verify.md`, and the tested
+  worktree's identity; any of them changed afterwards invalidates the gate
+  until quality runs again.
 
 # Output format
 
@@ -70,6 +76,25 @@ full disposition enum.
 `results` / `challenger_trail` / `release_decision` blocks **by pointer** to
 `./quality-contract.md §selection / §results / §challenger_trail / §release_decision`
 (zero re-spelled fields).
+The report ends with its release lines (`§release_decision`): the
+`Recommendation:` line, the `Override:` line when a human forced a release over
+BLOCK, the `Gate inputs:` citation, and `Verdict: release|block|abort` last.
+Template:
+
+```markdown
+# Quality — <run-id>
+
+## selection
+- e2e: selected
+
+## results
+- e2e: pass
+
+Recommendation: RELEASE-READY
+Gate inputs: sha256:<hex>
+
+Verdict: release
+```
 
 # Workflow steps
 
@@ -115,7 +140,7 @@ Budget = `defaults.quality.budget` **by pointer to `./quality-contract.md §Budg
 Two **distinct, both-kept** review mechanisms at this boundary (https://guildstack.dev/docs/adversarial-review):
 
 1. **In-phase advisory panel.** Advisory (non-blocking). Sourced from the station
-   composer's `qa` `advisory_panel` (SoT: `src/domains/teams/station-composer.ts`
+   composer's `qa` `advisory_panel` (SoT: `src/domains/teams/compose/station-composer.ts`
    `STATION_POLICY.qa.advisory_panel`) — not a hardcoded fixed pair: producer
    `qa-test-strategy` (matches the composer); challengers `security` (BASELINE — always
    present) + `architect` (GATED on `multi_component`, recorded `chal:qa:architect`);

@@ -34,10 +34,8 @@
  * premature — re-run the close path so provenance.json, the terminal learning
  * checkpoint, and the run_closed trace line all reflect the LATEST state. A
  * run that has genuinely gone quiet since its close is left alone (idempotent
- * no-op, same as before). This composes with the pre-existing self-heal guard
- * (closeStalePriorOpenRun, invoked when the NEXT run starts) for runs that
- * never reach a later Stop at all — that guard finalizes truly-abandoned
- * still-open runs; this one keeps a still-active run's CLOSED record current.
+ * no-op, same as before). A run that never reaches a later Stop is left to
+ * the sweep; this guard keeps a still-active run's CLOSED record current.
  *
  * Run-id resolution: GUILD_RUN_ID env ONLY (session_context §5 / T3b —
  * sentinels are interactive intake, never a writer identity); the close write
@@ -56,20 +54,18 @@
  * Runner: bundled to dist/run-trace-close.js via esbuild (hooks/package.json).
  */
 
-import { resolveGuildRoot } from "./lib/guild-root.js";
-import { resolveRunIdForTrace } from "./lib/run-trace.js";
+import { defineHook, hookExit } from "../src/runtime/hooks/hook-io.js";
+import { resolveGuildRoot } from "../src/domains/state/index.js";
+import { resolveRunIdForTrace } from "../src/runtime/hooks/run-trace.js";
 // #277: the close path is shared with the `run-trace close` CLI.
-import { closeGuildRun } from "./lib/run-close.js";
+import { closeAtTurnEnd } from "../src/runtime/hooks/run-close.js";
 // L5a: host-neutral hook payload + Claude emitter. The local HookPayload is now
 // the shared `GuildHookEvent`; for Claude the emitter mapping is the identity, so
 // the run_closed trace behavior is preserved byte-for-byte.
-import {
-  emitClaudeHookEvent,
-  readHookStdin,
-  type GuildHookEvent,
-} from "./lib/guild-hook-event.js";
+import { emitClaudeHookEvent, type GuildHookEvent } from "../src/domains/kernel/index.js";
+import { readHookStdin } from "../src/runtime/hooks/hook-io.js";
 // T10 (KTD23/R45): the layout bootstrap, fail-open wrapper for hook entries.
-import { ensureStorageLayout } from "./lib/ensure-layout.js";
+import { ensureStorageLayout } from "../src/runtime/hooks/ensure-layout.js";
 
 // Re-exported for the pinning tests; the implementations live in lib/run-close.ts.
 export {
@@ -77,7 +73,7 @@ export {
   findActiveWork,
   findTerminalCheckpoint,
   recoverPrematureClose,
-} from "./lib/run-close.js";
+} from "../src/runtime/hooks/run-close.js";
 
 async function main(): Promise<void> {
   const raw = await readHookStdin();
@@ -85,7 +81,7 @@ async function main(): Promise<void> {
   try {
     payload = emitClaudeHookEvent(raw);
   } catch {
-    process.exit(0);
+    hookExit(0);
   }
 
   const cwd = process.env["GUILD_CWD"] ?? payload.cwd ?? process.cwd();
@@ -106,11 +102,13 @@ async function main(): Promise<void> {
   }
 
   const runId = resolveRunIdForTrace(root, { GUILD_RUN_ID: process.env["GUILD_RUN_ID"] });
-  if (!runId) process.exit(0); // no active run
+  if (!runId) hookExit(0); // no active run
 
   // Every outcome exits 0: a close-trace failure must never block session end.
-  closeGuildRun(root, runId, { tag: "run-trace-close" });
-  process.exit(0);
+  // The close decision: a marked run closes here only when its journal ends at
+  // the end node; an unmarked run keeps the legacy close.
+  closeAtTurnEnd(root, runId, { tag: "run-trace-close" });
+  hookExit(0);
 }
 
 // T3b rework F4 / #74: main() runs ONLY when this file is the actual process
@@ -119,16 +117,18 @@ async function main(): Promise<void> {
 // merely `import`/`require`-ing this module (e.g. a test pulling in
 // `findTerminalCheckpoint`) executes main() as a side effect of module load:
 // it reads stdin, fails to parse it, and hits the catch at line 137, which
-// calls `process.exit(0)` — killing the whole jest worker mid-run and
+// calls `hookExit(0)` — killing the whole jest worker mid-run and
 // truncating the reporter before its Tests:/Suites: summary, turning
 // `npm test` into a false green. This file isn't imported into any other
 // hook's bundle, so `require.main === module` is safe here (see
 // emit-learning-checkpoint.ts for the case where it isn't).
-if (require.main === module) {
-  main().catch((err: unknown) => {
+export const hook = defineHook({
+  name: "run-trace-close",
+  main,
+  fatal: (err: unknown) => {
     process.stderr.write(
       `[run-trace-close] FATAL: ${err instanceof Error ? err.message : String(err)}\n`,
     );
-    process.exit(0);
-  });
-}
+    hookExit(0);
+  },
+});

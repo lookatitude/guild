@@ -8,7 +8,7 @@
  *
  * Purpose: OIR issue #59 (work-item oir-wi-59) — promote lifecycle adherence
  *          from PROSE to an ACTIVE gate. All detection logic lives in
- *          `hooks/lib/lifecycle-gate.ts`; this file is stdin/stdout wiring
+ *          `src/runtime/hooks/lifecycle-gate.ts`; this file is stdin/stdout wiring
  *          only, mirroring `hooks/lean-lead-guard.ts` /
  *          `hooks/session-reanchor.ts`.
  *
@@ -49,16 +49,10 @@
  * Runner:  bundled to dist/lifecycle-gate.js via esbuild (hooks/package.json).
  */
 
-import { resolveGuildRoot } from "./lib/guild-root.js";
-import { resolveRunIdForTrace } from "./lib/run-trace.js";
-// The lifecycle gate is OBSERVATIONAL (it emits a block envelope; it does not
-// write to the run tree under a redirectable identity), so it resolves the
-// active run from the current-run-id sentinel intake surface when GUILD_RUN_ID
-// is absent — resolveRunIdForTrace is the WRITER-identity resolver (env-only,
-// T3b §5) and never reads a sentinel.
-import { locateCandidateRunId } from "./lib/hook-binding.js";
-import { evaluateCloseGate, evaluateLifecycleGate } from "./lib/lifecycle-gate.js";
-import { buildAdditionalContextEnvelope } from "./lib/reanchor.js";
+import { defineHook, hookExit, kernelStdin } from "../src/runtime/hooks/hook-io.js";
+import { resolveGuildRoot } from "../src/domains/state/index.js";
+import { evaluateCloseGate, evaluateLifecycleGate } from "../src/runtime/hooks/lifecycle-gate.js";
+import { buildAdditionalContextEnvelope, resolveActiveRunId } from "../src/runtime/hooks/reanchor.js";
 
 interface HookPayload {
   cwd?: string;
@@ -70,6 +64,8 @@ interface HookPayload {
 }
 
 async function readStdin(): Promise<string> {
+  const fromKernel = kernelStdin();
+  if (fromKernel !== null) return fromKernel;
   return new Promise((resolve) => {
     const chunks: Buffer[] = [];
     process.stdin.on("data", (c: Buffer) => chunks.push(c));
@@ -83,8 +79,9 @@ export function buildBlockEnvelope(reason: string): string {
   return JSON.stringify({ decision: "block", reason });
 }
 
-export async function main(): Promise<void> {
-  const raw = await readStdin();
+/** `rawPayload` lets the prompt gate, which has already read stdin, run this gate in-process. */
+export async function main(rawPayload?: string): Promise<void> {
+  const raw = rawPayload ?? (await readStdin());
   let payload: HookPayload = {};
   try {
     if (raw.trim().length > 0) {
@@ -104,10 +101,9 @@ export async function main(): Promise<void> {
   const cwd = process.env["GUILD_CWD"] ?? payloadCwd ?? process.cwd();
   const guildRoot = resolveGuildRoot(cwd);
 
-  const runId =
-    resolveRunIdForTrace(guildRoot, { GUILD_RUN_ID: process.env["GUILD_RUN_ID"] }) ??
-    locateCandidateRunId(guildRoot)?.run_id ??
-    null;
+  // A launched run first, then the run the event's session owns (a session run
+  // counts its writing tool calls). No pointer file is read.
+  const runId = resolveActiveRunId(guildRoot) ?? null;
   if (!runId) return; // no active run to gate — zero noise.
 
   // Mode selection. `hook_event_name` is authoritative; when a host omits it,
@@ -156,11 +152,13 @@ export async function main(): Promise<void> {
   }
 }
 
-if (require.main === module) {
-  main().catch((err: unknown) => {
+export const hook = defineHook({
+  name: "lifecycle-gate",
+  main: () => main(),
+  fatal: (err: unknown) => {
     process.stderr.write(
       `[lifecycle-gate] FATAL: ${err instanceof Error ? err.message : String(err)}\n`,
     );
-    process.exit(0); // never wedge a prompt or a session end
-  });
-}
+    hookExit(0); // never wedge a prompt or a session end
+  },
+});

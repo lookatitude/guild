@@ -14,7 +14,7 @@
  *
  *   Liveness ("is the agent still making progress?") is now read from a
  *   STRUCTURED heartbeat at .guild/runs/<run-id>/in-progress/<teammate>.json
- *   ({ timestamp, step, pct_complete, last_action }) — see hooks/lib/heartbeat.ts
+ *   ({ timestamp, step, pct_complete, last_action }) — see src/domains/lifecycle/runs/record/heartbeat.ts
  *   (decision bound by pointer). The verdict is `age(timestamp) < timeout`.
  *   G-10 (SC-5): the timeout is TIER-SCALED — the lane's tier from the
  *   run-state lane record picks the built-in default (cheap 180000 / mid
@@ -52,25 +52,26 @@
  *     | CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1 npx tsx hooks/agent-team/teammate-idle.ts
  */
 
+import { defineHook, hookExit, kernelStdin } from "../../src/runtime/hooks/hook-io.js";
 import * as fs from "fs";
 import * as path from "path";
 import * as readline from "readline";
-import { resolveGuildRoot } from "../lib/guild-root.js";
-import { resolveRunIdForTrace } from "../lib/run-trace.js";
-import { makeCanonicalRunId } from "../../scripts/lib/run-lifecycle.js";
-import { validateHandoffV2, extractHandoffEnvelope } from "../lib/handoff-v2.js";
+import { resolveGuildRoot } from "../../src/domains/state/index.js";
+import { resolveRunIdForTrace } from "../../src/runtime/hooks/run-trace.js";
+import { makeCanonicalRunId } from "../../src/domains/lifecycle";
+import { validateHandoffV2, extractHandoffEnvelope } from "../../src/domains/lifecycle/index.js";
 import {
   assessLiveness,
   resolveHeartbeatTimeoutMs,
   resolveLaneTier,
   Liveness,
-} from "../lib/heartbeat.js";
-import { emitBusEvent } from "../lib/bus-emit.js";
+} from "../../src/domains/lifecycle/index.js";
+import { emitBusEvent } from "../../src/domains/dispatch/index.js";
 // T3b rework F3: the idle BUS EVENT is a runtime write and requires the
 // verified caller-presented binding envelope (GUILD_RUN_ID +
 // GUILD_RUN_BINDING_REF); receipt/liveness READS + the stdout nudge stay
 // read-only and unauthenticated.
-import { authorizeHookWrite, formatBindingRejected } from "../lib/hook-binding.js";
+import { authorizeHookWrite, formatBindingRejected } from "../../src/runtime/hooks/hook-binding.js";
 import {
   findRunAcceptances,
   readAssignmentForInstance,
@@ -80,7 +81,7 @@ import {
   type RunAcceptance,
 } from "../../src/domains/dispatch/index.js";
 // T10 (KTD23/R45): the layout bootstrap, fail-open wrapper for hook entries.
-import { ensureStorageLayout } from "../lib/ensure-layout.js";
+import { ensureStorageLayout } from "../../src/runtime/hooks/ensure-layout.js";
 import { durableGuildDir } from "../../src/domains/state";
 
 // ── Types ──────────────────────────────────────────────────────────────────
@@ -466,14 +467,19 @@ async function main(): Promise<void> {
   // Opt-in gate — but always exits 0
   const agentTeamEnabled = process.env["CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS"] === "1";
   if (!agentTeamEnabled) {
-    process.exit(0);
+    hookExit(0);
   }
 
   // Read JSON payload from stdin
-  const rl = readline.createInterface({ input: process.stdin });
+  const fromKernel = kernelStdin();
   const lines: string[] = [];
-  for await (const line of rl) {
-    lines.push(line);
+  if (fromKernel !== null) {
+    lines.push(fromKernel);
+  } else {
+    const rl = readline.createInterface({ input: process.stdin });
+    for await (const line of rl) {
+      lines.push(line);
+    }
   }
   const raw = lines.join("\n").trim();
 
@@ -483,7 +489,7 @@ async function main(): Promise<void> {
   } catch {
     process.stderr.write(`[teammate-idle] WARN: Invalid JSON on stdin: ${raw.slice(0, 120)}\n`);
     // Always exits 0 — no gating
-    process.exit(0);
+    hookExit(0);
   }
 
   const sessionId = payload.session_id ?? "unknown";
@@ -597,13 +603,17 @@ async function main(): Promise<void> {
   }
 
   // Always exit 0 — no exit-code gating
-  process.exit(0);
+  hookExit(0);
 }
 
-main().catch((err: unknown) => {
-  process.stderr.write(
-    `[teammate-idle] FATAL: ${err instanceof Error ? err.message : String(err)}\n`
-  );
-  // Always exits 0 — no gating
-  process.exit(0);
+export const hook = defineHook({
+  name: "teammate-idle",
+  main,
+  fatal: (err: unknown) => {
+    process.stderr.write(
+      `[teammate-idle] FATAL: ${err instanceof Error ? err.message : String(err)}\n`
+    );
+    // Always exits 0 — no gating
+    hookExit(0);
+  },
 });

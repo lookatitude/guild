@@ -39,7 +39,7 @@
 
 import * as fs from "fs";
 import * as path from "path";
-import { probeTmuxAvailable } from "./lib/team-backend";
+import { probeTmuxAvailable } from "../src/domains/dispatch/index";
 import { atomicWrite, hostCapabilityCacheDir, hostCapabilityCacheFile } from "../src/domains/state";
 // G-11 (SC-6): models.tiers values are a union (string | {model,effort?,verbosity?} | null);
 // resolveTierModel is the ONLY place the union is unpacked. It also tolerates the
@@ -52,7 +52,7 @@ import type {
   HostCapabilityManifest,
   HostKind,
 } from "../src/domains/config";
-import { ensureStorageLayout } from "./lib/state/ensure-storage-layout";
+import { ensureStorageLayout } from "../src/domains/state/index";
 export type {
   HostCapabilityManifest,
   HostKind,
@@ -61,10 +61,10 @@ export type {
 // Both sites gate on a CLI-NATIVE capability (in-process independent agents, native PreToolUse
 // ask) that the claude desktop/web/app variants do NOT share — so they use the EXACT isClaudeCli,
 // NOT the family-wide isClaudeHost (which would wrongly enable claude-code-desktop/web/app).
-import { isClaudeCli } from "./lib/capability/rank";
+import { isClaudeCli } from "../src/domains/config/index";
 // W4 D2: runtime tier defaults from the registry (kills DEFAULT_TIER_MODELS hand-typed literal).
-import { defaultTierModels } from "./lib/capability/tier-defaults";
-import { durableGuildDir } from "./lib/state/storage";
+import { defaultTierModels } from "../src/domains/config/index";
+import { durableGuildDir } from "../src/domains/state";
 
 // Built-in tier ladder — W4 D2: runtime-from-registry via defaultTierModels().
 // No hand-typed literals; reads from HOST_REGISTRY_ROWS["claude-code-cli"].capabilities.models.
@@ -261,6 +261,8 @@ function main(): void {
   }
 }
 
-if (require.main === module) {
+// Gated on the entry basename: this module is also bundled into the hook
+// bundle, where `require.main === module` is true for every inlined module.
+if (require.main === module && /^write-host-capability\.[cm]?[jt]s$/.test((process.argv[1] ?? "").split(/[\\/]/).pop() ?? "")) {
   main();
 }

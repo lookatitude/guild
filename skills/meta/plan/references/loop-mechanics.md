@@ -47,7 +47,7 @@ regression guard). Do not re-introduce it.
 
 2. **Per round, in order:**
    a. Increment `L2` counter via `incrementCounter(runDir, run_id, "L2")`.
-   b. Emit `loop_round_start` event via `scripts/emit-loop-event.ts`:
+   b. Emit `loop_round_start` event via `src/runtime/cli/emit-loop-event.ts`:
       ```bash
       node "$(r='${CLAUDE_PLUGIN_ROOT}'; case $r in ('${'*) r=${CLAUDE_PLUGIN_ROOT-};; esac; printf %s "${GUILD_PLUGIN_ROOT:-${r:-$HOME/.local/share/guild/dist/claude-code}}")/runtime/scripts/emit-loop-event.js" \
         --event loop_round_start --layer L2 --lane phase:plan \
@@ -59,7 +59,7 @@ regression guard). Do not re-introduce it.
    d. Dispatch security with the architect's plan + spec as round-input. Security
       MUST raise plan-defect questions only.
    e. Inspect security's body with the sentinel detector.
-   f. Emit `loop_round_end` event via `scripts/emit-loop-event.ts`:
+   f. Emit `loop_round_end` event via `src/runtime/cli/emit-loop-event.ts`:
       ```bash
       node "$(r='${CLAUDE_PLUGIN_ROOT}'; case $r in ('${'*) r=${CLAUDE_PLUGIN_ROOT-};; esac; printf %s "${GUILD_PLUGIN_ROOT:-${r:-$HOME/.local/share/guild/dist/claude-code}}")/runtime/scripts/emit-loop-event.js" \
         --event loop_round_end --layer L2 --lane phase:plan \
@@ -129,7 +129,7 @@ Per the v1.4-jsonl-schema spec in the separate guild-benchmark repo:
   ALWAYS `["force-pass", "extend-cap", "rework"]`.
 - `assumption_logged` — on `force-pass`.
 
-JSONL events are appended by `scripts/emit-loop-event.ts` (self-contained;
-writes directly to `events.ndjson`). The vendored log lib is at
-`hooks/lib/v1.4/log-jsonl.ts`. T3c has landed; `loop-jsonl-stub.ts` is no
+JSONL events are appended by `src/runtime/cli/emit-loop-event.ts` (self-contained;
+writes directly to `events.ndjson`). The log appender is
+`src/domains/telemetry/trace/event-log-writer.ts`. T3c has landed; `loop-jsonl-stub.ts` is no
 longer needed.

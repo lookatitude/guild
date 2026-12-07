@@ -28,7 +28,7 @@
 import { describe, it, expect } from "bun:test";
 import * as path from "path";
 import * as fs from "fs";
-import { lintKnowledgeNodes, KnowledgeLintFinding } from "../wiki-lint-knowledge";
+import { lintKnowledgeNodes, KnowledgeLintFinding } from "../../../src/domains/knowledge";
 import type { GraphNode } from "./schema";
 
 // ---------------------------------------------------------------------------

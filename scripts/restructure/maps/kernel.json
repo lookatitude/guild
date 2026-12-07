@@ -1,0 +1,77 @@
+{
+  "domain": "kernel",
+  "moves": [
+    {
+      "from": "src/domains/kernel/canonical-hash.ts",
+      "to": "src/domains/kernel/hash/canonical-hash.ts"
+    },
+    {
+      "from": "src/domains/kernel/sealed-collections.ts",
+      "to": "src/domains/kernel/collections/sealed-collections.ts"
+    },
+    {
+      "from": "src/domains/kernel/yaml-loader.ts",
+      "to": "src/domains/kernel/yaml/yaml-loader.ts"
+    },
+    {
+      "from": "src/domains/kernel/path-containment.ts",
+      "to": "src/domains/kernel/containment/path-containment.ts"
+    },
+    {
+      "from": "src/domains/kernel/path-containment.test.ts",
+      "to": "src/domains/kernel/containment/path-containment.test.ts"
+    },
+    {
+      "from": "src/domains/kernel/runtime-tree-guard.ts",
+      "to": "src/domains/kernel/containment/runtime-tree-guard.ts"
+    },
+    {
+      "from": "src/domains/kernel/module-manifest.ts",
+      "to": "src/domains/kernel/module-registry/module-manifest.ts"
+    },
+    {
+      "from": "src/domains/kernel/tier-bus.ts",
+      "to": "src/domains/kernel/ports/tier-bus.ts"
+    },
+    {
+      "from": "src/domains/kernel/identifier-tokenize.ts",
+      "to": "src/domains/kernel/ids/identifier-tokenize.ts"
+    },
+    {
+      "from": "src/domains/kernel/safe-ids.ts",
+      "to": "src/domains/kernel/ids/safe-ids.ts"
+    },
+    {
+      "from": "src/domains/kernel/reserved-identity-fields.ts",
+      "to": "src/domains/kernel/ids/reserved-identity-fields.ts"
+    },
+    {
+      "from": "src/domains/kernel/plugin-root.ts",
+      "to": "src/domains/kernel/bootstrap/plugin-root.ts"
+    },
+    {
+      "from": "src/domains/kernel/plugin-root.test.ts",
+      "to": "src/domains/kernel/bootstrap/plugin-root.test.ts"
+    },
+    {
+      "from": "src/domains/kernel/runtime-floor.ts",
+      "to": "src/domains/kernel/bootstrap/runtime-floor.ts"
+    },
+    {
+      "from": "src/domains/kernel/runtime-floor.test.ts",
+      "to": "src/domains/kernel/bootstrap/runtime-floor.test.ts"
+    },
+    {
+      "from": "scripts/lib/path-containment-registry.ts",
+      "to": "scripts/lint/path-containment-registry.ts"
+    },
+    {
+      "from": "scripts/lib/path-containment-scan.ts",
+      "to": "scripts/lint/path-containment-scan.ts"
+    },
+    {
+      "from": "scripts/lib/path-containment-rail.test.ts",
+      "to": "scripts/lint/path-containment-rail.test.ts"
+    }
+  ]
+}

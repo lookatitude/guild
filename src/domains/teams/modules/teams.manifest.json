@@ -21,8 +21,7 @@
     ],
     "scripts": [
       "station-compose",
-      "team-decide",
-      "lib/team-file"
+      "team-decide"
     ]
   }
 }

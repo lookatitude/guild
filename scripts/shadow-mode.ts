@@ -5,7 +5,7 @@
  * Implements guild-plan.md §11.2 step 7 — shadow mode.
  * Runs the proposed skill against historical run traces under each run's
  * event log — canonical logs/v1.4-events.jsonl first, legacy events.ndjson
- * fallback (see scripts/lib/run-events.ts) — WITHOUT changing live routing.
+ * fallback (see src/domains/telemetry/trace/run-events.ts) — WITHOUT changing live routing.
  * For each historical trace, replays the proposed skill's TRIGGER check
  * against the prompts recorded and records whether the proposed description
  * would have triggered differently than current behavior implied by the
@@ -25,7 +25,7 @@
  *   --cwd <path>           (optional, default ".") Repo root.
  *
  * Reads (per historical run, canonical-first / legacy-fallback — see
- * scripts/lib/run-events.ts):
+ * src/domains/telemetry/trace/run-events.ts):
  *   <cwd>/.guild/runs/&lt;id&gt;/logs/v1.4-events.jsonl  — canonical trace log.
  *   <cwd>/.guild/runs/&lt;id&gt;/events.ndjson            — legacy mirror fallback.
  *   <proposed-edit>                                — proposed skill file.
@@ -46,14 +46,14 @@
 
 import * as fs from "fs";
 import * as path from "path";
-import { loadRunEvents, RunEvent } from "./lib/run-events";
+import { loadRunEvents, RunEvent } from "../src/domains/telemetry/index";
 import { readCompactHistory } from "../src/domains/evolve";
-import { durableGuildDir } from "./lib/state/storage";
-import { ensureStorageLayout } from "./lib/state/ensure-storage-layout";
+import { durableGuildDir, guardRunWrite } from "../src/domains/state";
+import { ensureStorageLayout } from "../src/domains/state/index";
 
 // ── Types ──────────────────────────────────────────────────────────────────
 
-/** Alias kept for local readability; see scripts/lib/run-events.ts for the
+/** Alias kept for local readability; see src/domains/telemetry/trace/run-events.ts for the
  *  full (superset, all-optional) event shape this module reads defensively. */
 type TraceEvent = RunEvent;
 
@@ -390,8 +390,10 @@ function main(): void {
     runId,
     "shadow-report.md"
   );
-  fs.mkdirSync(path.dirname(outFile), { recursive: true });
-  fs.writeFileSync(outFile, report, "utf8");
+  guardRunWrite(outFile, () => {
+    fs.mkdirSync(path.dirname(outFile), { recursive: true });
+    fs.writeFileSync(outFile, report, "utf8");
+  });
 
   process.stderr.write(
     `[shadow-mode] evaluated ${outcomes.length} historical run(s) for ${skill} → ${outFile}\n`

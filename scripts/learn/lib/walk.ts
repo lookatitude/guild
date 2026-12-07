@@ -5,7 +5,7 @@
 import * as fs from "fs";
 import * as path from "path";
 import { createIgnoreFilter, type IgnoreFilter } from "./ignore";
-import { durableGuildDir } from "../../lib/state/ensure-storage-layout";
+import { durableGuildDir } from "../../../src/domains/state/index";
 
 export interface WalkResult {
   files: string[]; // repo-relative, POSIX-separated, sorted

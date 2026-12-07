@@ -2784,7 +2784,7 @@
   "kiro": {
     "schema_version": "guild.host_config_render.v1",
     "host_id": "kiro",
-    "family": "agents",
+    "family": "kiro",
     "surface_kind": "file",
     "provenance": "inferred",
     "ok": false,
@@ -2999,7 +2999,7 @@
   "qoder": {
     "schema_version": "guild.host_config_render.v1",
     "host_id": "qoder",
-    "family": "agents",
+    "family": "qoder",
     "surface_kind": "file",
     "provenance": "inferred",
     "ok": false,
@@ -3214,7 +3214,7 @@
   "trae": {
     "schema_version": "guild.host_config_render.v1",
     "host_id": "trae",
-    "family": "agents",
+    "family": "trae",
     "surface_kind": "file",
     "provenance": "inferred",
     "ok": false,
@@ -3416,6 +3416,1726 @@
       {
         "field": "skills",
         "reason": "host \"trae\" has no native skill-autoload directory; skills are driven through the Guild skill tree"
+      }
+    ],
+    "_redactions": [
+      {
+        "field": "(sources)",
+        "reason": "local-scope",
+        "detail": "no sources map supplied — local-scope guard could not run (fail-closed)"
+      }
+    ]
+  },
+  "gemini-cli": {
+    "schema_version": "guild.host_config_render.v1",
+    "host_id": "gemini-cli",
+    "family": "gemini",
+    "surface_kind": "cli",
+    "provenance": "inferred",
+    "ok": false,
+    "blocked": true,
+    "_local_guard": "unverified",
+    "_rendered_at": "2026-06-17T00:00:00Z",
+    "_source_version": "2.0.0",
+    "permissions": {
+      "init.plan": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "init.qa": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "init.release": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "init.ops": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "init.security": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "init.destructive": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "ideate.plan": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "ideate.qa": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "ideate.release": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "ideate.ops": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "ideate.security": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "ideate.destructive": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "plan.plan": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "plan.qa": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "plan.release": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "plan.ops": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "plan.security": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "plan.destructive": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "build.plan": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "build.qa": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "build.release": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "build.ops": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "build.security": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "build.destructive": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "qa.plan": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "qa.qa": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "qa.release": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "qa.ops": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "qa.security": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "qa.destructive": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "ops.plan": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "ops.qa": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "ops.release": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "ops.ops": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "ops.security": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "ops.destructive": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      }
+    },
+    "_unsupported": [
+      {
+        "field": "models",
+        "reason": "no model is mapped for host \"gemini-cli\" (no models.tiers slot and an empty capability-row model set)"
+      },
+      {
+        "field": "hooks",
+        "reason": "host \"gemini-cli\" has no native hook event surface; lifecycle steps run as explicit skill invocations"
+      },
+      {
+        "field": "skills",
+        "reason": "host \"gemini-cli\" has no native skill-autoload directory; skills are driven through the Guild skill tree"
+      }
+    ],
+    "_redactions": [
+      {
+        "field": "(sources)",
+        "reason": "local-scope",
+        "detail": "no sources map supplied — local-scope guard could not run (fail-closed)"
+      }
+    ]
+  },
+  "devin-desktop": {
+    "schema_version": "guild.host_config_render.v1",
+    "host_id": "devin-desktop",
+    "family": "devin",
+    "surface_kind": "app",
+    "provenance": "inferred",
+    "ok": false,
+    "blocked": true,
+    "_local_guard": "unverified",
+    "_rendered_at": "2026-06-17T00:00:00Z",
+    "_source_version": "2.0.0",
+    "permissions": {
+      "init.plan": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "init.qa": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "init.release": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "init.ops": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "init.security": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "init.destructive": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "ideate.plan": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "ideate.qa": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "ideate.release": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "ideate.ops": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "ideate.security": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "ideate.destructive": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "plan.plan": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "plan.qa": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "plan.release": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "plan.ops": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "plan.security": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "plan.destructive": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "build.plan": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "build.qa": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "build.release": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "build.ops": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "build.security": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "build.destructive": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "qa.plan": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "qa.qa": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "qa.release": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "qa.ops": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "qa.security": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "qa.destructive": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "ops.plan": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "ops.qa": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "ops.release": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "ops.ops": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "ops.security": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "ops.destructive": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      }
+    },
+    "_unsupported": [
+      {
+        "field": "models",
+        "reason": "no model is mapped for host \"devin-desktop\" (no models.tiers slot and an empty capability-row model set)"
+      },
+      {
+        "field": "hooks",
+        "reason": "host \"devin-desktop\" has no native hook event surface; lifecycle steps run as explicit skill invocations"
+      },
+      {
+        "field": "skills",
+        "reason": "host \"devin-desktop\" has no native skill-autoload directory; skills are driven through the Guild skill tree"
+      }
+    ],
+    "_redactions": [
+      {
+        "field": "(sources)",
+        "reason": "local-scope",
+        "detail": "no sources map supplied — local-scope guard could not run (fail-closed)"
+      }
+    ]
+  },
+  "factory-droid": {
+    "schema_version": "guild.host_config_render.v1",
+    "host_id": "factory-droid",
+    "family": "factory",
+    "surface_kind": "cli",
+    "provenance": "inferred",
+    "ok": false,
+    "blocked": true,
+    "_local_guard": "unverified",
+    "_rendered_at": "2026-06-17T00:00:00Z",
+    "_source_version": "2.0.0",
+    "permissions": {
+      "init.plan": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "init.qa": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "init.release": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "init.ops": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "init.security": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "init.destructive": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "ideate.plan": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "ideate.qa": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "ideate.release": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "ideate.ops": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "ideate.security": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "ideate.destructive": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "plan.plan": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "plan.qa": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "plan.release": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "plan.ops": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "plan.security": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "plan.destructive": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "build.plan": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "build.qa": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "build.release": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "build.ops": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "build.security": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "build.destructive": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "qa.plan": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "qa.qa": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "qa.release": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "qa.ops": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "qa.security": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "qa.destructive": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "ops.plan": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "ops.qa": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "ops.release": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "ops.ops": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "ops.security": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "ops.destructive": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      }
+    },
+    "_unsupported": [
+      {
+        "field": "models",
+        "reason": "no model is mapped for host \"factory-droid\" (no models.tiers slot and an empty capability-row model set)"
+      },
+      {
+        "field": "hooks",
+        "reason": "host \"factory-droid\" has no native hook event surface; lifecycle steps run as explicit skill invocations"
+      },
+      {
+        "field": "skills",
+        "reason": "host \"factory-droid\" has no native skill-autoload directory; skills are driven through the Guild skill tree"
+      }
+    ],
+    "_redactions": [
+      {
+        "field": "(sources)",
+        "reason": "local-scope",
+        "detail": "no sources map supplied — local-scope guard could not run (fail-closed)"
+      }
+    ]
+  },
+  "qwen-code": {
+    "schema_version": "guild.host_config_render.v1",
+    "host_id": "qwen-code",
+    "family": "qwen",
+    "surface_kind": "cli",
+    "provenance": "inferred",
+    "ok": false,
+    "blocked": true,
+    "_local_guard": "unverified",
+    "_rendered_at": "2026-06-17T00:00:00Z",
+    "_source_version": "2.0.0",
+    "permissions": {
+      "init.plan": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "init.qa": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "init.release": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "init.ops": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "init.security": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "init.destructive": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "ideate.plan": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "ideate.qa": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "ideate.release": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "ideate.ops": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "ideate.security": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "ideate.destructive": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "plan.plan": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "plan.qa": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "plan.release": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "plan.ops": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "plan.security": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "plan.destructive": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "build.plan": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "build.qa": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "build.release": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "build.ops": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "build.security": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "build.destructive": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "qa.plan": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "qa.qa": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "qa.release": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "qa.ops": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "qa.security": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "qa.destructive": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "ops.plan": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "ops.qa": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "ops.release": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "ops.ops": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "ops.security": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "ops.destructive": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      }
+    },
+    "_unsupported": [
+      {
+        "field": "models",
+        "reason": "no model is mapped for host \"qwen-code\" (no models.tiers slot and an empty capability-row model set)"
+      },
+      {
+        "field": "hooks",
+        "reason": "host \"qwen-code\" has no native hook event surface; lifecycle steps run as explicit skill invocations"
+      },
+      {
+        "field": "skills",
+        "reason": "host \"qwen-code\" has no native skill-autoload directory; skills are driven through the Guild skill tree"
+      }
+    ],
+    "_redactions": [
+      {
+        "field": "(sources)",
+        "reason": "local-scope",
+        "detail": "no sources map supplied — local-scope guard could not run (fail-closed)"
+      }
+    ]
+  },
+  "cline": {
+    "schema_version": "guild.host_config_render.v1",
+    "host_id": "cline",
+    "family": "cline",
+    "surface_kind": "cli",
+    "provenance": "inferred",
+    "ok": false,
+    "blocked": true,
+    "_local_guard": "unverified",
+    "_rendered_at": "2026-06-17T00:00:00Z",
+    "_source_version": "2.0.0",
+    "permissions": {
+      "init.plan": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "init.qa": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "init.release": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "init.ops": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "init.security": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "init.destructive": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "ideate.plan": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "ideate.qa": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "ideate.release": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "ideate.ops": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "ideate.security": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "ideate.destructive": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "plan.plan": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "plan.qa": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "plan.release": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "plan.ops": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "plan.security": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "plan.destructive": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "build.plan": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "build.qa": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "build.release": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "build.ops": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "build.security": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "build.destructive": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "qa.plan": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "qa.qa": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "qa.release": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "qa.ops": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "qa.security": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "qa.destructive": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "ops.plan": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "ops.qa": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "ops.release": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "ops.ops": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "ops.security": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "ops.destructive": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      }
+    },
+    "_unsupported": [
+      {
+        "field": "models",
+        "reason": "no model is mapped for host \"cline\" (no models.tiers slot and an empty capability-row model set)"
+      },
+      {
+        "field": "hooks",
+        "reason": "host \"cline\" has no native hook event surface; lifecycle steps run as explicit skill invocations"
+      },
+      {
+        "field": "skills",
+        "reason": "host \"cline\" has no native skill-autoload directory; skills are driven through the Guild skill tree"
+      }
+    ],
+    "_redactions": [
+      {
+        "field": "(sources)",
+        "reason": "local-scope",
+        "detail": "no sources map supplied — local-scope guard could not run (fail-closed)"
+      }
+    ]
+  },
+  "amp": {
+    "schema_version": "guild.host_config_render.v1",
+    "host_id": "amp",
+    "family": "amp",
+    "surface_kind": "cli",
+    "provenance": "inferred",
+    "ok": false,
+    "blocked": true,
+    "_local_guard": "unverified",
+    "_rendered_at": "2026-06-17T00:00:00Z",
+    "_source_version": "2.0.0",
+    "permissions": {
+      "init.plan": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "init.qa": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "init.release": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "init.ops": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "init.security": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "init.destructive": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "ideate.plan": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "ideate.qa": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "ideate.release": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "ideate.ops": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "ideate.security": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "ideate.destructive": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "plan.plan": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "plan.qa": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "plan.release": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "plan.ops": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "plan.security": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "plan.destructive": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "build.plan": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "build.qa": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "build.release": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "build.ops": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "build.security": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "build.destructive": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "qa.plan": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "qa.qa": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "qa.release": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "qa.ops": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "qa.security": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "qa.destructive": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "ops.plan": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "ops.qa": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "ops.release": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "ops.ops": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "ops.security": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "ops.destructive": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      }
+    },
+    "_unsupported": [
+      {
+        "field": "models",
+        "reason": "no model is mapped for host \"amp\" (no models.tiers slot and an empty capability-row model set)"
+      },
+      {
+        "field": "hooks",
+        "reason": "host \"amp\" has no native hook event surface; lifecycle steps run as explicit skill invocations"
+      },
+      {
+        "field": "skills",
+        "reason": "host \"amp\" has no native skill-autoload directory; skills are driven through the Guild skill tree"
+      }
+    ],
+    "_redactions": [
+      {
+        "field": "(sources)",
+        "reason": "local-scope",
+        "detail": "no sources map supplied — local-scope guard could not run (fail-closed)"
+      }
+    ]
+  },
+  "goose": {
+    "schema_version": "guild.host_config_render.v1",
+    "host_id": "goose",
+    "family": "goose",
+    "surface_kind": "cli",
+    "provenance": "inferred",
+    "ok": false,
+    "blocked": true,
+    "_local_guard": "unverified",
+    "_rendered_at": "2026-06-17T00:00:00Z",
+    "_source_version": "2.0.0",
+    "permissions": {
+      "init.plan": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "init.qa": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "init.release": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "init.ops": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "init.security": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "init.destructive": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "ideate.plan": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "ideate.qa": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "ideate.release": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "ideate.ops": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "ideate.security": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "ideate.destructive": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "plan.plan": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "plan.qa": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "plan.release": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "plan.ops": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "plan.security": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "plan.destructive": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "build.plan": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "build.qa": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "build.release": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "build.ops": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "build.security": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "build.destructive": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "qa.plan": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "qa.qa": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "qa.release": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "qa.ops": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "qa.security": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "qa.destructive": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "ops.plan": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "ops.qa": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "ops.release": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "ops.ops": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "ops.security": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "ops.destructive": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      }
+    },
+    "_unsupported": [
+      {
+        "field": "models",
+        "reason": "no model is mapped for host \"goose\" (no models.tiers slot and an empty capability-row model set)"
+      },
+      {
+        "field": "hooks",
+        "reason": "host \"goose\" has no native hook event surface; lifecycle steps run as explicit skill invocations"
+      },
+      {
+        "field": "skills",
+        "reason": "host \"goose\" has no native skill-autoload directory; skills are driven through the Guild skill tree"
+      }
+    ],
+    "_redactions": [
+      {
+        "field": "(sources)",
+        "reason": "local-scope",
+        "detail": "no sources map supplied — local-scope guard could not run (fail-closed)"
+      }
+    ]
+  },
+  "aider": {
+    "schema_version": "guild.host_config_render.v1",
+    "host_id": "aider",
+    "family": "aider",
+    "surface_kind": "cli",
+    "provenance": "inferred",
+    "ok": false,
+    "blocked": true,
+    "_local_guard": "unverified",
+    "_rendered_at": "2026-06-17T00:00:00Z",
+    "_source_version": "2.0.0",
+    "permissions": {
+      "init.plan": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "init.qa": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "init.release": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "init.ops": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "init.security": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "init.destructive": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "ideate.plan": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "ideate.qa": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "ideate.release": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "ideate.ops": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "ideate.security": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "ideate.destructive": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "plan.plan": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "plan.qa": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "plan.release": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "plan.ops": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "plan.security": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "plan.destructive": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "build.plan": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "build.qa": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "build.release": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "build.ops": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "build.security": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "build.destructive": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "qa.plan": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "qa.qa": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "qa.release": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "qa.ops": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "qa.security": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "qa.destructive": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "ops.plan": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "ops.qa": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "ops.release": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "ops.ops": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "ops.security": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      },
+      "ops.destructive": {
+        "host_mode": "ask",
+        "guild_gates": "ask",
+        "bypass": "audit"
+      }
+    },
+    "_unsupported": [
+      {
+        "field": "models",
+        "reason": "no model is mapped for host \"aider\" (no models.tiers slot and an empty capability-row model set)"
+      },
+      {
+        "field": "hooks",
+        "reason": "host \"aider\" has no native hook event surface; lifecycle steps run as explicit skill invocations"
+      },
+      {
+        "field": "skills",
+        "reason": "host \"aider\" has no native skill-autoload directory; skills are driven through the Guild skill tree"
       }
     ],
     "_redactions": [

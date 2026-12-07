@@ -3,7 +3,7 @@
 ## Purpose
 
 These fixtures and harness tests target the **evolve pipeline** implemented by
-`scripts/flip-report.ts` (evolve pipeline step 6). They provide held-out
+`src/runtime/cli/flip-report.ts` (evolve pipeline step 6). They provide held-out
 regression scenarios that **the per-script fixtures under `scripts/fixtures/`
 do not cover** — specifically, the boundary between promote-eligible and
 reject-eligible grading outcomes, and malformed-input handling.
@@ -15,7 +15,7 @@ is exercised end-to-end.
 
 ## Schema reference
 
-All grading fixtures match the schema consumed by `scripts/flip-report.ts`:
+All grading fixtures match the schema consumed by `src/runtime/cli/flip-report.ts`:
 
 ```json
 {
@@ -47,7 +47,7 @@ and writes a flip report to:
 
 ## Harness test file
 
-`harness.test.ts` — invokes `scripts/flip-report.ts` via `npx tsx` against
+`harness.test.ts` — invokes `src/runtime/cli/flip-report.ts` via `npx tsx` against
 each fixture and asserts the expected outcome. Each test writes grading.json
 into a temporary directory (OS tmpdir) so runs are isolated and idempotent.
 

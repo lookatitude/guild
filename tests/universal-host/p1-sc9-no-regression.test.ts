@@ -27,35 +27,35 @@ import {
   HOST_REGISTRY_ROWS,
   HOST_IDS,
   validateHostRegistryEntry,
-} from "../../scripts/lib/host-registry-schema";
-import { resolveRoles, validateRoleResolutionSet } from "../../scripts/lib/role-model-schema";
+} from "../../src/domains/config/index";
+import { resolveRoles, validateRoleResolutionSet } from "../../src/domains/config/index";
 import {
   mayReconcileWrite,
   reconcile,
   type ConfigFieldSpec,
-} from "../../scripts/lib/config-reconcile-contract";
+} from "../../src/domains/config/index";
 import {
   gateRequired,
   resolveBaselineGolden,
   HOST_MODES,
   GATE_TYPES,
   PHASES,
-} from "../../scripts/lib/permission-policy-schema";
-import { resolveRung } from "../../scripts/lib/adapter-fallback-ladders";
-import { deepEqualCanonical, canonicalJSON } from "../../scripts/lib/routing-ab-contract";
+} from "../../src/domains/security/index";
+import { resolveRung } from "../../src/domains/config/index";
+import { deepEqualCanonical, canonicalJSON } from "../../src/domains/evolve";
 import {
   makeAdvisoryRecord,
   validateAdvisoryRecord,
   DEFAULT_ADVISORY_SUBSTRATE,
-} from "../../scripts/lib/advisory-record";
+} from "../../src/domains/review";
 
 describe("P1 SC-9 — L0 contract surfaces BEHAVE (not just exist) after L7–L11 edits", () => {
-  it("host-registry: validator accepts a real row, rejects an empty object; 16 canonical ids", () => {
+  it("host-registry: validator accepts a real row, rejects an empty object; 24 canonical ids", () => {
     // Host-adapter migration (R0–R13) + verified-multi-host expansion (G4b): the
-    // registry roster is the 16 canonical ids — the original 9 (legacy claude/codex/
+    // registry roster is the 24 canonical ids — the original 9 (legacy claude/codex/
     // .agents/pi/antigravity renamed + 4 app/web/connector surfaces) plus the 4
     // wrapped-CLI hosts (cursor/github-copilot/opencode/rovo-dev) and the 3
-    // agents-file IDE hosts (kiro/qoder/trae).
+    // agents-file IDE hosts (kiro/qoder/trae), plus 3.4.0's 8 documented hosts.
     expect(validateHostRegistryEntry(HOST_REGISTRY_ROWS["claude-code-cli"]).valid).toBe(true);
     expect(validateHostRegistryEntry({}).valid).toBe(false); // would pass if validator no-op'd
     expect([...HOST_IDS]).toEqual([
@@ -75,6 +75,14 @@ describe("P1 SC-9 — L0 contract surfaces BEHAVE (not just exist) after L7–L1
       "kiro",
       "qoder",
       "trae",
+      "gemini-cli",
+      "devin-desktop",
+      "factory-droid",
+      "qwen-code",
+      "cline",
+      "amp",
+      "goose",
+      "aider",
     ]);
   });
 
@@ -146,8 +154,8 @@ describe("P1 SC-9 — L0 contract surfaces BEHAVE (not just exist) after L7–L1
 
 // ── (2) the real route()/selectReviewer() surfaces the SC-4 A/B depends on ───
 
-import { route } from "../../scripts/lib/host-router";
-import { selectReviewer, detectProviders } from "../../scripts/lib/provider-detect";
+import { route } from "../../src/domains/config/index";
+import { selectReviewer, detectProviders } from "../../src/domains/config/index";
 import { claudeHost, codexHost, NOW, makeProbe } from "./_p1-helpers";
 
 describe("P1 SC-9 — the routing surfaces the SC-4 A/B pins BEHAVE", () => {
@@ -197,9 +205,9 @@ describe("P1 SC-9 — the routing surfaces the SC-4 A/B pins BEHAVE", () => {
 
 // ── (3) pre-existing L6 contract surfaces still RESOLVE and BEHAVE ───────────
 
-import { normalizeJson, normalizeText } from "../../scripts/lib/equivalence-contract";
-import { findContract } from "../../scripts/lib/result-contracts";
-import { checkCoverage } from "../../scripts/lib/parity-contract";
+import { normalizeJson, normalizeText } from "../../src/domains/distribution";
+import { findContract } from "../../src/domains/review";
+import { checkCoverage } from "../../src/domains/distribution";
 
 describe("P1 SC-9 — pre-existing L6 contract surfaces still behave (adding P1 files cannot shadow them)", () => {
   it("equivalence.normalizeJson is key-order-invariant; normalizeText normalizes concretely (sc2 suite)", () => {

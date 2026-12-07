@@ -1,0 +1,75 @@
+{
+ "schema_version": "guild.host_proof.v1",
+ "host_id": "gemini-cli",
+ "host_version": "0.71.1",
+ "platform": "darwin-arm64",
+ "captured_at": "2026-12-05",
+ "package": "dist/gemini, installed with the Guild installer into an isolated HOME: package copied to <packages>/stable/gemini, then `gemini extensions install <package> --consent` (folder-trust prompt answered on stdin), verified with `gemini extensions list`; run with `gemini -p --yolo` against a local scripted model server (no account) via GOOGLE_GEMINI_BASE_URL and a dummy GEMINI_API_KEY; uninstalled with the installer (`gemini extensions uninstall guild`, package folder removed, `gemini extensions list` then printed no extension)",
+ "adapter_digest": "sha256:eb3b238abb0e819c70f788b194a27e66b3917f08a670d2850e3ef434486fc6ba",
+ "findings": [
+  "Gemini CLI 0.71.1 runs an extension's hooks/hooks.json and substitutes ${extensionPath} in hook commands.",
+  "Events are SessionStart, BeforeAgent, BeforeTool, AfterTool, AfterAgent, SessionEnd and PreCompress; PreCompress fires before every model request, so Guild does not register it.",
+  "Payloads carry session_id, cwd, hook_event_name, tool_name and tool_input with Claude-style args (command, file_path, content, old_string, new_string); AfterTool adds tool_response.",
+  "Tools run_shell_command, write_file and replace are decoded to Bash, Write and Edit.",
+  "`gemini extensions install` refuses an untrusted folder; the installer answers the trust prompt for the Guild-owned package folder only.",
+  "`gemini extensions list` prints to stderr, so the installer's verify reads both streams."
+ ],
+ "pairs": [
+  {
+   "pair": "SessionStart:observe",
+   "level": "verified",
+   "proof": "the extension ran the hook entry with SessionStart --host gemini at startup (captured payload fixtures/gemini/session-start.json)"
+  },
+  {
+   "pair": "UserPromptSubmit:observe",
+   "level": "verified",
+   "proof": "BeforeAgent ran the hook entry with UserPromptSubmit --host gemini once per prompt"
+  },
+  {
+   "pair": "PreToolUse:observe",
+   "level": "verified",
+   "proof": "BeforeTool ran the hook entry with PreToolUse --host gemini before run_shell_command and write_file"
+  },
+  {
+   "pair": "PostToolUse:observe",
+   "level": "verified",
+   "proof": "AfterTool ran the hook entry with PostToolUse --host gemini after the allowed write"
+  },
+  {
+   "pair": "Stop:observe",
+   "level": "verified",
+   "proof": "AfterAgent ran the hook entry with Stop --host gemini at the end of the turn"
+  },
+  {
+   "pair": "PreToolUse:deny",
+   "level": "verified",
+   "proof": "Guild lane_wiki_write gate (GUILD_LANE_ID set) blocked run_shell_command `echo probe > .guild/wiki/probe-gem.md`; the file was not created, the model received 'Tool execution blocked: Guild security (lane_wiki_write_refused) ...' as the tool error, and the following write_file of notes/ok.txt succeeded"
+  },
+  {
+   "pair": "SessionStart:context",
+   "level": "verified",
+   "proof": "the next model request carried the Guild bootstrap (using-guild) from hookSpecificOutput.additionalContext"
+  },
+  {
+   "pair": "PreToolUse:ask",
+   "level": "documented",
+   "proof": "Gemini CLI has no ask decision; Guild sends deny (docs/hooks/reference.md, read 2026-12-04)"
+  },
+  {
+   "pair": "PreToolUse:input_patch",
+   "level": "documented",
+   "proof": "github.com/google-gemini/gemini-cli docs/hooks/reference.md (read 2026-12-04)"
+  },
+  {
+   "pair": "UserPromptSubmit:context",
+   "level": "documented",
+   "proof": "github.com/google-gemini/gemini-cli docs/hooks/reference.md (read 2026-12-04)"
+  },
+  {
+   "pair": "PostToolUse:context",
+   "level": "documented",
+   "proof": "github.com/google-gemini/gemini-cli docs/hooks/reference.md (read 2026-12-04)"
+  }
+ ],
+ "fixtures": "src/runtime/hooks/fixtures/gemini/"
+}

@@ -2,7 +2,7 @@
  * hooks/__tests__/security-secrets.test.ts
  *
  * Unit tests for the secrets-policy redaction extension
- * (hooks/lib/security/secrets.ts).
+ * (src/domains/security/scrub/secrets.ts).
  */
 
 import { describe, it, expect } from "bun:test";
@@ -10,8 +10,8 @@ import {
   applySecretsPolicy,
   resolveTelemetryField,
   type ScrubResult,
-} from "../lib/security/secrets";
-import type { SecretsPolicy } from "../lib/security/config";
+} from "../../src/domains/security";
+import type { SecretsPolicy } from "../../src/domains/security";
 
 const policy = (over: Partial<SecretsPolicy> = {}): SecretsPolicy => ({
   env_allowlist: [],

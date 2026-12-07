@@ -1,10 +1,10 @@
 {
   "schema_version": "guild.inventory.v1",
   "generated_at": "1970-01-01T00:00:00.000Z",
-  "plugin_version": "3.3.0",
+  "plugin_version": "3.4.0",
   "manifest": {
     "name": "guild",
-    "version": "3.3.0",
+    "version": "3.4.0",
     "description": "A team-of-specialists plugin for AI coding hosts: 15 domain specialist type templates across engineering, content, and commercial groups (minted into your project on demand) plus 4 machinery agents, the v2 single-verb lifecycle (init · ideate · plan · build · qa · ops), a categorized wiki with decision capture, and a self-evolution loop with shadow-mode gating.",
     "homepage": "https://guildstack.dev",
     "repository": "https://github.com/lookatitude/guild",
@@ -97,13 +97,13 @@
       "id": "architect-adr-writer",
       "source_path": "skills/specialists/architect-adr-writer/SKILL.md",
       "tier": "specialists",
-      "description": "Writes a full Architecture Decision Record (ADR) with Context / Drivers / Options / Decision / Consequences / Date / Status. Output: `.guild/runs/<run-id>/adr/<slug>.md`. Pulled by the `architect` specialist. TRIGGER: \"write an ADR for X\", \"capture this decision as an ADR\", \"document the decision to use X over Y\", \"record this architecture choice\", \"draft an ADR\", \"log the decision on the database engine\". DO NOT TRIGGER for: greenfield system design (use `architect-systems-design`), scoring unresolved options before a decision exists (use `architect-tradeoff-matrix`), persisting the decision to the project wiki (that is `guild:decisions` — this skill writes the ADR file; the architect agent hands off to `guild:decisions` if the user wants it durable in `wiki/decisions/`)."
+      "description": "Writes a full Architecture Decision Record (ADR) with Context / Drivers / Options / Decision / Consequences / Date / Status. Output: `.guild/runs/<run-id>/lanes/<lane-id>/adr/<slug>.md`. Pulled by the `architect` specialist. TRIGGER: \"write an ADR for X\", \"capture this decision as an ADR\", \"document the decision to use X over Y\", \"record this architecture choice\", \"draft an ADR\", \"log the decision on the database engine\". DO NOT TRIGGER for: greenfield system design (use `architect-systems-design`), scoring unresolved options before a decision exists (use `architect-tradeoff-matrix`), persisting the decision to the project wiki (that is `guild:decisions` — this skill writes the ADR file; the architect agent hands off to `guild:decisions` if the user wants it durable in `wiki/decisions/`)."
     },
     {
       "id": "architect-systems-design",
       "source_path": "skills/specialists/architect-systems-design/SKILL.md",
       "tier": "specialists",
-      "description": "Multi-component system design. Produces a design doc at `.guild/runs/<run-id>/design/<slug>.md` with component diagram (text/mermaid), data-flow, failure modes, and non-functional requirements (latency, availability, cost envelope). Pulled by the `architect` specialist. TRIGGER: \"design the system for X\", \"sketch the architecture of X\", \"what are the main components of X\", \"propose a high-level design\", \"draft a system diagram\", \"how should we structure the service for X\". DO NOT TRIGGER for: single-option choice between two existing approaches (use `architect-tradeoff-matrix`), capturing a decision after it's already made (use `architect-adr-writer`), API endpoint shape (backend-api-contract), DB schema (backend-data-layer), CI/CD or infra provisioning (devops-infrastructure-as-code), deployment topology (devops group), threat modeling (security-threat-modeling)."
+      "description": "Multi-component system design. Produces a design doc at `.guild/runs/<run-id>/lanes/<lane-id>/design/<slug>.md` with component diagram (text/mermaid), data-flow, failure modes, and non-functional requirements (latency, availability, cost envelope). Pulled by the `architect` specialist. TRIGGER: \"design the system for X\", \"sketch the architecture of X\", \"what are the main components of X\", \"propose a high-level design\", \"draft a system diagram\", \"how should we structure the service for X\". DO NOT TRIGGER for: single-option choice between two existing approaches (use `architect-tradeoff-matrix`), capturing a decision after it's already made (use `architect-adr-writer`), API endpoint shape (backend-api-contract), DB schema (backend-data-layer), CI/CD or infra provisioning (devops-infrastructure-as-code), deployment topology (devops group), threat modeling (security-threat-modeling)."
     },
     {
       "id": "architect-tradeoff-matrix",
@@ -283,7 +283,7 @@
       "id": "guild-initiative",
       "source_path": "skills/meta/initiative/SKILL.md",
       "tier": "meta",
-      "description": "Implements every /guild:initiative sub-verb — new|status|list|resume|update|archive|restore|close — over .guild/initiatives/{active,archived}/<id>/**. new authors initiative.yaml + the definition ledger behind the definition-ready gate; status/list are read-only; resume re-enters the next work item; update amends the ledger (--add-goal); archive/restore move active/<->archived without the release path; close is gated by the deterministic D8 gate — it MUST run scripts/initiative-gate.ts close-check and refuse to close on a non-zero exit, never re-deriving release/docs/exec resolution in prose. TRIGGER for \"/guild:initiative new|status|list|resume|update|archive|restore|close\", \"create a durable initiative\", \"attach this to an initiative\", \"is this initiative ready to close\", \"what work items are open\". DO NOT TRIGGER for a one-off /guild:guild run (opt-in attachment only), phase-command work (guild:plan, guild:execute-plan), decision capture (guild:decisions), or wiki ingestion (guild:wiki-ingest).",
+      "description": "Implements every /guild:initiative sub-verb — new|status|list|resume|update|archive|restore|close — over .guild/initiatives/{active,archived}/<id>/**. new authors initiative.yaml + the definition ledger behind the definition-ready gate; status/list are read-only; resume re-enters the next work item; update amends the ledger (--add-goal); archive/restore move active/<->archived without the release path; close is gated by the deterministic D8 gate — it MUST run src/runtime/cli/initiative-gate.ts close-check and refuse to close on a non-zero exit, never re-deriving release/docs/exec resolution in prose. TRIGGER for \"/guild:initiative new|status|list|resume|update|archive|restore|close\", \"create a durable initiative\", \"attach this to an initiative\", \"is this initiative ready to close\", \"what work items are open\". DO NOT TRIGGER for a one-off /guild:guild run (opt-in attachment only), phase-command work (guild:plan, guild:execute-plan), decision capture (guild:decisions), or wiki ingestion (guild:wiki-ingest).",
       "indexed": true
     },
     {
@@ -431,13 +431,13 @@
       "id": "researcher-deep-dive",
       "source_path": "skills/specialists/researcher-deep-dive/SKILL.md",
       "tier": "specialists",
-      "description": "Produces a structured research brief on a topic — key findings, sources, confidence-per-claim, open questions. Output: `.guild/runs/<run-id>/research/<slug>.md`. Pulled by the `researcher` specialist. TRIGGER: \"research X\", \"do a deep dive on X\", \"what's the state of the art on X\", \"give me a research brief on X\", \"investigate X and summarize findings\", \"gather sources on X\". DO NOT TRIGGER for: summarizing a single known paper (use `researcher-paper-digest`), N-option side-by-side comparison (use `researcher-comparison-table`), architecture decision capture (architect-adr-writer), scoring two architecture options for a specific project choice (architect-tradeoff-matrix), generating marketing/SEO keyword lists (seo group)."
+      "description": "Produces a structured research brief on a topic — key findings, sources, confidence-per-claim, open questions. Output: `.guild/runs/<run-id>/lanes/<lane-id>/research/<slug>.md`. Pulled by the `researcher` specialist. TRIGGER: \"research X\", \"do a deep dive on X\", \"what's the state of the art on X\", \"give me a research brief on X\", \"investigate X and summarize findings\", \"gather sources on X\". DO NOT TRIGGER for: summarizing a single known paper (use `researcher-paper-digest`), N-option side-by-side comparison (use `researcher-comparison-table`), architecture decision capture (architect-adr-writer), scoring two architecture options for a specific project choice (architect-tradeoff-matrix), generating marketing/SEO keyword lists (seo group)."
     },
     {
       "id": "researcher-paper-digest",
       "source_path": "skills/specialists/researcher-paper-digest/SKILL.md",
       "tier": "specialists",
-      "description": "Summarizes a single academic paper or long-form article with a critical read — Problem / Approach / Results / Limitations / Relevance. Output: `.guild/runs/<run-id>/research/digests/<slug>.md`. Pulled by the `researcher` specialist. TRIGGER: \"summarize this paper\", \"digest this arxiv link\", \"what does this paper say\", \"give me the TL;DR on this PDF\", \"break down this research article\", \"read this whitepaper and summarize\". DO NOT TRIGGER for: open-ended topic research spanning multiple sources (use `researcher-deep-dive`), N-way option comparison (use `researcher-comparison-table`), rewriting the paper as marketing copy (copywriter), producing user-facing docs from it (technical-writer), technical blog post from the paper (copywriter-long-form)."
+      "description": "Summarizes a single academic paper or long-form article with a critical read — Problem / Approach / Results / Limitations / Relevance. Output: `.guild/runs/<run-id>/lanes/<lane-id>/research/digests/<slug>.md`. Pulled by the `researcher` specialist. TRIGGER: \"summarize this paper\", \"digest this arxiv link\", \"what does this paper say\", \"give me the TL;DR on this PDF\", \"break down this research article\", \"read this whitepaper and summarize\". DO NOT TRIGGER for: open-ended topic research spanning multiple sources (use `researcher-deep-dive`), N-way option comparison (use `researcher-comparison-table`), rewriting the paper as marketing copy (copywriter), producing user-facing docs from it (technical-writer), technical blog post from the paper (copywriter-long-form)."
     },
     {
       "id": "sales-cold-outreach",
@@ -576,7 +576,7 @@
     {
       "id": "context-manager",
       "source_path": "agents/context-manager.md",
-      "description": "The `mid`-tier installed machinery agent that ASSEMBLES bounded context and emits run-scoped capability evidence — the executor for Learn's semantic operations and for per-lane context bundles, so a project-local role is never also the thing that assembles its own context. Writes ONLY under `.guild/context/**`, `.guild/artifacts/**`, `.guild/runs/**`; its contract (`scripts/lib/capability/context-manager-contract.ts`) forbids the rest structurally. TRIGGER for \\\"assemble the context bundle for this lane\\\", \\\"run the Learn semantic stage\\\", \\\"emit the capability profile\\\", \\\"resolve this recall query\\\", \\\"summarize this feedstock into a bundle\\\". DO NOT TRIGGER for: writing agent or skill definitions (guild:create-specialist / guild:create-skill, human-gated); promoting knowledge to the wiki (guild:wiki-ingest, human gate); approving a capability candidate or advancing the resolver mode (operator only); deciding a project question (architect designs, advisor critiques, the operator decides); implementing a task lane (developer / domain specialists); reviewing work (guild:review). It assembles evidence and never exercises authority over it."
+      "description": "The `mid`-tier installed machinery agent that ASSEMBLES bounded context and emits run-scoped capability evidence — the executor for Learn's semantic operations and for per-lane context bundles, so a project-local role is never also the thing that assembles its own context. Writes ONLY under `.guild/context/**`, `.guild/artifacts/**`, `.guild/runs/**`; its contract (`src/domains/config/capability/context-manager-contract.ts`) forbids the rest structurally. TRIGGER for \\\"assemble the context bundle for this lane\\\", \\\"run the Learn semantic stage\\\", \\\"emit the capability profile\\\", \\\"resolve this recall query\\\", \\\"summarize this feedstock into a bundle\\\". DO NOT TRIGGER for: writing agent or skill definitions (guild:create-specialist / guild:create-skill, human-gated); promoting knowledge to the wiki (guild:wiki-ingest, human gate); approving a capability candidate or advancing the resolver mode (operator only); deciding a project question (architect designs, advisor critiques, the operator decides); implementing a task lane (developer / domain specialists); reviewing work (guild:review). It assembles evidence and never exercises authority over it."
     },
     {
       "id": "developer",
@@ -626,9 +626,9 @@
       "matcher": "*"
     },
     {
-      "id": "SessionStart:bootstrap.sh",
-      "source_path": "hooks/bootstrap.sh",
-      "event": "SessionStart"
+      "id": "SessionEnd:session-run.js",
+      "source_path": "hooks/dist/session-run.js",
+      "event": "SessionEnd"
     },
     {
       "id": "SessionStart:detect-guild-version.js",
@@ -636,8 +636,18 @@
       "event": "SessionStart"
     },
     {
+      "id": "SessionStart:session-banner.js",
+      "source_path": "hooks/dist/session-banner.js",
+      "event": "SessionStart"
+    },
+    {
       "id": "SessionStart:session-reanchor.js",
       "source_path": "hooks/dist/session-reanchor.js",
+      "event": "SessionStart"
+    },
+    {
+      "id": "SessionStart:session-run.js",
+      "source_path": "hooks/dist/session-run.js",
       "event": "SessionStart"
     },
     {
@@ -676,6 +686,11 @@
       "event": "Stop"
     },
     {
+      "id": "SubagentStart:subagent-context.js",
+      "source_path": "hooks/dist/subagent-context.js",
+      "event": "SubagentStart"
+    },
+    {
       "id": "SubagentStop:capture-telemetry.js",
       "source_path": "hooks/dist/capture-telemetry.js",
       "event": "SubagentStop"
@@ -706,19 +721,24 @@
       "event": "UserPromptSubmit"
     },
     {
-      "id": "UserPromptSubmit:check-skill-coverage.sh",
-      "source_path": "hooks/check-skill-coverage.sh",
+      "id": "UserPromptSubmit:prompt-gate.js",
+      "source_path": "hooks/dist/prompt-gate.js",
       "event": "UserPromptSubmit"
     },
     {
       "id": "UserPromptSubmit:run-trace-start.js",
       "source_path": "hooks/dist/run-trace-start.js",
       "event": "UserPromptSubmit"
+    },
+    {
+      "id": "UserPromptSubmit:session-run.js",
+      "source_path": "hooks/dist/session-run.js",
+      "event": "UserPromptSubmit"
     }
   ],
   "mcp_servers": [
     {
-      "id": "guild-memory",
+      "id": "guild-knowledge",
       "source_path": ".mcp.json",
       "transport": "stdio",
       "command": "node",
@@ -749,13 +769,13 @@
       "kind": "cli"
     },
     {
-      "id": "advisory-record-example",
-      "source_path": "scripts/advisory-record-example.ts",
+      "id": "activated-host-verify",
+      "source_path": "scripts/activated-host-verify.ts",
       "kind": "cli"
     },
     {
       "id": "agent-team-launcher",
-      "source_path": "scripts/agent-team-launcher.ts",
+      "source_path": "src/runtime/cli/agent-team-launcher.ts",
       "kind": "cli"
     },
     {
@@ -804,6 +824,11 @@
       "kind": "cli"
     },
     {
+      "id": "capability-profile-evidence",
+      "source_path": "src/runtime/cli/capability-profile-evidence.ts",
+      "kind": "cli"
+    },
+    {
       "id": "check-bundle-determinism",
       "source_path": "scripts/check-bundle-determinism.ts",
       "kind": "cli"
@@ -814,18 +839,13 @@
       "kind": "cli"
     },
     {
-      "id": "check-domain-ownership",
-      "source_path": "scripts/check-domain-ownership.ts",
-      "kind": "cli"
-    },
-    {
       "id": "check-entrypoint-packaging",
       "source_path": "scripts/check-entrypoint-packaging.ts",
       "kind": "cli"
     },
     {
       "id": "check-handoff-receipts",
-      "source_path": "scripts/check-handoff-receipts.ts",
+      "source_path": "src/runtime/cli/check-handoff-receipts.ts",
       "kind": "cli"
     },
     {
@@ -835,7 +855,7 @@
     },
     {
       "id": "check-lane-liveness",
-      "source_path": "scripts/check-lane-liveness.ts",
+      "source_path": "src/runtime/cli/check-lane-liveness.ts",
       "kind": "cli"
     },
     {
@@ -854,33 +874,18 @@
       "kind": "cli"
     },
     {
-      "id": "classify-proposal",
-      "source_path": "scripts/classify-proposal.ts",
+      "id": "classify-intake",
+      "source_path": "src/runtime/cli/classify-intake.ts",
+      "kind": "cli"
+    },
+    {
+      "id": "cli/guild",
+      "source_path": "src/runtime/cli/guild.ts",
       "kind": "cli"
     },
     {
       "id": "codex-guild-prompt-bridge",
       "source_path": "scripts/codex-guild-prompt-bridge.ts",
-      "kind": "cli"
-    },
-    {
-      "id": "comms/comms-format-lint",
-      "source_path": "scripts/comms/comms-format-lint.ts",
-      "kind": "cli"
-    },
-    {
-      "id": "comms/comms-format-lint.cli",
-      "source_path": "scripts/comms/comms-format-lint.cli.ts",
-      "kind": "cli"
-    },
-    {
-      "id": "comms/no-accidental-write",
-      "source_path": "scripts/comms/no-accidental-write.ts",
-      "kind": "cli"
-    },
-    {
-      "id": "comms/no-accidental-write.cli",
-      "source_path": "scripts/comms/no-accidental-write.cli.ts",
       "kind": "cli"
     },
     {
@@ -894,18 +899,23 @@
       "kind": "cli"
     },
     {
+      "id": "config-cmd-keys",
+      "source_path": "scripts/config-cmd-keys.ts",
+      "kind": "cli"
+    },
+    {
       "id": "dashboard-launch",
       "source_path": "scripts/dashboard-launch.ts",
       "kind": "cli"
     },
     {
       "id": "definition-ref-for-dispatch",
-      "source_path": "scripts/definition-ref-for-dispatch.ts",
+      "source_path": "src/runtime/cli/definition-ref-for-dispatch.ts",
       "kind": "cli"
     },
     {
       "id": "description-optimizer",
-      "source_path": "scripts/description-optimizer.ts",
+      "source_path": "src/runtime/cli/description-optimizer.ts",
       "kind": "cli"
     },
     {
@@ -990,7 +1000,7 @@
     },
     {
       "id": "emit-loop-event",
-      "source_path": "scripts/emit-loop-event.ts",
+      "source_path": "src/runtime/cli/emit-loop-event.ts",
       "kind": "cli"
     },
     {
@@ -1000,7 +1010,7 @@
     },
     {
       "id": "evolve-loop",
-      "source_path": "scripts/evolve-loop.ts",
+      "source_path": "src/runtime/cli/evolve-loop.ts",
       "kind": "cli"
     },
     {
@@ -1014,18 +1024,18 @@
       "kind": "cli"
     },
     {
-      "id": "flip-report",
-      "source_path": "scripts/flip-report.ts",
-      "kind": "cli"
-    },
-    {
       "id": "generate-support-matrix",
       "source_path": "scripts/generate-support-matrix.ts",
       "kind": "cli"
     },
     {
+      "id": "guild-gate",
+      "source_path": "src/runtime/cli/guild-gate.ts",
+      "kind": "cli"
+    },
+    {
       "id": "guild-run",
-      "source_path": "scripts/guild-run.ts",
+      "source_path": "src/runtime/cli/guild-run.ts",
       "kind": "cli"
     },
     {
@@ -1040,22 +1050,32 @@
     },
     {
       "id": "ideation-min-build-cli",
-      "source_path": "scripts/ideation-min-build-cli.ts",
+      "source_path": "src/runtime/cli/ideation-min-build-cli.ts",
       "kind": "cli"
     },
     {
-      "id": "index-migrate",
-      "source_path": "scripts/index-migrate.ts",
+      "id": "ingest-similarity",
+      "source_path": "src/runtime/cli/ingest-similarity.ts",
       "kind": "cli"
     },
     {
       "id": "initiative-gate",
-      "source_path": "scripts/initiative-gate.ts",
+      "source_path": "src/runtime/cli/initiative-gate.ts",
       "kind": "cli"
     },
     {
       "id": "instantiate-template",
-      "source_path": "scripts/instantiate-template.ts",
+      "source_path": "src/runtime/cli/instantiate-template.ts",
+      "kind": "cli"
+    },
+    {
+      "id": "kb-snapshot",
+      "source_path": "src/runtime/cli/kb-snapshot.ts",
+      "kind": "cli"
+    },
+    {
+      "id": "knowledge",
+      "source_path": "src/runtime/cli/knowledge.ts",
       "kind": "cli"
     },
     {
@@ -1070,7 +1090,7 @@
     },
     {
       "id": "lane-receipt-wait",
-      "source_path": "scripts/lane-receipt-wait.ts",
+      "source_path": "src/runtime/cli/lane-receipt-wait.ts",
       "kind": "cli"
     },
     {
@@ -1179,16 +1199,6 @@
       "kind": "cli"
     },
     {
-      "id": "learn/lib/graph-query",
-      "source_path": "scripts/learn/lib/graph-query.ts",
-      "kind": "cli"
-    },
-    {
-      "id": "learn/lib/graph-query-projection",
-      "source_path": "scripts/learn/lib/graph-query-projection.ts",
-      "kind": "cli"
-    },
-    {
       "id": "learn/lib/ignore",
       "source_path": "scripts/learn/lib/ignore.ts",
       "kind": "cli"
@@ -1216,11 +1226,6 @@
     {
       "id": "learn/lib/layers",
       "source_path": "scripts/learn/lib/layers.ts",
-      "kind": "cli"
-    },
-    {
-      "id": "learn/lib/parity-harness",
-      "source_path": "scripts/learn/lib/parity-harness.ts",
       "kind": "cli"
     },
     {
@@ -1309,869 +1314,9 @@
       "kind": "cli"
     },
     {
-      "id": "learn/wiki-lint-knowledge",
-      "source_path": "scripts/learn/wiki-lint-knowledge.ts",
-      "kind": "cli"
-    },
-    {
       "id": "learn/write-knowledge-links",
       "source_path": "scripts/learn/write-knowledge-links.ts",
       "kind": "cli"
-    },
-    {
-      "id": "lib/adapter-fallback-ladders",
-      "source_path": "scripts/lib/adapter-fallback-ladders.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/advisory-record",
-      "source_path": "scripts/lib/advisory-record.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/artifact-bus",
-      "source_path": "scripts/lib/artifact-bus.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/atomic-write",
-      "source_path": "scripts/lib/atomic-write.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/benchmark-guild-artifacts",
-      "source_path": "scripts/lib/benchmark-guild-artifacts.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/capability/adoption-migrate",
-      "source_path": "scripts/lib/capability/adoption-migrate.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/capability/backend-factory",
-      "source_path": "scripts/lib/capability/backend-factory.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/capability/candidate-surface",
-      "source_path": "scripts/lib/capability/candidate-surface.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/capability/capability-profile-evidence",
-      "source_path": "scripts/lib/capability/capability-profile-evidence.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/capability/compatibility-catalog",
-      "source_path": "scripts/lib/capability/compatibility-catalog.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/capability/compatibility-loader",
-      "source_path": "scripts/lib/capability/compatibility-loader.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/capability/compatibility-usage",
-      "source_path": "scripts/lib/capability/compatibility-usage.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/capability/context-manager-contract",
-      "source_path": "scripts/lib/capability/context-manager-contract.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/capability/definition-ref-for-dispatch",
-      "source_path": "scripts/lib/capability/definition-ref-for-dispatch.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/capability/inline-specialist-identity",
-      "source_path": "scripts/lib/capability/inline-specialist-identity.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/capability/migration-evidence",
-      "source_path": "scripts/lib/capability/migration-evidence.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/capability/migration-window",
-      "source_path": "scripts/lib/capability/migration-window.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/capability/profile-emit",
-      "source_path": "scripts/lib/capability/profile-emit.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/capability/rank",
-      "source_path": "scripts/lib/capability/rank.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/capability/resolver-mode",
-      "source_path": "scripts/lib/capability/resolver-mode.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/capability/router",
-      "source_path": "scripts/lib/capability/router.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/capability/self-build-canonicalize",
-      "source_path": "scripts/lib/capability/self-build-canonicalize.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/capability/strangler-control",
-      "source_path": "scripts/lib/capability/strangler-control.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/capability/tiebreak",
-      "source_path": "scripts/lib/capability/tiebreak.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/capability/tier-defaults",
-      "source_path": "scripts/lib/capability/tier-defaults.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/capability/workspace-role-localize",
-      "source_path": "scripts/lib/capability/workspace-role-localize.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/classify-intake",
-      "source_path": "scripts/lib/classify-intake.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/cloud-consent-gate",
-      "source_path": "scripts/lib/cloud-consent-gate.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/cloud-task-packet",
-      "source_path": "scripts/lib/cloud-task-packet.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/command-registry",
-      "source_path": "scripts/lib/command-registry.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/config-reconcile",
-      "source_path": "scripts/lib/config-reconcile.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/config-reconcile-contract",
-      "source_path": "scripts/lib/config-reconcile-contract.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/config-render",
-      "source_path": "scripts/lib/config-render.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/config-schema",
-      "source_path": "scripts/lib/config-schema.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/config-ui-metadata",
-      "source_path": "scripts/lib/config-ui-metadata.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/config-ui-surface",
-      "source_path": "scripts/lib/config-ui-surface.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/core/config-cli",
-      "source_path": "scripts/lib/core/config-cli.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/core/contracts/adoption-manifest",
-      "source_path": "scripts/lib/core/contracts/adoption-manifest.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/core/contracts/context-bundle-definition-ref",
-      "source_path": "scripts/lib/core/contracts/context-bundle-definition-ref.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/core/contracts/federation-definition-manifest-ref",
-      "source_path": "scripts/lib/core/contracts/federation-definition-manifest-ref.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/core/contracts/project-capability-profile",
-      "source_path": "scripts/lib/core/contracts/project-capability-profile.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/core/contracts/project-definition-ref",
-      "source_path": "scripts/lib/core/contracts/project-definition-ref.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/core/contracts/specialist-identity",
-      "source_path": "scripts/lib/core/contracts/specialist-identity.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/core/contracts/task-cell-backend",
-      "source_path": "scripts/lib/core/contracts/task-cell-backend.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/core/contracts/team-backend",
-      "source_path": "scripts/lib/core/contracts/team-backend.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/core/settings-reader",
-      "source_path": "scripts/lib/core/settings-reader.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/define-schema",
-      "source_path": "scripts/lib/define-schema.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/define-test-matrix",
-      "source_path": "scripts/lib/define-test-matrix.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/define-traceability",
-      "source_path": "scripts/lib/define-traceability.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/definition-artifact-resolver",
-      "source_path": "scripts/lib/definition-artifact-resolver.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/degradation-trace",
-      "source_path": "scripts/lib/degradation-trace.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/emit-readback-degradation",
-      "source_path": "scripts/lib/emit-readback-degradation.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/emit-remote-orphan",
-      "source_path": "scripts/lib/emit-remote-orphan.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/equivalence-contract",
-      "source_path": "scripts/lib/equivalence-contract.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/explore-schema",
-      "source_path": "scripts/lib/explore-schema.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/frontmatter",
-      "source_path": "scripts/lib/frontmatter.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/fs-scanner",
-      "source_path": "scripts/lib/fs-scanner.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/guild-artifact-paths",
-      "source_path": "scripts/lib/guild-artifact-paths.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/guild-discovery",
-      "source_path": "scripts/lib/guild-discovery.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/guild-root",
-      "source_path": "scripts/lib/guild-root.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/guild-run-wrapper",
-      "source_path": "scripts/lib/guild-run-wrapper.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/guild-trace-emit",
-      "source_path": "scripts/lib/guild-trace-emit.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/guild-trace-events",
-      "source_path": "scripts/lib/guild-trace-events.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/host-adapter-contract",
-      "source_path": "scripts/lib/host-adapter-contract.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/host-adapter-factory",
-      "source_path": "scripts/lib/host-adapter-factory.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/host-adapters/agents-file",
-      "source_path": "scripts/lib/host-adapters/agents-file.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/host-adapters/antigravity-cli",
-      "source_path": "scripts/lib/host-adapters/antigravity-cli.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/host-adapters/app-host",
-      "source_path": "scripts/lib/host-adapters/app-host.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/host-adapters/claude-code-cli",
-      "source_path": "scripts/lib/host-adapters/claude-code-cli.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/host-adapters/codex-cli",
-      "source_path": "scripts/lib/host-adapters/codex-cli.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/host-adapters/cursor",
-      "source_path": "scripts/lib/host-adapters/cursor.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/host-adapters/github-copilot",
-      "source_path": "scripts/lib/host-adapters/github-copilot.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/host-adapters/opencode",
-      "source_path": "scripts/lib/host-adapters/opencode.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/host-adapters/pi-cli",
-      "source_path": "scripts/lib/host-adapters/pi-cli.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/host-adapters/rovo-dev",
-      "source_path": "scripts/lib/host-adapters/rovo-dev.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/host-adapters/wrapped-cli-base",
-      "source_path": "scripts/lib/host-adapters/wrapped-cli-base.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/host-capabilities-schema",
-      "source_path": "scripts/lib/host-capabilities-schema.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/host-id-namespace",
-      "source_path": "scripts/lib/host-id-namespace.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/host-open-preflight",
-      "source_path": "scripts/lib/host-open-preflight.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/host-profiles-validate",
-      "source_path": "scripts/lib/host-profiles-validate.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/host-public-state",
-      "source_path": "scripts/lib/host-public-state.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/host-registry",
-      "source_path": "scripts/lib/host-registry.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/host-registry-schema",
-      "source_path": "scripts/lib/host-registry-schema.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/host-router",
-      "source_path": "scripts/lib/host-router.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/host-run-envelope",
-      "source_path": "scripts/lib/host-run-envelope.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/host-smoke-store",
-      "source_path": "scripts/lib/host-smoke-store.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/host-types",
-      "source_path": "scripts/lib/host-types.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/host/cmux-backend",
-      "source_path": "scripts/lib/host/cmux-backend.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/host/inprocess-backend",
-      "source_path": "scripts/lib/host/inprocess-backend.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/host/pane-dispatch-trace",
-      "source_path": "scripts/lib/host/pane-dispatch-trace.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/host/remote-backend",
-      "source_path": "scripts/lib/host/remote-backend.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/host/tmux-backend",
-      "source_path": "scripts/lib/host/tmux-backend.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/ideation-min-build",
-      "source_path": "scripts/lib/ideation-min-build.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/index-cache",
-      "source_path": "scripts/lib/index-cache.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/ingest-importance",
-      "source_path": "scripts/lib/ingest-importance.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/ingest-similarity",
-      "source_path": "scripts/lib/ingest-similarity.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/initiative",
-      "source_path": "scripts/lib/initiative.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/initiative-activity",
-      "source_path": "scripts/lib/initiative-activity.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/initiative-workitems",
-      "source_path": "scripts/lib/initiative-workitems.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/inventory-schema",
-      "source_path": "scripts/lib/inventory-schema.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/isolated-host-install",
-      "source_path": "scripts/lib/isolated-host-install.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/kb-snapshot",
-      "source_path": "scripts/lib/kb-snapshot.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/lane-receipt",
-      "source_path": "scripts/lib/lane-receipt.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/learning-candidate",
-      "source_path": "scripts/lib/learning-candidate.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/learning-signatures",
-      "source_path": "scripts/lib/learning-signatures.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/memory-adapter",
-      "source_path": "scripts/lib/memory-adapter.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/mixed-host-contracts",
-      "source_path": "scripts/lib/mixed-host-contracts.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/module-manifest",
-      "source_path": "scripts/lib/module-manifest.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/module-resources",
-      "source_path": "scripts/lib/module-resources.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/owner-architect-loop",
-      "source_path": "scripts/lib/owner-architect-loop.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/pane-adapter",
-      "source_path": "scripts/lib/pane-adapter.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/parity-contract",
-      "source_path": "scripts/lib/parity-contract.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/path-containment-registry",
-      "source_path": "scripts/lib/path-containment-registry.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/path-containment-scan",
-      "source_path": "scripts/lib/path-containment-scan.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/per-host-packaging",
-      "source_path": "scripts/lib/per-host-packaging.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/permission-policy",
-      "source_path": "scripts/lib/permission-policy.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/permission-policy-schema",
-      "source_path": "scripts/lib/permission-policy-schema.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/protect-chunks",
-      "source_path": "scripts/lib/protect-chunks.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/provider-detect",
-      "source_path": "scripts/lib/provider-detect.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/reaping",
-      "source_path": "scripts/lib/reaping.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/recall",
-      "source_path": "scripts/lib/recall.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/recall-protect",
-      "source_path": "scripts/lib/recall-protect.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/release-distribution-contract",
-      "source_path": "scripts/lib/release-distribution-contract.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/release-package-identity",
-      "source_path": "scripts/lib/release-package-identity.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/replay-rundir",
-      "source_path": "scripts/lib/replay-rundir.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/result-contracts",
-      "source_path": "scripts/lib/result-contracts.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/result-normalizer",
-      "source_path": "scripts/lib/result-normalizer.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/retention",
-      "source_path": "scripts/lib/retention.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/review-pairing",
-      "source_path": "scripts/lib/review-pairing.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/review-progress",
-      "source_path": "scripts/lib/review-progress.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/role-model-schema",
-      "source_path": "scripts/lib/role-model-schema.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/role-resolver",
-      "source_path": "scripts/lib/role-resolver.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/roster",
-      "source_path": "scripts/lib/roster.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/routing-ab-contract",
-      "source_path": "scripts/lib/routing-ab-contract.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/run-binding",
-      "source_path": "scripts/lib/run-binding.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/run-events",
-      "source_path": "scripts/lib/run-events.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/run-learning-classifier",
-      "source_path": "scripts/lib/run-learning-classifier.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/run-lifecycle",
-      "source_path": "scripts/lib/run-lifecycle.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/run-manifest-wiring",
-      "source_path": "scripts/lib/run-manifest-wiring.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/run-record-validate",
-      "source_path": "scripts/lib/run-record-validate.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/run-sinks",
-      "source_path": "scripts/lib/run-sinks.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/runstart-preflight",
-      "source_path": "scripts/lib/runstart-preflight.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/sanitized-run-export",
-      "source_path": "scripts/lib/sanitized-run-export.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/self-update",
-      "source_path": "scripts/lib/self-update.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/session-context",
-      "source_path": "scripts/lib/session-context.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/settings-resolver",
-      "source_path": "scripts/lib/settings-resolver.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/shared/bm25",
-      "source_path": "scripts/lib/shared/bm25.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/shared/config-defaults",
-      "source_path": "scripts/lib/shared/config-defaults.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/shared/graph-scoring",
-      "source_path": "scripts/lib/shared/graph-scoring.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/shared/safe-object",
-      "source_path": "scripts/lib/shared/safe-object.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/shared/scrub-redact",
-      "source_path": "scripts/lib/shared/scrub-redact.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/shared/secret-patterns",
-      "source_path": "scripts/lib/shared/secret-patterns.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/shared/share-set",
-      "source_path": "scripts/lib/shared/share-set.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/skill-source-transform",
-      "source_path": "scripts/lib/skill-source-transform.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/stack-contract-reader-validator",
-      "source_path": "scripts/lib/stack-contract-reader-validator.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/stack-contract-validator",
-      "source_path": "scripts/lib/stack-contract-validator.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/stack-migration",
-      "source_path": "scripts/lib/stack-migration.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/state/ensure-storage-layout",
-      "source_path": "scripts/lib/state/ensure-storage-layout.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/state/storage",
-      "source_path": "scripts/lib/state/storage.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/state/storage-gc",
-      "source_path": "scripts/lib/state/storage-gc.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/state/upgrade-chain",
-      "source_path": "scripts/lib/state/upgrade-chain.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/support-matrix",
-      "source_path": "scripts/lib/support-matrix.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/surface-manifest",
-      "source_path": "scripts/lib/surface-manifest.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/task-cell-launch-plan",
-      "source_path": "scripts/lib/task-cell-launch-plan.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/team-backend",
-      "source_path": "scripts/lib/team-backend.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/team-file",
-      "source_path": "scripts/lib/team-file.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/template-schema",
-      "source_path": "scripts/lib/template-schema.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/update-check",
-      "source_path": "scripts/lib/update-check.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/wiki-recall",
-      "source_path": "scripts/lib/wiki-recall.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/workspace-project-root",
-      "source_path": "scripts/lib/workspace-project-root.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/write-back-scored-tier",
-      "source_path": "scripts/lib/write-back-scored-tier.ts",
-      "kind": "lib"
     },
     {
       "id": "lint-context-bundle",
@@ -2194,13 +1339,38 @@
       "kind": "cli"
     },
     {
+      "id": "lint/import-order",
+      "source_path": "scripts/lint/import-order.ts",
+      "kind": "cli"
+    },
+    {
       "id": "lint/layout-laws",
       "source_path": "scripts/lint/layout-laws.ts",
       "kind": "cli"
     },
     {
+      "id": "lint/layout-laws-support",
+      "source_path": "scripts/lint/layout-laws-support.ts",
+      "kind": "cli"
+    },
+    {
       "id": "lint/packaged-install-smoke",
       "source_path": "scripts/lint/packaged-install-smoke.ts",
+      "kind": "cli"
+    },
+    {
+      "id": "lint/path-containment-registry",
+      "source_path": "scripts/lint/path-containment-registry.ts",
+      "kind": "cli"
+    },
+    {
+      "id": "lint/path-containment-scan",
+      "source_path": "scripts/lint/path-containment-scan.ts",
+      "kind": "cli"
+    },
+    {
+      "id": "lint/run-writers",
+      "source_path": "scripts/lint/run-writers.ts",
       "kind": "cli"
     },
     {
@@ -2210,7 +1380,7 @@
     },
     {
       "id": "mark-lane-dead",
-      "source_path": "scripts/mark-lane-dead.ts",
+      "source_path": "src/runtime/cli/mark-lane-dead.ts",
       "kind": "cli"
     },
     {
@@ -2220,22 +1390,57 @@
     },
     {
       "id": "oq11-gate-check",
-      "source_path": "scripts/oq11-gate-check.ts",
+      "source_path": "src/runtime/cli/oq11-gate-check.ts",
+      "kind": "cli"
+    },
+    {
+      "id": "package/check-command-coverage",
+      "source_path": "scripts/package/check-command-coverage.ts",
+      "kind": "cli"
+    },
+    {
+      "id": "package/check-doc-sync",
+      "source_path": "scripts/package/check-doc-sync.ts",
+      "kind": "cli"
+    },
+    {
+      "id": "package/check-domain-ownership",
+      "source_path": "scripts/package/check-domain-ownership.ts",
+      "kind": "cli"
+    },
+    {
+      "id": "package/per-host-packaging",
+      "source_path": "scripts/package/per-host-packaging.ts",
+      "kind": "cli"
+    },
+    {
+      "id": "package/verify-host-packages",
+      "source_path": "scripts/package/verify-host-packages.ts",
+      "kind": "cli"
+    },
+    {
+      "id": "package/verify-installer",
+      "source_path": "scripts/package/verify-installer.ts",
+      "kind": "cli"
+    },
+    {
+      "id": "pane-dispatch-trace",
+      "source_path": "src/runtime/cli/pane-dispatch-trace.ts",
       "kind": "cli"
     },
     {
       "id": "pane-send",
-      "source_path": "scripts/pane-send.ts",
-      "kind": "cli"
-    },
-    {
-      "id": "permission-policy",
-      "source_path": "scripts/permission-policy.ts",
+      "source_path": "src/runtime/cli/pane-send.ts",
       "kind": "cli"
     },
     {
       "id": "read-guild-config",
       "source_path": "scripts/read-guild-config.ts",
+      "kind": "cli"
+    },
+    {
+      "id": "recall",
+      "source_path": "src/runtime/cli/recall.ts",
       "kind": "cli"
     },
     {
@@ -2259,28 +1464,43 @@
       "kind": "cli"
     },
     {
-      "id": "resume-lanes",
-      "source_path": "scripts/resume-lanes.ts",
+      "id": "restructure/lib",
+      "source_path": "scripts/restructure/lib.ts",
       "kind": "cli"
     },
     {
-      "id": "retry-lane",
-      "source_path": "scripts/retry-lane.ts",
+      "id": "restructure/restructure",
+      "source_path": "scripts/restructure/restructure.ts",
+      "kind": "cli"
+    },
+    {
+      "id": "resume-lanes",
+      "source_path": "src/runtime/cli/resume-lanes.ts",
+      "kind": "cli"
+    },
+    {
+      "id": "retention",
+      "source_path": "src/runtime/cli/retention.ts",
       "kind": "cli"
     },
     {
       "id": "rollback-walker",
-      "source_path": "scripts/rollback-walker.ts",
+      "source_path": "src/runtime/cli/rollback-walker.ts",
       "kind": "cli"
     },
     {
       "id": "roster-resolve",
-      "source_path": "scripts/roster-resolve.ts",
+      "source_path": "src/runtime/cli/roster-resolve.ts",
       "kind": "cli"
     },
     {
       "id": "run-analysis",
       "source_path": "scripts/run-analysis.ts",
+      "kind": "cli"
+    },
+    {
+      "id": "run-lock",
+      "source_path": "src/runtime/cli/run-lock.ts",
       "kind": "cli"
     },
     {
@@ -2309,23 +1529,23 @@
       "kind": "cli"
     },
     {
-      "id": "stack-migration",
-      "source_path": "scripts/stack-migration.ts",
+      "id": "skill-source-transform",
+      "source_path": "scripts/skill-source-transform.ts",
       "kind": "cli"
     },
     {
       "id": "stack-operations",
-      "source_path": "scripts/stack-operations.ts",
+      "source_path": "src/runtime/cli/stack-operations.ts",
       "kind": "cli"
     },
     {
       "id": "stack-qualify-host",
-      "source_path": "scripts/stack-qualify-host.ts",
+      "source_path": "src/runtime/cli/stack-qualify-host.ts",
       "kind": "cli"
     },
     {
       "id": "stack-run-worker",
-      "source_path": "scripts/stack-run-worker.ts",
+      "source_path": "src/runtime/cli/stack-run-worker.ts",
       "kind": "cli"
     },
     {
@@ -2335,7 +1555,12 @@
     },
     {
       "id": "station-compose",
-      "source_path": "scripts/station-compose.ts",
+      "source_path": "src/runtime/cli/station-compose.ts",
+      "kind": "cli"
+    },
+    {
+      "id": "storage-gc",
+      "source_path": "src/runtime/cli/storage-gc.ts",
       "kind": "cli"
     },
     {
@@ -2345,52 +1570,37 @@
     },
     {
       "id": "task-cell-ack",
-      "source_path": "scripts/task-cell-ack.ts",
+      "source_path": "src/runtime/cli/task-cell-ack.ts",
       "kind": "cli"
     },
     {
       "id": "task-cell-api",
-      "source_path": "scripts/task-cell-api.ts",
+      "source_path": "src/runtime/cli/task-cell-api.ts",
       "kind": "cli"
     },
     {
       "id": "task-cell-audit",
-      "source_path": "scripts/task-cell-audit.ts",
+      "source_path": "src/runtime/cli/task-cell-audit.ts",
       "kind": "cli"
     },
     {
       "id": "task-cell-controller",
-      "source_path": "scripts/task-cell-controller.ts",
-      "kind": "cli"
-    },
-    {
-      "id": "task-cell-host-conformance",
-      "source_path": "scripts/task-cell-host-conformance.ts",
-      "kind": "cli"
-    },
-    {
-      "id": "task-cell-policy-eval",
-      "source_path": "scripts/task-cell-policy-eval.ts",
-      "kind": "cli"
-    },
-    {
-      "id": "task-cell-scale-audit",
-      "source_path": "scripts/task-cell-scale-audit.ts",
+      "source_path": "src/runtime/cli/task-cell-controller-cli.ts",
       "kind": "cli"
     },
     {
       "id": "task-cell-team-result",
-      "source_path": "scripts/task-cell-team-result.ts",
-      "kind": "cli"
-    },
-    {
-      "id": "task-cell-telemetry",
-      "source_path": "scripts/task-cell-telemetry.ts",
+      "source_path": "src/runtime/cli/task-cell-team-result.ts",
       "kind": "cli"
     },
     {
       "id": "team-decide",
-      "source_path": "scripts/team-decide.ts",
+      "source_path": "src/runtime/cli/team-decide.ts",
+      "kind": "cli"
+    },
+    {
+      "id": "tool",
+      "source_path": "src/runtime/cli/tool.ts",
       "kind": "cli"
     },
     {
@@ -2404,18 +1614,13 @@
       "kind": "cli"
     },
     {
+      "id": "upgrade-chain",
+      "source_path": "src/runtime/cli/upgrade-chain.ts",
+      "kind": "cli"
+    },
+    {
       "id": "v1.4-log-validator",
       "source_path": "scripts/v1.4-log-validator.ts",
-      "kind": "cli"
-    },
-    {
-      "id": "validate-run-record",
-      "source_path": "scripts/validate-run-record.ts",
-      "kind": "cli"
-    },
-    {
-      "id": "verify-codex-review-trail",
-      "source_path": "scripts/verify-codex-review-trail.ts",
       "kind": "cli"
     },
     {
@@ -2425,17 +1630,7 @@
     },
     {
       "id": "verify-gate-pass",
-      "source_path": "scripts/verify-gate-pass.ts",
-      "kind": "cli"
-    },
-    {
-      "id": "verify-host-packages",
-      "source_path": "scripts/verify-host-packages.ts",
-      "kind": "cli"
-    },
-    {
-      "id": "verify-installer",
-      "source_path": "scripts/verify-installer.ts",
+      "source_path": "src/runtime/cli/verify-gate-pass.ts",
       "kind": "cli"
     },
     {
@@ -2454,8 +1649,28 @@
       "kind": "cli"
     },
     {
+      "id": "wiki-write",
+      "source_path": "scripts/wiki-write.ts",
+      "kind": "cli"
+    },
+    {
       "id": "work-loop",
-      "source_path": "scripts/work-loop.ts",
+      "source_path": "src/runtime/cli/work-loop.ts",
+      "kind": "cli"
+    },
+    {
+      "id": "workspace-detect",
+      "source_path": "src/runtime/cli/workspace-detect.ts",
+      "kind": "cli"
+    },
+    {
+      "id": "workspace-federated-query",
+      "source_path": "src/runtime/cli/workspace-federated-query.ts",
+      "kind": "cli"
+    },
+    {
+      "id": "workspace-promote-upstream",
+      "source_path": "src/runtime/cli/workspace-promote-upstream.ts",
       "kind": "cli"
     },
     {
@@ -2464,8 +1679,8 @@
       "kind": "cli"
     },
     {
-      "id": "workspace/check-doc-sync",
-      "source_path": "scripts/workspace/check-doc-sync.ts",
+      "id": "workspace-write-manifest",
+      "source_path": "src/runtime/cli/workspace-write-manifest.ts",
       "kind": "cli"
     },
     {
@@ -2494,50 +1709,45 @@
       "kind": "cli"
     },
     {
-      "id": "write-run-manifest",
-      "source_path": "scripts/write-run-manifest.ts",
-      "kind": "cli"
-    },
-    {
       "id": "write-task-run",
-      "source_path": "scripts/write-task-run.ts",
+      "source_path": "src/runtime/cli/write-task-run.ts",
       "kind": "cli"
     }
   ],
   "schemas": [
     {
       "id": "guild.handoff.v2",
-      "source_path": "plugin/hooks/lib/handoff-v2.ts",
+      "source_path": "plugin/src/domains/lifecycle/documents/handoff-v2.ts",
       "status": "exists",
       "validator_kind": "strict"
     },
     {
       "id": "guild.host_event.v1",
-      "source_path": "plugin/src/domains/distribution/result-contracts-v2.ts",
+      "source_path": "plugin/src/domains/review/receipts/result-contracts-v2.ts",
       "status": "exists",
       "validator_kind": "strict"
     },
     {
       "id": "guild.permission_receipt.v1",
-      "source_path": "plugin/src/domains/distribution/result-contracts-v2.ts",
+      "source_path": "plugin/src/domains/review/receipts/result-contracts-v2.ts",
       "status": "exists",
       "validator_kind": "strict"
     },
     {
       "id": "guild.phase_result.v1",
-      "source_path": "plugin/src/domains/distribution/result-contracts-v2.ts",
+      "source_path": "plugin/src/domains/review/receipts/result-contracts-v2.ts",
       "status": "exists",
       "validator_kind": "strict"
     },
     {
       "id": "guild.qa_result.v1",
-      "source_path": "plugin/src/domains/distribution/result-contracts-v2.ts",
+      "source_path": "plugin/src/domains/review/receipts/result-contracts-v2.ts",
       "status": "exists",
       "validator_kind": "strict"
     },
     {
       "id": "review_result.v1",
-      "source_path": "plugin/scripts/verify-gate-pass.ts",
+      "source_path": "plugin/src/runtime/cli/verify-gate-pass.ts",
       "status": "exists",
       "validator_kind": "lenient"
     }

@@ -29,7 +29,8 @@ import { spawn as spawnChild } from "child_process";
 import * as fs from "fs";
 import * as path from "path";
 
-import { ExecutionTransportTaskCellWorkerPort, auditTaskCellArtifactJoin, readControllerStatus, taskCellPaths } from "../../src/domains/dispatch";
+import { ExecutionTransportTaskCellWorkerPort, auditTaskCellArtifactJoin, readControllerStatus } from "../../src/domains/dispatch";
+import { taskCellPaths } from "../../src/domains/state";
 import { ownChild, ownedTempDir, processStart, teardownOwned } from "./support/e00-harness";
 import { LANE_RUN, LanePort, runControllerLane } from "./support/controller-lane";
 

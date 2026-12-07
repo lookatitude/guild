@@ -19,7 +19,7 @@ import { describe, it, expect, afterEach } from "bun:test";
 import * as fs from "fs";
 import * as path from "path";
 
-import { taskCellPaths } from "../../src/domains/dispatch";
+import { taskCellPaths } from "../../src/domains/state";
 import { sha256, teardownOwned } from "./support/e00-harness";
 import { LANE_RUN, attemptOf, runControllerLane, type LaneOptions, type LaneRun } from "./support/controller-lane";
 

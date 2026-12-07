@@ -35,7 +35,7 @@ import {
 import { persistInspectionReport } from "../../src/domains/config";
 import { buildIndependenceAdjudication } from "../../src/domains/config";
 import { readRoutingFlags, ROUTING_FLAG_DEFAULTS, type RoutingFlags } from "../../src/domains/config";
-import { buildSessionContext } from "../../src/domains/config";
+import { buildSessionContext } from "../../src/domains/lifecycle";
 import { finalizeReceipt, recordAttempt, resolve as resolveModel, type ResolutionReceipt } from "../../src/domains/config";
 import { BindingRejectedError, mintRunBinding } from "../../src/domains/lifecycle";
 
@@ -698,7 +698,7 @@ describe("model-inspect — M0 read-only inspection service (lane T6)", () => {
 
     test("STATIC PROBE: the inspection module imports no fs/telemetry-emit surface and exports no emit function", () => {
       const src = fs.readFileSync(
-        path.join(__dirname, "../../src/domains/config/model-inspect.ts"),
+        path.join(__dirname, "../../src/domains/config/models/model-inspect.ts"),
         "utf8"
       );
       expect(src).not.toMatch(/from ["'](node:)?fs["']/);

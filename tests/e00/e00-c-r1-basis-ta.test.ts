@@ -20,7 +20,7 @@ import { writeApprovedTeam } from "./support/team-authority-fixture";
 
 afterEach(teardownOwned);
 
-const SOURCE = "src/domains/dispatch/task-cell-controller.ts";
+const SOURCE = "src/domains/dispatch/taskcell/task-cell-controller.ts";
 const UID = process.getuid?.() ?? -1;
 const BASIS_RUN = "run-e00-basis";
 const REVIEWER = "basis-review";

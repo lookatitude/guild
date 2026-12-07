@@ -13,7 +13,7 @@
  *    (scripts/compile.ts); a runtime `onResolve` never sees bare packages.
  * 3. Gives `eval("require")` a CommonJS `require` bound to the CALLING file.
  *    Domain code reaches lazy deps that way so esbuild cannot inline them
- *    (src/domains/lifecycle/run-state.ts); tsx and the compiled bundles run it as
+ *    (src/domains/lifecycle/runs/record/run-state.ts); tsx and the compiled bundles run it as
  *    CommonJS, but Bun evaluates the source as ESM, where `require` is not a
  *    free variable.
  * 4. Runs every test file from a fresh empty temp cwd, removed after the file.
@@ -49,7 +49,7 @@ import * as os from "node:os";
 import * as path from "node:path";
 
 for (const key of Object.keys(process.env)) {
-  if (/^(GUILD_SSH_LIVE_TARGET|GUILD_ADAPTER_LIVE|CODEX_BIN)$/.test(key)) continue; // explicit live-suite opt-ins
+  if (/^(GUILD_SSH_LIVE_TARGET|GUILD_ADAPTER_LIVE|CODEX_BIN|GUILD_REQUIRE_TEAM_STORES|GUILD_TEST_(PGVECTOR|QDRANT)_[A-Z_]+)$/.test(key)) continue; // explicit live-suite opt-ins and team-store instances
   if (/^(GUILD_|CLAUDE_|CODEX_)/.test(key) || key === "CLAUDECODE") delete process.env[key];
 }
 
@@ -85,8 +85,8 @@ for (const name of ["js-yaml", "typescript"]) {
 
 // The MCP server source (src/runtime/mcp/) takes the SDK and zod from the lockfile
 // the compile resolves them from (scripts/compile.ts MCP_DEPS).
-const MCP_DEPS = path.join(PLUGIN_ROOT, "mcp-servers", "guild-memory");
-// A CI leg that never installs mcp-servers/ deps never loads the MCP source either,
+const MCP_DEPS = path.join(PLUGIN_ROOT, "src", "runtime", "mcp", "knowledge");
+// A CI leg that never installs src/runtime/mcp/* deps never loads the MCP source either,
 // so an unresolvable package is skipped, not fatal.
 for (const name of ["zod", "@modelcontextprotocol/sdk/server/mcp.js", "@modelcontextprotocol/sdk/server/stdio.js"]) {
   let resolved: string;

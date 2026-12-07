@@ -37,17 +37,17 @@ import {
   readAdoptionManifest,
   rollbackAdoption,
   ADOPTION_DISPOSITIONS,
-} from "./lib/capability/adoption-migrate";
+} from "../src/domains/distribution";
 import {
   buildCompatibilityCatalog,
   requiredAssetIdsForG5,
-} from "./lib/capability/compatibility-catalog";
-import { evaluateG5 } from "./lib/capability/compatibility-usage";
-import { collectCompatibilityUsageWindow, writeFrozenCompatibilityCatalog } from "./lib/capability/compatibility-loader";
-import { createMigrationObservation, sealMigrationObservationRun, verifySubstantiveMigrationObservation, writeMigrationObservation } from "./lib/capability/migration-evidence";
-import { advanceMigrationWindow, inspectMigrationWindow, legacyRemovalEligibility, recordMigrationRelease, restartMigrationWindow, startMigrationWindow } from "./lib/capability/migration-window";
+} from "../src/domains/config/index";
+import { evaluateG5 } from "../src/domains/config/index";
+import { collectCompatibilityUsageWindow, writeFrozenCompatibilityCatalog } from "../src/domains/distribution";
+import { createMigrationObservation, sealMigrationObservationRun, verifySubstantiveMigrationObservation, writeMigrationObservation } from "../src/domains/distribution";
+import { advanceMigrationWindow, inspectMigrationWindow, legacyRemovalEligibility, recordMigrationRelease, restartMigrationWindow, startMigrationWindow } from "../src/domains/distribution";
 import { ownPluginRoot } from "../src/domains/kernel";
-import { ensureStorageLayout } from "./lib/state/ensure-storage-layout";
+import { ensureStorageLayout } from "../src/domains/state/index";
 
 const USAGE = `
 capability-adopt — project capability adoption migration (D6)

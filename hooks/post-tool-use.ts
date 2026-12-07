@@ -23,35 +23,28 @@
  * Exit:    Always 0 — telemetry must not block.
  */
 
+import { defineHook, hookExit } from "../src/runtime/hooks/hook-io.js";
 import * as fs from "node:fs";
 import * as path from "node:path";
 
-import { resolveGuildRoot } from "./lib/guild-root.js";
-import { readScalarField } from "../scripts/lib/frontmatter";
-import {
-  appendEvent,
-  buildToolCallFromPair,
-  buildToolCallFromPostOnly,
-  consumeSidecarPre,
-  isSafeLaneId,
-  isSafeRunId,
-  sweepOrphanedSidecarFull,
-  type SidecarMatchKey,
-  type ToolCallEvent,
-  TOOL_CALL_TOOL_VALUES,
-  type ToolCallTool,
-} from "./lib/v1.4/log-jsonl.js";
+import { resolveGuildRoot } from "../src/domains/state/index.js";
+import { readScalarField } from "../src/domains/state/index";
+import type { ToolCallEvent, ToolCallTool } from "../src/domains/telemetry/index.js";
+import type { SidecarMatchKey } from "../src/domains/telemetry/index.js";
+import type * as LogJsonl from "../src/domains/telemetry/index.js";
+import { isSafeLaneId, isSafeRunId } from "../src/domains/kernel";
 // guild.trace_event.v2 additive fields (D-OBS-1/6). Bound BY POINTER — see
 // lib/trace-v2.ts header + contract-map §B-post.
-import { normalizeTokens, resolveTraceV2Fields, type TraceTokens } from "./lib/trace-v2.js";
-import { resolveDispatchAttribution } from "./lib/dispatch-attribution.js";
-import { resolveLaneAttribution } from "./lib/lane-attribution.js";
+import type { TraceTokens } from "../src/domains/telemetry/index.js";
+import type * as TraceV2 from "../src/domains/telemetry/index.js";
+import { resolveDispatchAttribution } from "../src/domains/dispatch/index.js";
+import { resolveLaneAttribution } from "../src/domains/telemetry/capture/lane-attribution.js";
 // HK-06: durable-surface (wiki/review/handoffs/provenance) PostToolUse scrub-in-place (D-SECRETS).
 import {
   scrubbedWrite,
   writeScrubApprovalRequest,
   type ScrubSurface,
-} from "./lib/security/scrubbed-write.js";
+} from "../src/domains/security";
 import {
   classifyGuildScrubSurface,
   describeProseRefusal,
@@ -66,57 +59,57 @@ import {
   restoreProseSnapshot,
   takeProseSnapshot,
 } from "../src/domains/security";
-import { buildSecurityEvent, appendSecurityEvent } from "./lib/security/events.js";
-import { readSecurityConfig, type SecretsPolicy } from "./lib/security/config.js";
-import { applySecretsPolicy, resolveTelemetryField } from "./lib/security/secrets.js";
+import { buildSecurityEvent, appendSecurityEvent } from "../src/domains/security";
+import { readSecurityConfig, type SecretsPolicy } from "../src/domains/security";
+import { applySecretsPolicy, resolveTelemetryField } from "../src/domains/security";
 // G-9 (SC-5): structured heartbeat WRITE side — backend-agnostic liveness.
-import { writeHeartbeatFromEnv } from "./lib/heartbeat-write.js";
+import type * as HeartbeatWrite from "../src/runtime/hooks/heartbeat-write.js";
 // T10 (KTD23/R45): a hook is a write-capable entry, so it runs the layout
 // bootstrap itself. Fail-open wrapper over the canonical implementation.
-import { ensureStorageLayout } from "./lib/ensure-layout.js";
+import { ensureStorageLayout } from "../src/runtime/hooks/ensure-layout.js";
 // T10 (R36/KTD28/KTD30): the `verify.after_edit` adapter rung — native |
 // wrapped | skip-recorded. Green is 0 tokens; a skip is a RECORDED loss.
 import {
   VERIFY_CHECKS_FILENAME,
-  runVerifyAfterEdit,
-} from "./lib/verify-after-edit.js";
+  startVerifyAfterEdit,
+} from "../src/runtime/hooks/verify-after-edit.js";
 // T10 (KTD26): tool results crossing into T1/T0 are capped at 2000 tokens with
 // the full bytes on disk.
-import { truncateToolResultForParent } from "./lib/tool-result-truncate.js";
+import { truncateToolResultForParent } from "../src/runtime/hooks/tool-result-truncate.js";
 // T10 rework (KTD28 P2): a skip-recorded compaction rung has no PreCompact, so
 // the tool path keeps its disk snapshot current on a bounded cadence.
-import {
-  rehydrateFromDisk,
-  resolveCompactionRung,
-  runRecordExists,
-  snapshotIsStale,
-  writeRehydrateHeartbeat,
-} from "./lib/compaction-rehydrate.js";
+import type * as CompactionRehydrate from "../src/runtime/hooks/compaction-rehydrate.js";
 // L5a: host-neutral hook payload + Claude emitter. PostToolUsePayload is now the
 // shared `GuildHookEvent`; for Claude the emitter mapping is the identity, so the
 // PostToolUse behavior is preserved byte-for-byte.
-import {
-  emitClaudeHookEvent,
-  readHookStdin,
-  type GuildHookEvent,
-} from "./lib/guild-hook-event.js";
+import { emitClaudeHookEvent, type GuildHookEvent } from "../src/domains/kernel/index.js";
+import { readHookStdin } from "../src/runtime/hooks/hook-io.js";
 import * as crypto from "node:crypto";
-import {
-  emitTraceEvent,
-  makeAnalysisTraceEvent,
-  toolActionSignature,
-  type GuildTraceAnalysisV2,
-} from "../src/domains/telemetry/index.js";
-import { genSpanId } from "./lib/trace-v2.js";
-import { redactField } from "./lib/v1.4/redact-log.js";
-import { createGuildStorage, durableGuildDir } from "../src/domains/state";
-import { refreshTouched } from "../src/domains/knowledge";
+import type { GuildTraceAnalysisV2 } from "../src/domains/telemetry/index.js";
+import type * as TelemetryApi from "../src/domains/telemetry/index.js";
+import { redactField } from "../src/domains/security";
+import { createGuildStorage, durableGuildDir, withCloseWrites } from "../src/domains/state";
+import type * as KnowledgeApi from "../src/domains/knowledge";
 // T16I (KTD33/KTD43): the lead session drains the T0 write queue from its own tool result.
-import { drainT0Queue } from "./lib/t0-drain.js";
+import { drainT0Queue } from "../src/runtime/hooks/t0-drain.js";
+import type * as HookBinding from "../src/runtime/hooks/hook-binding.js";
+import type * as LifecycleApi from "../src/domains/lifecycle";
+
+// Lazy: the after-edit check child starts before these load, so their module
+// graphs (lifecycle above all) initialize while the child runs (KTD29, 250ms).
+/* eslint-disable @typescript-eslint/no-require-imports */
+const logJsonl = (): typeof LogJsonl => require("../src/domains/telemetry/index.js") as typeof LogJsonl;
+const compaction = (): typeof CompactionRehydrate =>
+  require("../src/runtime/hooks/compaction-rehydrate.js") as typeof CompactionRehydrate;
+const telemetry = (): typeof TelemetryApi => require("../src/domains/telemetry/index.js") as typeof TelemetryApi;
+const traceV2Api = (): typeof TraceV2 => require("../src/domains/telemetry/index.js") as typeof TraceV2;
+const heartbeatWrite = (): typeof HeartbeatWrite => require("../src/runtime/hooks/heartbeat-write.js") as typeof HeartbeatWrite;
+const knowledge = (): typeof KnowledgeApi => require("../src/domains/knowledge") as typeof KnowledgeApi;
+/* eslint-enable @typescript-eslint/no-require-imports */
 
 function isKnownTool(name: string | undefined): name is ToolCallTool {
   if (typeof name !== "string") return false;
-  return (TOOL_CALL_TOOL_VALUES as readonly string[]).includes(name);
+  return (logJsonl().TOOL_CALL_TOOL_VALUES as readonly string[]).includes(name);
 }
 
 function isOk(payload: GuildHookEvent): "ok" | "err" {
@@ -382,13 +375,16 @@ function runGuildArtifactScrub(
     return; // File missing/unreadable — nothing to scrub
   }
 
-  // Route through scrubbedWrite: scrub-then-overwrite, or block-and-event.
-  const result = scrubbedWrite(absPath, diskContent, {
+  // Route through scrubbedWrite: scrub-then-overwrite, or block-and-event. A
+  // close record is otherwise written only by the close; removing a secret a
+  // tool wrote into it is the one other rewrite it admits.
+  const scrub = () => scrubbedWrite(absPath, diskContent, {
     surface,
     runDir: effectiveRunDir,
     runId: effectiveRunId,
     laneId,
   });
+  const result = surface === "provenance" ? withCloseWrites(path.dirname(absPath), scrub) : scrub();
 
   if (result.blocked) {
     // fail-CLOSED: scrubbedWrite did NOT overwrite. The original file still
@@ -397,7 +393,7 @@ function runGuildArtifactScrub(
     // Failure ladder — raw MUST NOT survive at the canonical path:
     //   STEP 1: Best-effort quarantine rename (preserves content for human review).
     //   STEP 2: If rename failed, MUST destroy raw at canonical: overwrite then unlink.
-    //   HARD:   If canonical removal also fails → critical event + process.exit(1).
+    //   HARD:   If canonical removal also fails → critical event + hookExit(1).
 
     let quarantineDone = false;
     try {
@@ -451,7 +447,7 @@ function runGuildArtifactScrub(
           });
           appendSecurityEvent(effectiveRunDir, evt);
         } catch {}
-        process.exit(1);
+        hookExit(1);
       }
 
       process.stderr.write(
@@ -503,7 +499,34 @@ function resolveRunId(): string | undefined {
   return undefined;
 }
 
+/**
+ * The session's own run when it is a session run and its binding verifies:
+ * the lead's tool calls there feed the lifecycle gate's count of writing tool
+ * calls. A full run still needs GUILD_RUN_ID.
+ */
+function sessionRunId(guildRoot: string): string | undefined {
+  // Loaded only off the hot path: a launched run has GUILD_RUN_ID.
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { authorizeHookWrite } = require("../src/runtime/hooks/hook-binding.js") as typeof HookBinding;
+  const auth = authorizeHookWrite(guildRoot);
+  if (!auth.ok) return undefined;
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { isSessionRunDir } = require("../src/domains/lifecycle") as typeof LifecycleApi;
+  return isSessionRunDir(path.join(durableGuildDir(guildRoot), "runs", auth.run_id)) ? auth.run_id : undefined;
+}
+
 export async function main(): Promise<void> {
+  // The after-edit check runs as a child while the rest of this hook works; the
+  // hook does not exit until it has settled and its verdict is recorded.
+  const pending: Promise<void>[] = [];
+  try {
+    await postToolUse((p) => pending.push(p));
+  } finally {
+    await Promise.all(pending);
+  }
+}
+
+async function postToolUse(defer: (p: Promise<void>) => void): Promise<void> {
   const raw = await readHookStdin();
   let payload: GuildHookEvent = {};
   try {
@@ -561,24 +584,6 @@ export async function main(): Promise<void> {
   }
   // ── end T0 queue drain ───────────────────────────────────────────────────
 
-  // ── G-9 (SC-5): structured heartbeat write ────────────────────────────────
-  // When GUILD_RUN_ID + GUILD_SPECIALIST are both exported (the dispatch path
-  // sets them per lane), every PostToolUse refreshes the lane's structured
-  // heartbeat at <runDir>/in-progress/<specialist>.json — the write side of
-  // ADR-RE-3 that makes stall detection backend-agnostic (not tmux-only).
-  // Fail-open by contract (writeHeartbeatFromEnv never throws) and near-zero
-  // cost when the env vars are absent. Placed BEFORE the run-id gate: the
-  // heartbeat keys off its own env contract, not the sentinel file.
-  {
-    const hb = writeHeartbeatFromEnv({ toolName: payload.tool_name, cwd });
-    if (!hb.written && hb.reason !== null && hb.reason !== "env-absent") {
-      process.stderr.write(
-        `warn: [post-tool-use] heartbeat write skipped (non-fatal): ${hb.reason}\n`,
-      );
-    }
-  }
-  // ── end G-9 ────────────────────────────────────────────────────────────────
-
   // ── HK-06: durable-surface PostToolUse scrub-in-place ───────────────────
   // Placed BEFORE the run-id gate: wiki pages (.guild/wiki/**) are project-
   // scoped and have NO run-id — gating on runId permanently bypasses the wiki
@@ -634,14 +639,26 @@ export async function main(): Promise<void> {
         (verifyRunId !== undefined && isSafeRunId(verifyRunId)
           ? path.join(durableDir, "runs", verifyRunId)
           : undefined);
-      const outcome = runVerifyAfterEdit({
-        configPath: path.join(durableDir, VERIFY_CHECKS_FILENAME),
-        cwd: guildRoot,
-        ...(verifyRunDir === undefined ? {} : { runDir: verifyRunDir }),
-      });
-      if (outcome.state === "fail" && outcome.stderr_excerpt.length > 0) {
-        process.stderr.write(outcome.stderr_excerpt);
-      }
+      defer(
+        startVerifyAfterEdit({
+          configPath: path.join(durableDir, VERIFY_CHECKS_FILENAME),
+          cwd: guildRoot,
+          ...(verifyRunDir === undefined ? {} : { runDir: verifyRunDir }),
+        }).then(
+          (outcome) => {
+            if (outcome.state === "fail" && outcome.stderr_excerpt.length > 0) {
+              process.stderr.write(outcome.stderr_excerpt);
+            }
+          },
+          (err: unknown) => {
+            process.stderr.write(
+              `warn: [post-tool-use] verify.after_edit rung threw (non-fatal): ${
+                err instanceof Error ? err.message : String(err)
+              }\n`,
+            );
+          },
+        ),
+      );
     } catch (err) {
       // The rung's own contract is never-throw; this is the belt to that braces,
       // because a verify defect may not break the user's edit.
@@ -653,6 +670,25 @@ export async function main(): Promise<void> {
     }
   }
   // ── end verify.after_edit ────────────────────────────────────────────────
+
+  // ── G-9 (SC-5): structured heartbeat write ──────────────────────────────────────────────────────────────
+  // When GUILD_RUN_ID + GUILD_SPECIALIST are both exported (the dispatch path
+  // sets them per lane), every PostToolUse refreshes the lane's structured
+  // heartbeat at <runDir>/in-progress/<specialist>.json — the write side of
+  // ADR-RE-3 that makes stall detection backend-agnostic (not tmux-only).
+  // Fail-open by contract (writeHeartbeatFromEnv never throws) and near-zero
+  // cost when the env vars are absent. Placed BEFORE the run-id gate: the
+  // heartbeat keys off its own env contract, not the sentinel file. Placed AFTER
+  // the check child starts, so its module graph loads while the child runs.
+  {
+    const hb = heartbeatWrite().writeHeartbeatFromEnv({ toolName: payload.tool_name, cwd });
+    if (!hb.written && hb.reason !== null && hb.reason !== "env-absent") {
+      process.stderr.write(
+        `warn: [post-tool-use] heartbeat write skipped (non-fatal): ${hb.reason}\n`,
+      );
+    }
+  }
+  // ── end G-9 ────────────────────────────────────────────────────────────────
 
   // ── KTD50 (R62/R75): the cheap after-edit refresh ─────────────────────────
   // An edit invalidates exactly three derived things: the working-set card,
@@ -671,7 +707,7 @@ export async function main(): Promise<void> {
         // scan, which alone costs more than the whole after-edit budget. The
         // wiki and the cache are keyed on the root, not on the profile.
         const root = real(guildRoot);
-        refreshTouched([real(touched)], {
+        knowledge().refreshTouched([real(touched)], {
           storage: createGuildStorage(root, { activeRoot: root, profile: "standalone" }),
         });
       } catch (err) {
@@ -692,7 +728,7 @@ export async function main(): Promise<void> {
   // session rehydrates from is refreshed here, gated on a single `stat`: the
   // rehydrate reads five files and this path is budgeted at 250ms, so it runs at
   // most once every SNAPSHOT_MAX_AGE_MS rather than on every tool call.
-  if (resolveCompactionRung(process.env) === "skip-recorded") {
+  if (compaction().resolveCompactionRung(process.env) === "skip-recorded") {
     try {
       const snapRunId = resolveRunId();
       const snapRunDir =
@@ -703,10 +739,10 @@ export async function main(): Promise<void> {
       if (
         snapRunId !== undefined &&
         snapRunDir !== undefined &&
-        runRecordExists(snapRunDir) &&
-        snapshotIsStale(snapRunDir)
+        compaction().runRecordExists(snapRunDir) &&
+        compaction().snapshotIsStale(snapRunDir)
       ) {
-        const snapshot = rehydrateFromDisk({
+        const snapshot = compaction().rehydrateFromDisk({
           runDir: snapRunDir,
           cwd: guildRoot,
           runId: snapRunId,
@@ -714,7 +750,7 @@ export async function main(): Promise<void> {
           ...(process.env["GUILD_PHASE"] ? { phase: process.env["GUILD_PHASE"] } : {}),
           ...(process.env["GUILD_TASK_ID"] ? { logicalTaskId: process.env["GUILD_TASK_ID"] } : {}),
         });
-        writeRehydrateHeartbeat(
+        compaction().writeRehydrateHeartbeat(
           snapRunDir,
           snapshot,
           "compaction rung is skip-recorded; snapshot refreshed from the tool path",
@@ -730,7 +766,7 @@ export async function main(): Promise<void> {
   }
   // ── end skip-recorded compaction ─────────────────────────────────────────
 
-  const runId = resolveRunId();
+  const runId = resolveRunId() ?? sessionRunId(guildRoot);
   if (typeof runId !== "string" || runId.length === 0) {
     process.stderr.write(
       "warn: [post-tool-use] GUILD_RUN_ID unset — falling through (no tool_call emit).\n",
@@ -781,10 +817,10 @@ export async function main(): Promise<void> {
   // crashed earlier dispatches as `status: "err"` events. Architect
   // contract: every PostToolUse invocation runs this sweep.
   try {
-    const sweep = sweepOrphanedSidecarFull(runDir);
+    const sweep = telemetry().sweepOrphanedSidecarFull(runDir);
     for (const ev of sweep.events) {
       try {
-        appendEvent(runDir, ev);
+        logJsonl().appendEvent(runDir, ev);
       } catch (err) {
         process.stderr.write(
           `warn: [post-tool-use] orphan emit failed: ${
@@ -820,7 +856,7 @@ export async function main(): Promise<void> {
 
   let event: ToolCallEvent;
   try {
-    const pre = consumeSidecarPre(runDir, matchKey);
+    const pre = telemetry().consumeSidecarPre(runDir, matchKey);
     if (pre === null) {
       // POST-without-PRE: per audit lines 133-135, this is an
       // *observability gap*, not a pairing error. Emit with
@@ -829,7 +865,7 @@ export async function main(): Promise<void> {
       // from the orphan-sweep path (PRE-without-POST > 5 min, status="err").
       // The duration_ms from Claude Code's hook payload, when present,
       // becomes latency_ms_override so we still get a usable timing.
-      event = buildToolCallFromPostOnly({
+      event = telemetry().buildToolCallFromPostOnly({
         ts_post: tsPost,
         run_id: runId,
         tool: toolName,
@@ -847,7 +883,7 @@ export async function main(): Promise<void> {
       // failed tool_response stays a failure.
       if (isOk(payload) === "err") event.status = "err";
     } else {
-      event = buildToolCallFromPair(pre, {
+      event = telemetry().buildToolCallFromPair(pre, {
         ts_post: tsPost,
         run_id: runId,
         status: isOk(payload),
@@ -869,9 +905,9 @@ export async function main(): Promise<void> {
     // tools (Agent/Skill) and only when the payload actually carried usage.
     const isLlmCallTool = toolName === "Agent" || toolName === "Skill";
     const tokens: TraceTokens | undefined = isLlmCallTool
-      ? normalizeTokens(payload.tokens ?? payload.usage)
+      ? traceV2Api().normalizeTokens(payload.tokens ?? payload.usage)
       : undefined;
-    const traceV2 = resolveTraceV2Fields({
+    const traceV2 = traceV2Api().resolveTraceV2Fields({
       runId,
       eventType: "tool_call",
       ts: tsPost,
@@ -893,7 +929,7 @@ export async function main(): Promise<void> {
         traceV2.attribution_specialist = attr.specialist;
       }
     }
-    appendEvent(runDir, event, { traceV2 });
+    logJsonl().appendEvent(runDir, event, { traceV2 });
     const common = {
       run_id: runId,
       lane_id: attributionLaneId ?? "",
@@ -908,8 +944,8 @@ export async function main(): Promise<void> {
         : undefined,
     };
     const startedMs = Math.max(0, Date.parse(tsPost) - event.latency_ms);
-    emitTraceEvent(
-      makeAnalysisTraceEvent({
+    telemetry().emitTraceEvent(
+      telemetry().makeAnalysisTraceEvent({
         ...common,
         ts: new Date(startedMs).toISOString(),
         event_class: "tool_call_started",
@@ -921,15 +957,15 @@ export async function main(): Promise<void> {
     // redacted command group; one attempt's twins collapse by span instead.
     const actionCommand =
       event.command_redacted !== "" ? event.command_redacted : redactField(renderCommand(toolName, payload.tool_input));
-    emitTraceEvent(
-      makeAnalysisTraceEvent({
+    telemetry().emitTraceEvent(
+      telemetry().makeAnalysisTraceEvent({
         ...common,
         ts: tsPost,
         event_class: event.status === "err" ? "tool_call_failed" : "tool_call_finished",
         status: event.status === "err" ? "error" : event.status === "n/a" ? "unknown" : "ok",
         duration_ms: event.latency_ms,
         tokens,
-        signature: event.status === "err" ? toolActionSignature(toolName, actionCommand) : undefined,
+        signature: event.status === "err" ? telemetry().toolActionSignature(toolName, actionCommand) : undefined,
       }),
       runDir,
     );
@@ -943,8 +979,8 @@ export async function main(): Promise<void> {
       spanId: string,
       fields: Partial<GuildTraceAnalysisV2>,
     ): void => {
-      emitTraceEvent(
-        makeAnalysisTraceEvent({
+      telemetry().emitTraceEvent(
+        telemetry().makeAnalysisTraceEvent({
           ...common,
           ts: new Date(startedMs).toISOString(),
           event_class: eventClass,
@@ -959,7 +995,7 @@ export async function main(): Promise<void> {
       );
     };
     const childSpan = (eventClass: string): string =>
-      genSpanId(runId, `${eventClass}:${traceV2.span_id}`, tsPost, attributionLaneId ?? "main");
+      traceV2Api().genSpanId(runId, `${eventClass}:${traceV2.span_id}`, tsPost, attributionLaneId ?? "main");
     const toolInput = (payload.tool_input ?? {}) as Record<string, unknown>;
     if (toolName === "AskUserQuestion") {
       semantic("clarifying_question_asked", childSpan("clarifying_question_asked"), {
@@ -1022,17 +1058,15 @@ export async function main(): Promise<void> {
   }
 }
 
-if (
-  process.argv[1] !== undefined &&
-  (process.argv[1].endsWith("post-tool-use.ts") ||
-    process.argv[1].endsWith("post-tool-use.js"))
-) {
-  main().catch((err: unknown) => {
+export const hook = defineHook({
+  name: "post-tool-use",
+  main,
+  fatal: (err: unknown) => {
     process.stderr.write(
       `fatal: [post-tool-use] ${
         err instanceof Error ? err.message : String(err)
       }\n`,
     );
-    process.exit(0);
-  });
-}
+    hookExit(0);
+  },
+});

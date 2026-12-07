@@ -1,6 +1,6 @@
 /**
  * learn/lib/publish.ts — K03: every learn writer of the owner graph/recall
- * publishes through one generation store (src/domains/knowledge/publication.ts).
+ * publishes through one generation store (src/domains/knowledge/publish/publication.ts).
  *
  * A writer builds its artifacts from the pinned current generation, then
  * publishes with that generation as the destination base and its source basis.
@@ -22,12 +22,12 @@ import {
   type PinnedGeneration,
   type PublicationArtifacts,
   type PublishResult,
-} from "../../../src/domains/knowledge/publication";
-import { decisionPublicationRefs } from "../../../src/domains/knowledge/decision-propagation";
-import { basisDigest, sourceWorktreeId, type SourceBasis } from "../../../src/domains/knowledge/source-basis";
-import { deepFreeze } from "../../../src/domains/kernel/sealed-collections";
+} from "../../../src/domains/knowledge/publish/publication";
+import { decisionPublicationRefs } from "../../../src/domains/knowledge/write/decision-propagation";
+import { basisDigest, sourceWorktreeId, type SourceBasis } from "../../../src/domains/knowledge/publish/source-basis";
+import { deepFreeze } from "../../../src/domains/kernel/collections/sealed-collections";
 import { indexesAreOffTree } from "../../../src/domains/state";
-import { durableGuildDir } from "../../lib/state/ensure-storage-layout";
+import { durableGuildDir } from "../../../src/domains/state/storage/ensure-storage-layout";
 import { assertNotLegacyIndexTarget, computeLearnSourceBasis } from "./paths";
 import { STRUCTURAL_EXTRACTOR, structuralSubset } from "./structural";
 import type { GraphEdge, GraphNode } from "./schema";
@@ -423,12 +423,12 @@ export const PUBLICATION_WRITERS: ReadonlyArray<{ file: string; channels: readon
 export const NON_LAYER_WRITERS: ReadonlyArray<{ file: string; writes: string }> = deepFreeze([
   { file: "scripts/learn/lib/publish.ts", writes: "explicit --in/--out stage targets (not published)" },
   { file: "scripts/learn/lib/paths.ts", writes: "writeJson helper; no artifact path of its own" },
-  { file: "src/domains/knowledge/publication.ts", writes: "the generation store and legacy exports" },
+  { file: "src/domains/knowledge/publish/publication.ts", writes: "the generation store and legacy exports" },
   { file: "scripts/learn/analyze-structural.ts", writes: "understand-partial-graph.json (validate-graph input)" },
   { file: "scripts/learn/diff-learn.ts", writes: "runs/<id>/diff-learn.json" },
   { file: "scripts/learn/k-stage-staleness.ts", writes: "the K-stage fingerprint store" },
-  { file: "src/domains/knowledge/working-set.ts", writes: "the working-set card" },
-  { file: "scripts/lib/capability/profile-emit.ts", writes: "capability profile receipts (reads the graph)" },
+  { file: "src/domains/knowledge/context/working-set.ts", writes: "the working-set card" },
+  { file: "src/domains/config/capability/profile-emit.ts", writes: "capability profile receipts (reads the graph)" },
   { file: "scripts/dashboard-launch.ts", writes: "dashboard launch state" },
   { file: "scripts/lint/layout-laws.ts", writes: "lint reports (names the artifacts in a scope rule)" },
 ]);

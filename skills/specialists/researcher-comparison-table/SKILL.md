@@ -25,7 +25,7 @@ Reduce "which of these 3–8 things should we pick?" to a scannable table, with 
 
 ## Output shape
 
-Markdown fragment (inline return, optionally persisted at `.guild/runs/<run-id>/research/comparisons/<slug>.md`):
+Markdown fragment (inline return, optionally persisted at `.guild/runs/<run-id>/lanes/<lane-id>/research/comparisons/<slug>.md`):
 
 1. **Scope** — what question, what options, what's deliberately out.
 2. **Table** — rows = options, columns = axes, cells = short fact + source footnote.

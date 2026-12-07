@@ -1,6 +1,7 @@
 {
-  "schema_version": "guild.adapter_lock.v1",
-  "note": "The closed rung matrix per host family (KTD28). Declared rungs are derived from each family's guild.host_capabilities.v1 row; an inferred cell fails closed (KTD5). Marking a cell verified needs operator confirmation and a proof path in verified_by. No new hosts this cut.",
+  "schema_version": "guild.adapter_lock.v2",
+  "revision": 2,
+  "note": "The closed rung matrix per host family (KTD28). Declared rungs are derived from each family's guild.host_capabilities.v1 row; an inferred cell fails closed (KTD5). Marking a cell verified needs operator confirmation and a proof path in verified_by. Revision 2 (3.4.0): evidence per event-and-decision pair, bound to host version, platform and adapter digest; Kiro, Qoder and Trae on their own adapters; eight hosts added at their documented level.",
   "rung_names": [
     "spawn",
     "hooks",
@@ -9,6 +10,11 @@
     "mcp",
     "compaction",
     "tool_projection"
+  ],
+  "pair_levels": [
+    "declared",
+    "documented",
+    "verified"
   ],
   "families": {
     "claude": {
@@ -55,7 +61,389 @@
           "evidence": "verified",
           "verified_by": "src/domains/config/host-capabilities-schema.ts#CLAUDE_CAPABILITIES (ADR capability matrix, installability verified) + evidence/host-smoke/claude-code-cli/operator-local-macos.json"
         }
-      }
+      },
+      "evidence": [
+        {
+          "host_id": "claude-code-cli",
+          "pair": "SessionStart:observe",
+          "level": "verified",
+          "proof": "evidence/host-smoke/claude-code-cli/operator-local-macos.json (Claude Code 2.1.318) + hooks/__tests__",
+          "host_version_range": "2.1.318",
+          "surface": "cli",
+          "platform": "darwin-arm64",
+          "adapter_digest": "sha256:2f159387752c06a7d0788b868fb985eff1615301e1bad4c4427697b679518aa3"
+        },
+        {
+          "host_id": "claude-code-cli",
+          "pair": "SessionStart:context",
+          "level": "verified",
+          "proof": "evidence/host-smoke/claude-code-cli/operator-local-macos.json (Claude Code 2.1.318) + hooks/__tests__",
+          "host_version_range": "2.1.318",
+          "surface": "cli",
+          "platform": "darwin-arm64",
+          "adapter_digest": "sha256:2f159387752c06a7d0788b868fb985eff1615301e1bad4c4427697b679518aa3"
+        },
+        {
+          "host_id": "claude-code-cli",
+          "pair": "SessionStart:banner",
+          "level": "verified",
+          "proof": "evidence/host-smoke/claude-code-cli/operator-local-macos.json (Claude Code 2.1.318) + hooks/__tests__",
+          "host_version_range": "2.1.318",
+          "surface": "cli",
+          "platform": "darwin-arm64",
+          "adapter_digest": "sha256:2f159387752c06a7d0788b868fb985eff1615301e1bad4c4427697b679518aa3"
+        },
+        {
+          "host_id": "claude-code-cli",
+          "pair": "SessionStart:exit_code",
+          "level": "verified",
+          "proof": "evidence/host-smoke/claude-code-cli/operator-local-macos.json (Claude Code 2.1.318) + hooks/__tests__",
+          "host_version_range": "2.1.318",
+          "surface": "cli",
+          "platform": "darwin-arm64",
+          "adapter_digest": "sha256:2f159387752c06a7d0788b868fb985eff1615301e1bad4c4427697b679518aa3"
+        },
+        {
+          "host_id": "claude-code-cli",
+          "pair": "UserPromptSubmit:observe",
+          "level": "verified",
+          "proof": "evidence/host-smoke/claude-code-cli/operator-local-macos.json (Claude Code 2.1.318) + hooks/__tests__",
+          "host_version_range": "2.1.318",
+          "surface": "cli",
+          "platform": "darwin-arm64",
+          "adapter_digest": "sha256:2f159387752c06a7d0788b868fb985eff1615301e1bad4c4427697b679518aa3"
+        },
+        {
+          "host_id": "claude-code-cli",
+          "pair": "UserPromptSubmit:context",
+          "level": "verified",
+          "proof": "evidence/host-smoke/claude-code-cli/operator-local-macos.json (Claude Code 2.1.318) + hooks/__tests__",
+          "host_version_range": "2.1.318",
+          "surface": "cli",
+          "platform": "darwin-arm64",
+          "adapter_digest": "sha256:2f159387752c06a7d0788b868fb985eff1615301e1bad4c4427697b679518aa3"
+        },
+        {
+          "host_id": "claude-code-cli",
+          "pair": "UserPromptSubmit:block",
+          "level": "verified",
+          "proof": "evidence/host-smoke/claude-code-cli/operator-local-macos.json (Claude Code 2.1.318) + hooks/__tests__",
+          "host_version_range": "2.1.318",
+          "surface": "cli",
+          "platform": "darwin-arm64",
+          "adapter_digest": "sha256:2f159387752c06a7d0788b868fb985eff1615301e1bad4c4427697b679518aa3"
+        },
+        {
+          "host_id": "claude-code-cli",
+          "pair": "PreToolUse:observe",
+          "level": "verified",
+          "proof": "evidence/host-smoke/claude-code-cli/operator-local-macos.json (Claude Code 2.1.318) + hooks/__tests__",
+          "host_version_range": "2.1.318",
+          "surface": "cli",
+          "platform": "darwin-arm64",
+          "adapter_digest": "sha256:2f159387752c06a7d0788b868fb985eff1615301e1bad4c4427697b679518aa3"
+        },
+        {
+          "host_id": "claude-code-cli",
+          "pair": "PreToolUse:deny",
+          "level": "verified",
+          "proof": "evidence/host-smoke/claude-code-cli/operator-local-macos.json (Claude Code 2.1.318) + hooks/__tests__",
+          "host_version_range": "2.1.318",
+          "surface": "cli",
+          "platform": "darwin-arm64",
+          "adapter_digest": "sha256:2f159387752c06a7d0788b868fb985eff1615301e1bad4c4427697b679518aa3"
+        },
+        {
+          "host_id": "claude-code-cli",
+          "pair": "PreToolUse:ask",
+          "level": "verified",
+          "proof": "evidence/host-smoke/claude-code-cli/operator-local-macos.json (Claude Code 2.1.318) + hooks/__tests__",
+          "host_version_range": "2.1.318",
+          "surface": "cli",
+          "platform": "darwin-arm64",
+          "adapter_digest": "sha256:2f159387752c06a7d0788b868fb985eff1615301e1bad4c4427697b679518aa3"
+        },
+        {
+          "host_id": "claude-code-cli",
+          "pair": "PreToolUse:input_patch",
+          "level": "verified",
+          "proof": "evidence/host-smoke/claude-code-cli/operator-local-macos.json (Claude Code 2.1.318) + hooks/__tests__",
+          "host_version_range": "2.1.318",
+          "surface": "cli",
+          "platform": "darwin-arm64",
+          "adapter_digest": "sha256:2f159387752c06a7d0788b868fb985eff1615301e1bad4c4427697b679518aa3"
+        },
+        {
+          "host_id": "claude-code-cli",
+          "pair": "PostToolUse:observe",
+          "level": "verified",
+          "proof": "evidence/host-smoke/claude-code-cli/operator-local-macos.json (Claude Code 2.1.318) + hooks/__tests__",
+          "host_version_range": "2.1.318",
+          "surface": "cli",
+          "platform": "darwin-arm64",
+          "adapter_digest": "sha256:2f159387752c06a7d0788b868fb985eff1615301e1bad4c4427697b679518aa3"
+        },
+        {
+          "host_id": "claude-code-cli",
+          "pair": "PostToolUse:context",
+          "level": "verified",
+          "proof": "evidence/host-smoke/claude-code-cli/operator-local-macos.json (Claude Code 2.1.318) + hooks/__tests__",
+          "host_version_range": "2.1.318",
+          "surface": "cli",
+          "platform": "darwin-arm64",
+          "adapter_digest": "sha256:2f159387752c06a7d0788b868fb985eff1615301e1bad4c4427697b679518aa3"
+        },
+        {
+          "host_id": "claude-code-cli",
+          "pair": "PostToolUse:exit_code",
+          "level": "verified",
+          "proof": "evidence/host-smoke/claude-code-cli/operator-local-macos.json (Claude Code 2.1.318) + hooks/__tests__",
+          "host_version_range": "2.1.318",
+          "surface": "cli",
+          "platform": "darwin-arm64",
+          "adapter_digest": "sha256:2f159387752c06a7d0788b868fb985eff1615301e1bad4c4427697b679518aa3"
+        },
+        {
+          "host_id": "claude-code-cli",
+          "pair": "PreCompact:observe",
+          "level": "verified",
+          "proof": "evidence/host-smoke/claude-code-cli/operator-local-macos.json (Claude Code 2.1.318) + hooks/__tests__",
+          "host_version_range": "2.1.318",
+          "surface": "cli",
+          "platform": "darwin-arm64",
+          "adapter_digest": "sha256:2f159387752c06a7d0788b868fb985eff1615301e1bad4c4427697b679518aa3"
+        },
+        {
+          "host_id": "claude-code-cli",
+          "pair": "PreCompact:context",
+          "level": "verified",
+          "proof": "evidence/host-smoke/claude-code-cli/operator-local-macos.json (Claude Code 2.1.318) + hooks/__tests__",
+          "host_version_range": "2.1.318",
+          "surface": "cli",
+          "platform": "darwin-arm64",
+          "adapter_digest": "sha256:2f159387752c06a7d0788b868fb985eff1615301e1bad4c4427697b679518aa3"
+        },
+        {
+          "host_id": "claude-code-cli",
+          "pair": "PreCompact:exit_code",
+          "level": "verified",
+          "proof": "evidence/host-smoke/claude-code-cli/operator-local-macos.json (Claude Code 2.1.318) + hooks/__tests__",
+          "host_version_range": "2.1.318",
+          "surface": "cli",
+          "platform": "darwin-arm64",
+          "adapter_digest": "sha256:2f159387752c06a7d0788b868fb985eff1615301e1bad4c4427697b679518aa3"
+        },
+        {
+          "host_id": "claude-code-cli",
+          "pair": "SubagentStop:observe",
+          "level": "verified",
+          "proof": "evidence/host-smoke/claude-code-cli/operator-local-macos.json (Claude Code 2.1.318) + hooks/__tests__",
+          "host_version_range": "2.1.318",
+          "surface": "cli",
+          "platform": "darwin-arm64",
+          "adapter_digest": "sha256:2f159387752c06a7d0788b868fb985eff1615301e1bad4c4427697b679518aa3"
+        },
+        {
+          "host_id": "claude-code-cli",
+          "pair": "SubagentStop:context",
+          "level": "verified",
+          "proof": "evidence/host-smoke/claude-code-cli/operator-local-macos.json (Claude Code 2.1.318) + hooks/__tests__",
+          "host_version_range": "2.1.318",
+          "surface": "cli",
+          "platform": "darwin-arm64",
+          "adapter_digest": "sha256:2f159387752c06a7d0788b868fb985eff1615301e1bad4c4427697b679518aa3"
+        },
+        {
+          "host_id": "claude-code-cli",
+          "pair": "SubagentStop:block",
+          "level": "verified",
+          "proof": "evidence/host-smoke/claude-code-cli/operator-local-macos.json (Claude Code 2.1.318) + hooks/__tests__",
+          "host_version_range": "2.1.318",
+          "surface": "cli",
+          "platform": "darwin-arm64",
+          "adapter_digest": "sha256:2f159387752c06a7d0788b868fb985eff1615301e1bad4c4427697b679518aa3"
+        },
+        {
+          "host_id": "claude-code-cli",
+          "pair": "SubagentStop:exit_code",
+          "level": "verified",
+          "proof": "evidence/host-smoke/claude-code-cli/operator-local-macos.json (Claude Code 2.1.318) + hooks/__tests__",
+          "host_version_range": "2.1.318",
+          "surface": "cli",
+          "platform": "darwin-arm64",
+          "adapter_digest": "sha256:2f159387752c06a7d0788b868fb985eff1615301e1bad4c4427697b679518aa3"
+        },
+        {
+          "host_id": "claude-code-cli",
+          "pair": "Stop:observe",
+          "level": "verified",
+          "proof": "evidence/host-smoke/claude-code-cli/operator-local-macos.json (Claude Code 2.1.318) + hooks/__tests__",
+          "host_version_range": "2.1.318",
+          "surface": "cli",
+          "platform": "darwin-arm64",
+          "adapter_digest": "sha256:2f159387752c06a7d0788b868fb985eff1615301e1bad4c4427697b679518aa3"
+        },
+        {
+          "host_id": "claude-code-cli",
+          "pair": "Stop:context",
+          "level": "verified",
+          "proof": "evidence/host-smoke/claude-code-cli/operator-local-macos.json (Claude Code 2.1.318) + hooks/__tests__",
+          "host_version_range": "2.1.318",
+          "surface": "cli",
+          "platform": "darwin-arm64",
+          "adapter_digest": "sha256:2f159387752c06a7d0788b868fb985eff1615301e1bad4c4427697b679518aa3"
+        },
+        {
+          "host_id": "claude-code-cli",
+          "pair": "Stop:block",
+          "level": "verified",
+          "proof": "evidence/host-smoke/claude-code-cli/operator-local-macos.json (Claude Code 2.1.318) + hooks/__tests__",
+          "host_version_range": "2.1.318",
+          "surface": "cli",
+          "platform": "darwin-arm64",
+          "adapter_digest": "sha256:2f159387752c06a7d0788b868fb985eff1615301e1bad4c4427697b679518aa3"
+        },
+        {
+          "host_id": "claude-code-cli",
+          "pair": "Stop:exit_code",
+          "level": "verified",
+          "proof": "evidence/host-smoke/claude-code-cli/operator-local-macos.json (Claude Code 2.1.318) + hooks/__tests__",
+          "host_version_range": "2.1.318",
+          "surface": "cli",
+          "platform": "darwin-arm64",
+          "adapter_digest": "sha256:2f159387752c06a7d0788b868fb985eff1615301e1bad4c4427697b679518aa3"
+        },
+        {
+          "host_id": "claude-code-cli",
+          "pair": "TaskCreated:observe",
+          "level": "verified",
+          "proof": "evidence/host-smoke/claude-code-cli/operator-local-macos.json (Claude Code 2.1.318) + hooks/__tests__",
+          "host_version_range": "2.1.318",
+          "surface": "cli",
+          "platform": "darwin-arm64",
+          "adapter_digest": "sha256:2f159387752c06a7d0788b868fb985eff1615301e1bad4c4427697b679518aa3"
+        },
+        {
+          "host_id": "claude-code-cli",
+          "pair": "TaskCreated:context",
+          "level": "verified",
+          "proof": "evidence/host-smoke/claude-code-cli/operator-local-macos.json (Claude Code 2.1.318) + hooks/__tests__",
+          "host_version_range": "2.1.318",
+          "surface": "cli",
+          "platform": "darwin-arm64",
+          "adapter_digest": "sha256:2f159387752c06a7d0788b868fb985eff1615301e1bad4c4427697b679518aa3"
+        },
+        {
+          "host_id": "claude-code-cli",
+          "pair": "TaskCreated:exit_code",
+          "level": "verified",
+          "proof": "evidence/host-smoke/claude-code-cli/operator-local-macos.json (Claude Code 2.1.318) + hooks/__tests__",
+          "host_version_range": "2.1.318",
+          "surface": "cli",
+          "platform": "darwin-arm64",
+          "adapter_digest": "sha256:2f159387752c06a7d0788b868fb985eff1615301e1bad4c4427697b679518aa3"
+        },
+        {
+          "host_id": "claude-code-cli",
+          "pair": "TaskCompleted:observe",
+          "level": "verified",
+          "proof": "evidence/host-smoke/claude-code-cli/operator-local-macos.json (Claude Code 2.1.318) + hooks/__tests__",
+          "host_version_range": "2.1.318",
+          "surface": "cli",
+          "platform": "darwin-arm64",
+          "adapter_digest": "sha256:2f159387752c06a7d0788b868fb985eff1615301e1bad4c4427697b679518aa3"
+        },
+        {
+          "host_id": "claude-code-cli",
+          "pair": "TaskCompleted:context",
+          "level": "verified",
+          "proof": "evidence/host-smoke/claude-code-cli/operator-local-macos.json (Claude Code 2.1.318) + hooks/__tests__",
+          "host_version_range": "2.1.318",
+          "surface": "cli",
+          "platform": "darwin-arm64",
+          "adapter_digest": "sha256:2f159387752c06a7d0788b868fb985eff1615301e1bad4c4427697b679518aa3"
+        },
+        {
+          "host_id": "claude-code-cli",
+          "pair": "TaskCompleted:exit_code",
+          "level": "verified",
+          "proof": "evidence/host-smoke/claude-code-cli/operator-local-macos.json (Claude Code 2.1.318) + hooks/__tests__",
+          "host_version_range": "2.1.318",
+          "surface": "cli",
+          "platform": "darwin-arm64",
+          "adapter_digest": "sha256:2f159387752c06a7d0788b868fb985eff1615301e1bad4c4427697b679518aa3"
+        },
+        {
+          "host_id": "claude-code-cli",
+          "pair": "TeammateIdle:observe",
+          "level": "verified",
+          "proof": "evidence/host-smoke/claude-code-cli/operator-local-macos.json (Claude Code 2.1.318) + hooks/__tests__",
+          "host_version_range": "2.1.318",
+          "surface": "cli",
+          "platform": "darwin-arm64",
+          "adapter_digest": "sha256:2f159387752c06a7d0788b868fb985eff1615301e1bad4c4427697b679518aa3"
+        },
+        {
+          "host_id": "claude-code-cli",
+          "pair": "TeammateIdle:context",
+          "level": "verified",
+          "proof": "evidence/host-smoke/claude-code-cli/operator-local-macos.json (Claude Code 2.1.318) + hooks/__tests__",
+          "host_version_range": "2.1.318",
+          "surface": "cli",
+          "platform": "darwin-arm64",
+          "adapter_digest": "sha256:2f159387752c06a7d0788b868fb985eff1615301e1bad4c4427697b679518aa3"
+        },
+        {
+          "host_id": "claude-code-cli",
+          "pair": "TeammateIdle:exit_code",
+          "level": "verified",
+          "proof": "evidence/host-smoke/claude-code-cli/operator-local-macos.json (Claude Code 2.1.318) + hooks/__tests__",
+          "host_version_range": "2.1.318",
+          "surface": "cli",
+          "platform": "darwin-arm64",
+          "adapter_digest": "sha256:2f159387752c06a7d0788b868fb985eff1615301e1bad4c4427697b679518aa3"
+        },
+        {
+          "host_id": "claude-code-cli",
+          "pair": "SessionEnd:observe",
+          "level": "verified",
+          "proof": "evidence/host-smoke/claude-code-cli/operator-local-macos.json (Claude Code 2.1.318) + hooks/__tests__",
+          "host_version_range": "2.1.318",
+          "surface": "cli",
+          "platform": "darwin-arm64",
+          "adapter_digest": "sha256:2f159387752c06a7d0788b868fb985eff1615301e1bad4c4427697b679518aa3"
+        },
+        {
+          "host_id": "claude-code-cli",
+          "pair": "SubagentStart:observe",
+          "level": "verified",
+          "proof": "evidence/host-smoke/claude-code-cli/operator-local-macos.json (Claude Code 2.1.318) + hooks/__tests__",
+          "host_version_range": "2.1.318",
+          "surface": "cli",
+          "platform": "darwin-arm64",
+          "adapter_digest": "sha256:2f159387752c06a7d0788b868fb985eff1615301e1bad4c4427697b679518aa3"
+        },
+        {
+          "host_id": "claude-code-cli",
+          "pair": "SubagentStart:context",
+          "level": "verified",
+          "proof": "evidence/host-smoke/claude-code-cli/operator-local-macos.json (Claude Code 2.1.318) + hooks/__tests__",
+          "host_version_range": "2.1.318",
+          "surface": "cli",
+          "platform": "darwin-arm64",
+          "adapter_digest": "sha256:2f159387752c06a7d0788b868fb985eff1615301e1bad4c4427697b679518aa3"
+        },
+        {
+          "host_id": "claude-code-cli",
+          "pair": "SubagentStart:exit_code",
+          "level": "verified",
+          "proof": "evidence/host-smoke/claude-code-cli/operator-local-macos.json (Claude Code 2.1.318) + hooks/__tests__",
+          "host_version_range": "2.1.318",
+          "surface": "cli",
+          "platform": "darwin-arm64",
+          "adapter_digest": "sha256:2f159387752c06a7d0788b868fb985eff1615301e1bad4c4427697b679518aa3"
+        }
+      ]
     },
     "codex": {
       "host_ids": [
@@ -70,9 +458,9 @@
           "verified_by": null
         },
         "hooks": {
-          "rung": "wrapped",
-          "evidence": "inferred",
-          "verified_by": null
+          "rung": "native",
+          "evidence": "verified",
+          "verified_by": "evidence/host-proofs/codex/2026-12-04-darwin-arm64.json (Codex CLI 0.172.0, darwin-arm64)"
         },
         "skills": {
           "rung": "emulated",
@@ -99,13 +487,235 @@
           "evidence": "inferred",
           "verified_by": null
         }
-      }
+      },
+      "evidence": [
+        {
+          "host_id": "codex-cli",
+          "pair": "SessionStart:observe",
+          "level": "verified",
+          "proof": "evidence/host-proofs/codex/2026-12-04-darwin-arm64.json",
+          "host_version_range": "0.172.0",
+          "surface": "cli",
+          "platform": "darwin-arm64",
+          "adapter_digest": "sha256:52c7bfeb0017c8b0dc24ed62256b64055377360dde335821435f10f809228104"
+        },
+        {
+          "host_id": "codex-cli",
+          "pair": "UserPromptSubmit:observe",
+          "level": "verified",
+          "proof": "evidence/host-proofs/codex/2026-12-04-darwin-arm64.json",
+          "host_version_range": "0.172.0",
+          "surface": "cli",
+          "platform": "darwin-arm64",
+          "adapter_digest": "sha256:52c7bfeb0017c8b0dc24ed62256b64055377360dde335821435f10f809228104"
+        },
+        {
+          "host_id": "codex-cli",
+          "pair": "PreToolUse:observe",
+          "level": "verified",
+          "proof": "evidence/host-proofs/codex/2026-12-04-darwin-arm64.json",
+          "host_version_range": "0.172.0",
+          "surface": "cli",
+          "platform": "darwin-arm64",
+          "adapter_digest": "sha256:52c7bfeb0017c8b0dc24ed62256b64055377360dde335821435f10f809228104"
+        },
+        {
+          "host_id": "codex-cli",
+          "pair": "PostToolUse:observe",
+          "level": "verified",
+          "proof": "evidence/host-proofs/codex/2026-12-04-darwin-arm64.json",
+          "host_version_range": "0.172.0",
+          "surface": "cli",
+          "platform": "darwin-arm64",
+          "adapter_digest": "sha256:52c7bfeb0017c8b0dc24ed62256b64055377360dde335821435f10f809228104"
+        },
+        {
+          "host_id": "codex-cli",
+          "pair": "Stop:observe",
+          "level": "verified",
+          "proof": "evidence/host-proofs/codex/2026-12-04-darwin-arm64.json",
+          "host_version_range": "0.172.0",
+          "surface": "cli",
+          "platform": "darwin-arm64",
+          "adapter_digest": "sha256:52c7bfeb0017c8b0dc24ed62256b64055377360dde335821435f10f809228104"
+        },
+        {
+          "host_id": "codex-cli",
+          "pair": "PreToolUse:deny",
+          "level": "verified",
+          "proof": "evidence/host-proofs/codex/2026-12-04-darwin-arm64.json",
+          "host_version_range": "0.172.0",
+          "surface": "cli",
+          "platform": "darwin-arm64",
+          "adapter_digest": "sha256:52c7bfeb0017c8b0dc24ed62256b64055377360dde335821435f10f809228104"
+        },
+        {
+          "host_id": "codex-cli",
+          "pair": "SessionStart:context",
+          "level": "verified",
+          "proof": "evidence/host-proofs/codex/2026-12-04-darwin-arm64.json",
+          "host_version_range": "0.172.0",
+          "surface": "cli",
+          "platform": "darwin-arm64",
+          "adapter_digest": "sha256:52c7bfeb0017c8b0dc24ed62256b64055377360dde335821435f10f809228104"
+        },
+        {
+          "host_id": "codex-cli",
+          "pair": "SessionStart:banner",
+          "level": "documented",
+          "proof": "https://learn.chatgpt.com/docs/hooks (read 2026-12-04)",
+          "host_version_range": null,
+          "surface": "cli",
+          "platform": null,
+          "adapter_digest": null
+        },
+        {
+          "host_id": "codex-cli",
+          "pair": "UserPromptSubmit:context",
+          "level": "documented",
+          "proof": "https://learn.chatgpt.com/docs/hooks (read 2026-12-04)",
+          "host_version_range": null,
+          "surface": "cli",
+          "platform": null,
+          "adapter_digest": null
+        },
+        {
+          "host_id": "codex-cli",
+          "pair": "PostToolUse:context",
+          "level": "documented",
+          "proof": "https://learn.chatgpt.com/docs/hooks (read 2026-12-04)",
+          "host_version_range": null,
+          "surface": "cli",
+          "platform": null,
+          "adapter_digest": null
+        },
+        {
+          "host_id": "codex-cli",
+          "pair": "PreToolUse:input_patch",
+          "level": "documented",
+          "proof": "https://learn.chatgpt.com/docs/hooks (read 2026-12-04)",
+          "host_version_range": null,
+          "surface": "cli",
+          "platform": null,
+          "adapter_digest": null
+        },
+        {
+          "host_id": "codex-cli",
+          "pair": "UserPromptSubmit:block",
+          "level": "documented",
+          "proof": "https://learn.chatgpt.com/docs/hooks (read 2026-12-04)",
+          "host_version_range": null,
+          "surface": "cli",
+          "platform": null,
+          "adapter_digest": null
+        },
+        {
+          "host_id": "codex-cli",
+          "pair": "Stop:block",
+          "level": "documented",
+          "proof": "https://learn.chatgpt.com/docs/hooks (read 2026-12-04)",
+          "host_version_range": null,
+          "surface": "cli",
+          "platform": null,
+          "adapter_digest": null
+        },
+        {
+          "host_id": "codex-cli",
+          "pair": "SubagentStop:observe",
+          "level": "documented",
+          "proof": "https://learn.chatgpt.com/docs/hooks (read 2026-12-04)",
+          "host_version_range": null,
+          "surface": "cli",
+          "platform": null,
+          "adapter_digest": null
+        },
+        {
+          "host_id": "codex-cli",
+          "pair": "SubagentStop:block",
+          "level": "documented",
+          "proof": "https://learn.chatgpt.com/docs/hooks (read 2026-12-04)",
+          "host_version_range": null,
+          "surface": "cli",
+          "platform": null,
+          "adapter_digest": null
+        },
+        {
+          "host_id": "codex-cli",
+          "pair": "SubagentStart:observe",
+          "level": "documented",
+          "proof": "https://learn.chatgpt.com/docs/hooks (read 2026-12-04)",
+          "host_version_range": null,
+          "surface": "cli",
+          "platform": null,
+          "adapter_digest": null
+        },
+        {
+          "host_id": "codex-cli",
+          "pair": "SubagentStart:context",
+          "level": "documented",
+          "proof": "https://learn.chatgpt.com/docs/hooks (read 2026-12-04)",
+          "host_version_range": null,
+          "surface": "cli",
+          "platform": null,
+          "adapter_digest": null
+        },
+        {
+          "host_id": "codex-cli",
+          "pair": "PreCompact:observe",
+          "level": "documented",
+          "proof": "https://learn.chatgpt.com/docs/hooks (read 2026-12-04)",
+          "host_version_range": null,
+          "surface": "cli",
+          "platform": null,
+          "adapter_digest": null
+        },
+        {
+          "host_id": "codex-cli",
+          "pair": "SessionEnd:observe",
+          "level": "documented",
+          "proof": "https://learn.chatgpt.com/docs/hooks (read 2026-12-04)",
+          "host_version_range": null,
+          "surface": "cli",
+          "platform": null,
+          "adapter_digest": null
+        },
+        {
+          "host_id": "codex-cli",
+          "pair": "SessionStart:exit_code",
+          "level": "documented",
+          "proof": "https://learn.chatgpt.com/docs/hooks (read 2026-12-04)",
+          "host_version_range": null,
+          "surface": "cli",
+          "platform": null,
+          "adapter_digest": null
+        },
+        {
+          "host_id": "codex-cli",
+          "pair": "PostToolUse:exit_code",
+          "level": "documented",
+          "proof": "https://learn.chatgpt.com/docs/hooks (read 2026-12-04)",
+          "host_version_range": null,
+          "surface": "cli",
+          "platform": null,
+          "adapter_digest": null
+        },
+        {
+          "host_id": "codex-cli",
+          "pair": "Stop:exit_code",
+          "level": "documented",
+          "proof": "https://learn.chatgpt.com/docs/hooks (read 2026-12-04)",
+          "host_version_range": null,
+          "surface": "cli",
+          "platform": null,
+          "adapter_digest": null
+        }
+      ]
     },
-    "pi": {
+    "copilot": {
       "host_ids": [
-        "pi-cli"
+        "github-copilot"
       ],
-      "map": "src/adapters/pi/map.json",
+      "map": "src/adapters/copilot/map.json",
       "rungs": {
         "spawn": {
           "rung": "wrapped",
@@ -113,9 +723,9 @@
           "verified_by": null
         },
         "hooks": {
-          "rung": "missing",
-          "evidence": "inferred",
-          "verified_by": null
+          "rung": "native",
+          "evidence": "verified",
+          "verified_by": "evidence/host-proofs/github-copilot/2026-12-04-darwin-arm64.json (Copilot CLI 1.0.120, darwin-arm64)"
         },
         "skills": {
           "rung": "emulated",
@@ -142,16 +752,98 @@
           "evidence": "inferred",
           "verified_by": null
         }
-      }
+      },
+      "evidence": [
+        {
+          "host_id": "github-copilot",
+          "pair": "SessionStart:observe",
+          "level": "verified",
+          "proof": "evidence/host-proofs/github-copilot/2026-12-04-darwin-arm64.json: launcher called once per session with --host copilot",
+          "host_version_range": "1.0.120",
+          "surface": "cli",
+          "platform": "darwin-arm64",
+          "adapter_digest": "sha256:21ae8435276e1f1128460ba85117ff7427aac9b1ab913018b46b410bd64c5bf3"
+        },
+        {
+          "host_id": "github-copilot",
+          "pair": "UserPromptSubmit:observe",
+          "level": "verified",
+          "proof": "evidence/host-proofs/github-copilot/2026-12-04-darwin-arm64.json: launcher called once per prompt with --host copilot",
+          "host_version_range": "1.0.120",
+          "surface": "cli",
+          "platform": "darwin-arm64",
+          "adapter_digest": "sha256:21ae8435276e1f1128460ba85117ff7427aac9b1ab913018b46b410bd64c5bf3"
+        },
+        {
+          "host_id": "github-copilot",
+          "pair": "PreToolUse:deny",
+          "level": "verified",
+          "proof": "evidence/host-proofs/github-copilot/2026-12-04-darwin-arm64.json: Guild lane_wiki_write gate denied an Edit of .guild/wiki/probe.md; Copilot showed \"Denied by preToolUse hook\" and did not create the file",
+          "host_version_range": "1.0.120",
+          "surface": "cli",
+          "platform": "darwin-arm64",
+          "adapter_digest": "sha256:21ae8435276e1f1128460ba85117ff7427aac9b1ab913018b46b410bd64c5bf3"
+        },
+        {
+          "host_id": "github-copilot",
+          "pair": "PostToolUse:observe",
+          "level": "verified",
+          "proof": "evidence/host-proofs/github-copilot/2026-12-04-darwin-arm64.json: payload captured with tool_result (fixture src/runtime/hooks/fixtures/copilot/post-tool-use-bash.json)",
+          "host_version_range": "1.0.120",
+          "surface": "cli",
+          "platform": "darwin-arm64",
+          "adapter_digest": "sha256:21ae8435276e1f1128460ba85117ff7427aac9b1ab913018b46b410bd64c5bf3"
+        },
+        {
+          "host_id": "github-copilot",
+          "pair": "Stop:observe",
+          "level": "verified",
+          "proof": "evidence/host-proofs/github-copilot/2026-12-04-darwin-arm64.json: launcher called once at turn end with --host copilot",
+          "host_version_range": "1.0.120",
+          "surface": "cli",
+          "platform": "darwin-arm64",
+          "adapter_digest": "sha256:21ae8435276e1f1128460ba85117ff7427aac9b1ab913018b46b410bd64c5bf3"
+        },
+        {
+          "host_id": "github-copilot",
+          "pair": "SessionEnd:observe",
+          "level": "documented",
+          "proof": "evidence/host-proofs/github-copilot/2026-12-04-darwin-arm64.json: payload captured (fixture session-end.json); Guild registers no SessionEnd handler yet",
+          "host_version_range": null,
+          "surface": "cli",
+          "platform": null,
+          "adapter_digest": null
+        },
+        {
+          "host_id": "github-copilot",
+          "pair": "SessionStart:context",
+          "level": "declared",
+          "proof": "evidence/host-proofs/github-copilot/2026-12-04-darwin-arm64.json: not checked: whether additionalContext reaches the model",
+          "host_version_range": null,
+          "surface": "cli",
+          "platform": null,
+          "adapter_digest": null
+        },
+        {
+          "host_id": "github-copilot",
+          "pair": "PreToolUse:input_patch",
+          "level": "declared",
+          "proof": "evidence/host-proofs/github-copilot/2026-12-04-darwin-arm64.json: not checked; refused for patch-string inputs",
+          "host_version_range": null,
+          "surface": "cli",
+          "platform": null,
+          "adapter_digest": null
+        }
+      ]
     },
-    "antigravity": {
+    "qoder": {
       "host_ids": [
-        "antigravity-cli"
+        "qoder"
       ],
-      "map": "src/adapters/antigravity/map.json",
+      "map": "src/adapters/qoder/map.json",
       "rungs": {
         "spawn": {
-          "rung": "wrapped",
+          "rung": "missing",
           "evidence": "inferred",
           "verified_by": null
         },
@@ -161,7 +853,7 @@
           "verified_by": null
         },
         "skills": {
-          "rung": "emulated",
+          "rung": "bridged",
           "evidence": "inferred",
           "verified_by": null
         },
@@ -185,14 +877,1292 @@
           "evidence": "inferred",
           "verified_by": null
         }
-      }
+      },
+      "evidence": [
+        {
+          "host_id": "qoder",
+          "pair": "SessionStart:observe",
+          "level": "documented",
+          "proof": "https://docs.qoder.com/cli/hooks-reference (read 2026-12-04)",
+          "host_version_range": null,
+          "surface": "file",
+          "platform": null,
+          "adapter_digest": null
+        },
+        {
+          "host_id": "qoder",
+          "pair": "UserPromptSubmit:observe",
+          "level": "documented",
+          "proof": "https://docs.qoder.com/cli/hooks-reference (read 2026-12-04)",
+          "host_version_range": null,
+          "surface": "file",
+          "platform": null,
+          "adapter_digest": null
+        },
+        {
+          "host_id": "qoder",
+          "pair": "PreToolUse:observe",
+          "level": "documented",
+          "proof": "https://docs.qoder.com/cli/hooks-reference (read 2026-12-04)",
+          "host_version_range": null,
+          "surface": "file",
+          "platform": null,
+          "adapter_digest": null
+        },
+        {
+          "host_id": "qoder",
+          "pair": "PostToolUse:observe",
+          "level": "documented",
+          "proof": "https://docs.qoder.com/cli/hooks-reference (read 2026-12-04)",
+          "host_version_range": null,
+          "surface": "file",
+          "platform": null,
+          "adapter_digest": null
+        },
+        {
+          "host_id": "qoder",
+          "pair": "Stop:observe",
+          "level": "documented",
+          "proof": "https://docs.qoder.com/cli/hooks-reference (read 2026-12-04)",
+          "host_version_range": null,
+          "surface": "file",
+          "platform": null,
+          "adapter_digest": null
+        },
+        {
+          "host_id": "qoder",
+          "pair": "SubagentStop:observe",
+          "level": "documented",
+          "proof": "https://docs.qoder.com/cli/hooks-reference (read 2026-12-04)",
+          "host_version_range": null,
+          "surface": "file",
+          "platform": null,
+          "adapter_digest": null
+        },
+        {
+          "host_id": "qoder",
+          "pair": "PreToolUse:deny",
+          "level": "documented",
+          "proof": "https://docs.qoder.com/cli/hooks-reference (read 2026-12-04)",
+          "host_version_range": null,
+          "surface": "file",
+          "platform": null,
+          "adapter_digest": null
+        },
+        {
+          "host_id": "qoder",
+          "pair": "PreToolUse:ask",
+          "level": "documented",
+          "proof": "https://docs.qoder.com/cli/hooks-reference (read 2026-12-04)",
+          "host_version_range": null,
+          "surface": "file",
+          "platform": null,
+          "adapter_digest": null
+        },
+        {
+          "host_id": "qoder",
+          "pair": "PreToolUse:input_patch",
+          "level": "documented",
+          "proof": "https://docs.qoder.com/cli/hooks-reference (read 2026-12-04)",
+          "host_version_range": null,
+          "surface": "file",
+          "platform": null,
+          "adapter_digest": null
+        },
+        {
+          "host_id": "qoder",
+          "pair": "SessionStart:context",
+          "level": "documented",
+          "proof": "https://docs.qoder.com/cli/hooks-reference (read 2026-12-04)",
+          "host_version_range": null,
+          "surface": "file",
+          "platform": null,
+          "adapter_digest": null
+        },
+        {
+          "host_id": "qoder",
+          "pair": "UserPromptSubmit:context",
+          "level": "documented",
+          "proof": "https://docs.qoder.com/cli/hooks-reference (read 2026-12-04)",
+          "host_version_range": null,
+          "surface": "file",
+          "platform": null,
+          "adapter_digest": null
+        },
+        {
+          "host_id": "qoder",
+          "pair": "PostToolUse:context",
+          "level": "documented",
+          "proof": "https://docs.qoder.com/cli/hooks-reference (read 2026-12-04)",
+          "host_version_range": null,
+          "surface": "file",
+          "platform": null,
+          "adapter_digest": null
+        }
+      ]
+    },
+    "kiro": {
+      "host_ids": [
+        "kiro"
+      ],
+      "map": "src/adapters/kiro/map.json",
+      "rungs": {
+        "spawn": {
+          "rung": "missing",
+          "evidence": "inferred",
+          "verified_by": null
+        },
+        "hooks": {
+          "rung": "missing",
+          "evidence": "inferred",
+          "verified_by": null
+        },
+        "skills": {
+          "rung": "bridged",
+          "evidence": "inferred",
+          "verified_by": null
+        },
+        "commands": {
+          "rung": "missing",
+          "evidence": "inferred",
+          "verified_by": null
+        },
+        "mcp": {
+          "rung": "missing",
+          "evidence": "inferred",
+          "verified_by": null
+        },
+        "compaction": {
+          "rung": "missing",
+          "evidence": "inferred",
+          "verified_by": null
+        },
+        "tool_projection": {
+          "rung": "missing",
+          "evidence": "inferred",
+          "verified_by": null
+        }
+      },
+      "evidence": [
+        {
+          "host_id": "kiro",
+          "pair": "SessionStart:context",
+          "level": "documented",
+          "proof": "https://kiro.dev/docs/hooks/types/ + https://kiro.dev/docs/hooks/actions/ (read 2026-12-04)",
+          "host_version_range": null,
+          "surface": "file",
+          "platform": null,
+          "adapter_digest": null
+        },
+        {
+          "host_id": "kiro",
+          "pair": "UserPromptSubmit:block",
+          "level": "documented",
+          "proof": "https://kiro.dev/docs/hooks/types/ + https://kiro.dev/docs/hooks/actions/ (read 2026-12-04)",
+          "host_version_range": null,
+          "surface": "file",
+          "platform": null,
+          "adapter_digest": null
+        },
+        {
+          "host_id": "kiro",
+          "pair": "UserPromptSubmit:context",
+          "level": "documented",
+          "proof": "https://kiro.dev/docs/hooks/types/ + https://kiro.dev/docs/hooks/actions/ (read 2026-12-04)",
+          "host_version_range": null,
+          "surface": "file",
+          "platform": null,
+          "adapter_digest": null
+        },
+        {
+          "host_id": "kiro",
+          "pair": "PreToolUse:deny",
+          "level": "documented",
+          "proof": "https://kiro.dev/docs/hooks/types/ + https://kiro.dev/docs/hooks/actions/ (read 2026-12-04)",
+          "host_version_range": null,
+          "surface": "file",
+          "platform": null,
+          "adapter_digest": null
+        },
+        {
+          "host_id": "kiro",
+          "pair": "PreToolUse:input_patch",
+          "level": "documented",
+          "proof": "https://kiro.dev/docs/hooks/types/ + https://kiro.dev/docs/hooks/actions/ (read 2026-12-04)",
+          "host_version_range": null,
+          "surface": "file",
+          "platform": null,
+          "adapter_digest": null
+        },
+        {
+          "host_id": "kiro",
+          "pair": "PostToolUse:context",
+          "level": "documented",
+          "proof": "https://kiro.dev/docs/hooks/types/ + https://kiro.dev/docs/hooks/actions/ (read 2026-12-04)",
+          "host_version_range": null,
+          "surface": "file",
+          "platform": null,
+          "adapter_digest": null
+        },
+        {
+          "host_id": "kiro",
+          "pair": "PreCompact:context",
+          "level": "documented",
+          "proof": "https://kiro.dev/docs/hooks/types/ + https://kiro.dev/docs/hooks/actions/ (read 2026-12-04)",
+          "host_version_range": null,
+          "surface": "file",
+          "platform": null,
+          "adapter_digest": null
+        },
+        {
+          "host_id": "kiro",
+          "pair": "SubagentStop:block",
+          "level": "documented",
+          "proof": "https://kiro.dev/docs/hooks/types/ + https://kiro.dev/docs/hooks/actions/ (read 2026-12-04)",
+          "host_version_range": null,
+          "surface": "file",
+          "platform": null,
+          "adapter_digest": null
+        }
+      ]
+    },
+    "trae": {
+      "host_ids": [
+        "trae"
+      ],
+      "map": "src/adapters/trae/map.json",
+      "rungs": {
+        "spawn": {
+          "rung": "missing",
+          "evidence": "inferred",
+          "verified_by": null
+        },
+        "hooks": {
+          "rung": "missing",
+          "evidence": "inferred",
+          "verified_by": null
+        },
+        "skills": {
+          "rung": "bridged",
+          "evidence": "inferred",
+          "verified_by": null
+        },
+        "commands": {
+          "rung": "missing",
+          "evidence": "inferred",
+          "verified_by": null
+        },
+        "mcp": {
+          "rung": "missing",
+          "evidence": "inferred",
+          "verified_by": null
+        },
+        "compaction": {
+          "rung": "missing",
+          "evidence": "inferred",
+          "verified_by": null
+        },
+        "tool_projection": {
+          "rung": "missing",
+          "evidence": "inferred",
+          "verified_by": null
+        }
+      },
+      "evidence": [
+        {
+          "host_id": "trae",
+          "pair": "SessionStart:context",
+          "level": "documented",
+          "proof": "https://docs.trae.cn/ide_hook-configuration-reference (read 2026-12-04)",
+          "host_version_range": null,
+          "surface": "file",
+          "platform": null,
+          "adapter_digest": null
+        },
+        {
+          "host_id": "trae",
+          "pair": "UserPromptSubmit:block",
+          "level": "documented",
+          "proof": "https://docs.trae.cn/ide_hook-configuration-reference (read 2026-12-04)",
+          "host_version_range": null,
+          "surface": "file",
+          "platform": null,
+          "adapter_digest": null
+        },
+        {
+          "host_id": "trae",
+          "pair": "UserPromptSubmit:context",
+          "level": "documented",
+          "proof": "https://docs.trae.cn/ide_hook-configuration-reference (read 2026-12-04)",
+          "host_version_range": null,
+          "surface": "file",
+          "platform": null,
+          "adapter_digest": null
+        },
+        {
+          "host_id": "trae",
+          "pair": "PreToolUse:deny",
+          "level": "documented",
+          "proof": "https://docs.trae.cn/ide_hook-configuration-reference (read 2026-12-04)",
+          "host_version_range": null,
+          "surface": "file",
+          "platform": null,
+          "adapter_digest": null
+        },
+        {
+          "host_id": "trae",
+          "pair": "PreToolUse:ask",
+          "level": "documented",
+          "proof": "https://docs.trae.cn/ide_hook-configuration-reference (read 2026-12-04)",
+          "host_version_range": null,
+          "surface": "file",
+          "platform": null,
+          "adapter_digest": null
+        },
+        {
+          "host_id": "trae",
+          "pair": "PreToolUse:input_patch",
+          "level": "documented",
+          "proof": "https://docs.trae.cn/ide_hook-configuration-reference (read 2026-12-04)",
+          "host_version_range": null,
+          "surface": "file",
+          "platform": null,
+          "adapter_digest": null
+        },
+        {
+          "host_id": "trae",
+          "pair": "PostToolUse:context",
+          "level": "documented",
+          "proof": "https://docs.trae.cn/ide_hook-configuration-reference (read 2026-12-04)",
+          "host_version_range": null,
+          "surface": "file",
+          "platform": null,
+          "adapter_digest": null
+        },
+        {
+          "host_id": "trae",
+          "pair": "PostToolUse:block",
+          "level": "documented",
+          "proof": "https://docs.trae.cn/ide_hook-configuration-reference (read 2026-12-04)",
+          "host_version_range": null,
+          "surface": "file",
+          "platform": null,
+          "adapter_digest": null
+        },
+        {
+          "host_id": "trae",
+          "pair": "Stop:block",
+          "level": "documented",
+          "proof": "https://docs.trae.cn/ide_hook-configuration-reference (read 2026-12-04)",
+          "host_version_range": null,
+          "surface": "file",
+          "platform": null,
+          "adapter_digest": null
+        }
+      ]
+    },
+    "gemini": {
+      "host_ids": [
+        "gemini-cli"
+      ],
+      "map": "src/adapters/gemini/map.json",
+      "rungs": {
+        "spawn": {
+          "rung": "missing",
+          "evidence": "inferred",
+          "verified_by": null
+        },
+        "hooks": {
+          "rung": "native",
+          "evidence": "verified",
+          "verified_by": "evidence/host-proofs/gemini-cli/2026-12-05-darwin-arm64.json (Gemini CLI 0.71.1, darwin-arm64)"
+        },
+        "skills": {
+          "rung": "bridged",
+          "evidence": "inferred",
+          "verified_by": null
+        },
+        "commands": {
+          "rung": "missing",
+          "evidence": "inferred",
+          "verified_by": null
+        },
+        "mcp": {
+          "rung": "missing",
+          "evidence": "inferred",
+          "verified_by": null
+        },
+        "compaction": {
+          "rung": "missing",
+          "evidence": "inferred",
+          "verified_by": null
+        },
+        "tool_projection": {
+          "rung": "missing",
+          "evidence": "inferred",
+          "verified_by": null
+        }
+      },
+      "evidence": [
+        {
+          "host_id": "gemini-cli",
+          "pair": "SessionStart:observe",
+          "level": "verified",
+          "proof": "evidence/host-proofs/gemini-cli/2026-12-05-darwin-arm64.json",
+          "host_version_range": "0.71.1",
+          "surface": "cli",
+          "platform": "darwin-arm64",
+          "adapter_digest": "sha256:eb3b238abb0e819c70f788b194a27e66b3917f08a670d2850e3ef434486fc6ba"
+        },
+        {
+          "host_id": "gemini-cli",
+          "pair": "UserPromptSubmit:observe",
+          "level": "verified",
+          "proof": "evidence/host-proofs/gemini-cli/2026-12-05-darwin-arm64.json",
+          "host_version_range": "0.71.1",
+          "surface": "cli",
+          "platform": "darwin-arm64",
+          "adapter_digest": "sha256:eb3b238abb0e819c70f788b194a27e66b3917f08a670d2850e3ef434486fc6ba"
+        },
+        {
+          "host_id": "gemini-cli",
+          "pair": "PreToolUse:observe",
+          "level": "verified",
+          "proof": "evidence/host-proofs/gemini-cli/2026-12-05-darwin-arm64.json",
+          "host_version_range": "0.71.1",
+          "surface": "cli",
+          "platform": "darwin-arm64",
+          "adapter_digest": "sha256:eb3b238abb0e819c70f788b194a27e66b3917f08a670d2850e3ef434486fc6ba"
+        },
+        {
+          "host_id": "gemini-cli",
+          "pair": "PostToolUse:observe",
+          "level": "verified",
+          "proof": "evidence/host-proofs/gemini-cli/2026-12-05-darwin-arm64.json",
+          "host_version_range": "0.71.1",
+          "surface": "cli",
+          "platform": "darwin-arm64",
+          "adapter_digest": "sha256:eb3b238abb0e819c70f788b194a27e66b3917f08a670d2850e3ef434486fc6ba"
+        },
+        {
+          "host_id": "gemini-cli",
+          "pair": "Stop:observe",
+          "level": "verified",
+          "proof": "evidence/host-proofs/gemini-cli/2026-12-05-darwin-arm64.json",
+          "host_version_range": "0.71.1",
+          "surface": "cli",
+          "platform": "darwin-arm64",
+          "adapter_digest": "sha256:eb3b238abb0e819c70f788b194a27e66b3917f08a670d2850e3ef434486fc6ba"
+        },
+        {
+          "host_id": "gemini-cli",
+          "pair": "PreToolUse:deny",
+          "level": "verified",
+          "proof": "evidence/host-proofs/gemini-cli/2026-12-05-darwin-arm64.json",
+          "host_version_range": "0.71.1",
+          "surface": "cli",
+          "platform": "darwin-arm64",
+          "adapter_digest": "sha256:eb3b238abb0e819c70f788b194a27e66b3917f08a670d2850e3ef434486fc6ba"
+        },
+        {
+          "host_id": "gemini-cli",
+          "pair": "SessionStart:context",
+          "level": "verified",
+          "proof": "evidence/host-proofs/gemini-cli/2026-12-05-darwin-arm64.json",
+          "host_version_range": "0.71.1",
+          "surface": "cli",
+          "platform": "darwin-arm64",
+          "adapter_digest": "sha256:eb3b238abb0e819c70f788b194a27e66b3917f08a670d2850e3ef434486fc6ba"
+        },
+        {
+          "host_id": "gemini-cli",
+          "pair": "PreToolUse:ask",
+          "level": "documented",
+          "proof": "Gemini CLI has no ask decision; Guild sends deny (docs/hooks/reference.md, read 2026-12-04)",
+          "host_version_range": null,
+          "surface": "cli",
+          "platform": null,
+          "adapter_digest": null
+        },
+        {
+          "host_id": "gemini-cli",
+          "pair": "PreToolUse:input_patch",
+          "level": "documented",
+          "proof": "github.com/google-gemini/gemini-cli docs/hooks/reference.md (read 2026-12-04)",
+          "host_version_range": null,
+          "surface": "cli",
+          "platform": null,
+          "adapter_digest": null
+        },
+        {
+          "host_id": "gemini-cli",
+          "pair": "UserPromptSubmit:context",
+          "level": "documented",
+          "proof": "github.com/google-gemini/gemini-cli docs/hooks/reference.md (read 2026-12-04)",
+          "host_version_range": null,
+          "surface": "cli",
+          "platform": null,
+          "adapter_digest": null
+        },
+        {
+          "host_id": "gemini-cli",
+          "pair": "PostToolUse:context",
+          "level": "documented",
+          "proof": "github.com/google-gemini/gemini-cli docs/hooks/reference.md (read 2026-12-04)",
+          "host_version_range": null,
+          "surface": "cli",
+          "platform": null,
+          "adapter_digest": null
+        }
+      ]
+    },
+    "devin": {
+      "host_ids": [
+        "devin-desktop"
+      ],
+      "map": "src/adapters/devin/map.json",
+      "rungs": {
+        "spawn": {
+          "rung": "missing",
+          "evidence": "inferred",
+          "verified_by": null
+        },
+        "hooks": {
+          "rung": "missing",
+          "evidence": "inferred",
+          "verified_by": null
+        },
+        "skills": {
+          "rung": "bridged",
+          "evidence": "inferred",
+          "verified_by": null
+        },
+        "commands": {
+          "rung": "missing",
+          "evidence": "inferred",
+          "verified_by": null
+        },
+        "mcp": {
+          "rung": "missing",
+          "evidence": "inferred",
+          "verified_by": null
+        },
+        "compaction": {
+          "rung": "missing",
+          "evidence": "inferred",
+          "verified_by": null
+        },
+        "tool_projection": {
+          "rung": "missing",
+          "evidence": "inferred",
+          "verified_by": null
+        }
+      },
+      "evidence": [
+        {
+          "host_id": "devin-desktop",
+          "pair": "PreToolUse:deny",
+          "level": "documented",
+          "proof": "https://docs.devin.ai/desktop/cascade/hooks (read 2026-12-04)",
+          "host_version_range": null,
+          "surface": "file",
+          "platform": null,
+          "adapter_digest": null
+        },
+        {
+          "host_id": "devin-desktop",
+          "pair": "PreToolUse:input_patch",
+          "level": "documented",
+          "proof": "https://docs.devin.ai/desktop/cascade/hooks (read 2026-12-04)",
+          "host_version_range": null,
+          "surface": "file",
+          "platform": null,
+          "adapter_digest": null
+        },
+        {
+          "host_id": "devin-desktop",
+          "pair": "UserPromptSubmit:context",
+          "level": "documented",
+          "proof": "https://docs.devin.ai/desktop/cascade/hooks (read 2026-12-04)",
+          "host_version_range": null,
+          "surface": "file",
+          "platform": null,
+          "adapter_digest": null
+        },
+        {
+          "host_id": "devin-desktop",
+          "pair": "SessionStart:context",
+          "level": "documented",
+          "proof": "https://docs.devin.ai/desktop/cascade/hooks (read 2026-12-04)",
+          "host_version_range": null,
+          "surface": "file",
+          "platform": null,
+          "adapter_digest": null
+        },
+        {
+          "host_id": "devin-desktop",
+          "pair": "PostToolUse:context",
+          "level": "documented",
+          "proof": "https://docs.devin.ai/desktop/cascade/hooks (read 2026-12-04)",
+          "host_version_range": null,
+          "surface": "file",
+          "platform": null,
+          "adapter_digest": null
+        }
+      ]
+    },
+    "factory": {
+      "host_ids": [
+        "factory-droid"
+      ],
+      "map": "src/adapters/factory/map.json",
+      "rungs": {
+        "spawn": {
+          "rung": "missing",
+          "evidence": "inferred",
+          "verified_by": null
+        },
+        "hooks": {
+          "rung": "missing",
+          "evidence": "inferred",
+          "verified_by": null
+        },
+        "skills": {
+          "rung": "bridged",
+          "evidence": "inferred",
+          "verified_by": null
+        },
+        "commands": {
+          "rung": "missing",
+          "evidence": "inferred",
+          "verified_by": null
+        },
+        "mcp": {
+          "rung": "missing",
+          "evidence": "inferred",
+          "verified_by": null
+        },
+        "compaction": {
+          "rung": "missing",
+          "evidence": "inferred",
+          "verified_by": null
+        },
+        "tool_projection": {
+          "rung": "missing",
+          "evidence": "inferred",
+          "verified_by": null
+        }
+      },
+      "evidence": [
+        {
+          "host_id": "factory-droid",
+          "pair": "PreToolUse:deny",
+          "level": "documented",
+          "proof": "https://docs.factory.com/reference/hooks-reference (read 2026-12-05); droid exec needs a Factory login, so no pair was observed",
+          "host_version_range": null,
+          "surface": "cli",
+          "platform": null,
+          "adapter_digest": null
+        },
+        {
+          "host_id": "factory-droid",
+          "pair": "PreToolUse:ask",
+          "level": "documented",
+          "proof": "https://docs.factory.com/reference/hooks-reference (read 2026-12-05); droid exec needs a Factory login, so no pair was observed",
+          "host_version_range": null,
+          "surface": "cli",
+          "platform": null,
+          "adapter_digest": null
+        },
+        {
+          "host_id": "factory-droid",
+          "pair": "PreToolUse:input_patch",
+          "level": "documented",
+          "proof": "https://docs.factory.com/reference/hooks-reference (read 2026-12-05); droid exec needs a Factory login, so no pair was observed",
+          "host_version_range": null,
+          "surface": "cli",
+          "platform": null,
+          "adapter_digest": null
+        },
+        {
+          "host_id": "factory-droid",
+          "pair": "UserPromptSubmit:context",
+          "level": "documented",
+          "proof": "https://docs.factory.com/reference/hooks-reference (read 2026-12-05); droid exec needs a Factory login, so no pair was observed",
+          "host_version_range": null,
+          "surface": "cli",
+          "platform": null,
+          "adapter_digest": null
+        },
+        {
+          "host_id": "factory-droid",
+          "pair": "UserPromptSubmit:block",
+          "level": "documented",
+          "proof": "https://docs.factory.com/reference/hooks-reference (read 2026-12-05); droid exec needs a Factory login, so no pair was observed",
+          "host_version_range": null,
+          "surface": "cli",
+          "platform": null,
+          "adapter_digest": null
+        },
+        {
+          "host_id": "factory-droid",
+          "pair": "SessionStart:context",
+          "level": "documented",
+          "proof": "https://docs.factory.com/reference/hooks-reference (read 2026-12-05); droid exec needs a Factory login, so no pair was observed",
+          "host_version_range": null,
+          "surface": "cli",
+          "platform": null,
+          "adapter_digest": null
+        },
+        {
+          "host_id": "factory-droid",
+          "pair": "PostToolUse:context",
+          "level": "documented",
+          "proof": "https://docs.factory.com/reference/hooks-reference (read 2026-12-05); droid exec needs a Factory login, so no pair was observed",
+          "host_version_range": null,
+          "surface": "cli",
+          "platform": null,
+          "adapter_digest": null
+        },
+        {
+          "host_id": "factory-droid",
+          "pair": "Stop:block",
+          "level": "documented",
+          "proof": "https://docs.factory.com/reference/hooks-reference (read 2026-12-05); droid exec needs a Factory login, so no pair was observed",
+          "host_version_range": null,
+          "surface": "cli",
+          "platform": null,
+          "adapter_digest": null
+        }
+      ]
+    },
+    "qwen": {
+      "host_ids": [
+        "qwen-code"
+      ],
+      "map": "src/adapters/qwen/map.json",
+      "rungs": {
+        "spawn": {
+          "rung": "missing",
+          "evidence": "inferred",
+          "verified_by": null
+        },
+        "hooks": {
+          "rung": "native",
+          "evidence": "verified",
+          "verified_by": "evidence/host-proofs/qwen-code/2026-12-05-darwin-arm64.json (Qwen Code 0.29.4, darwin-arm64)"
+        },
+        "skills": {
+          "rung": "bridged",
+          "evidence": "inferred",
+          "verified_by": null
+        },
+        "commands": {
+          "rung": "missing",
+          "evidence": "inferred",
+          "verified_by": null
+        },
+        "mcp": {
+          "rung": "missing",
+          "evidence": "inferred",
+          "verified_by": null
+        },
+        "compaction": {
+          "rung": "missing",
+          "evidence": "inferred",
+          "verified_by": null
+        },
+        "tool_projection": {
+          "rung": "missing",
+          "evidence": "inferred",
+          "verified_by": null
+        }
+      },
+      "evidence": [
+        {
+          "host_id": "qwen-code",
+          "pair": "SessionStart:observe",
+          "level": "verified",
+          "proof": "evidence/host-proofs/qwen-code/2026-12-05-darwin-arm64.json",
+          "host_version_range": "0.29.4",
+          "surface": "cli",
+          "platform": "darwin-arm64",
+          "adapter_digest": "sha256:78529f086c6478119762f032e371b4ff6bd5ea9ab3715b73f74d3cef2e811902"
+        },
+        {
+          "host_id": "qwen-code",
+          "pair": "UserPromptSubmit:observe",
+          "level": "verified",
+          "proof": "evidence/host-proofs/qwen-code/2026-12-05-darwin-arm64.json",
+          "host_version_range": "0.29.4",
+          "surface": "cli",
+          "platform": "darwin-arm64",
+          "adapter_digest": "sha256:78529f086c6478119762f032e371b4ff6bd5ea9ab3715b73f74d3cef2e811902"
+        },
+        {
+          "host_id": "qwen-code",
+          "pair": "PreToolUse:observe",
+          "level": "verified",
+          "proof": "evidence/host-proofs/qwen-code/2026-12-05-darwin-arm64.json",
+          "host_version_range": "0.29.4",
+          "surface": "cli",
+          "platform": "darwin-arm64",
+          "adapter_digest": "sha256:78529f086c6478119762f032e371b4ff6bd5ea9ab3715b73f74d3cef2e811902"
+        },
+        {
+          "host_id": "qwen-code",
+          "pair": "PostToolUse:observe",
+          "level": "verified",
+          "proof": "evidence/host-proofs/qwen-code/2026-12-05-darwin-arm64.json",
+          "host_version_range": "0.29.4",
+          "surface": "cli",
+          "platform": "darwin-arm64",
+          "adapter_digest": "sha256:78529f086c6478119762f032e371b4ff6bd5ea9ab3715b73f74d3cef2e811902"
+        },
+        {
+          "host_id": "qwen-code",
+          "pair": "Stop:observe",
+          "level": "verified",
+          "proof": "evidence/host-proofs/qwen-code/2026-12-05-darwin-arm64.json",
+          "host_version_range": "0.29.4",
+          "surface": "cli",
+          "platform": "darwin-arm64",
+          "adapter_digest": "sha256:78529f086c6478119762f032e371b4ff6bd5ea9ab3715b73f74d3cef2e811902"
+        },
+        {
+          "host_id": "qwen-code",
+          "pair": "PreToolUse:deny",
+          "level": "verified",
+          "proof": "evidence/host-proofs/qwen-code/2026-12-05-darwin-arm64.json",
+          "host_version_range": "0.29.4",
+          "surface": "cli",
+          "platform": "darwin-arm64",
+          "adapter_digest": "sha256:78529f086c6478119762f032e371b4ff6bd5ea9ab3715b73f74d3cef2e811902"
+        },
+        {
+          "host_id": "qwen-code",
+          "pair": "SessionStart:context",
+          "level": "verified",
+          "proof": "evidence/host-proofs/qwen-code/2026-12-05-darwin-arm64.json",
+          "host_version_range": "0.29.4",
+          "surface": "cli",
+          "platform": "darwin-arm64",
+          "adapter_digest": "sha256:78529f086c6478119762f032e371b4ff6bd5ea9ab3715b73f74d3cef2e811902"
+        },
+        {
+          "host_id": "qwen-code",
+          "pair": "PreToolUse:ask",
+          "level": "documented",
+          "proof": "https://qwenlm.github.io/qwen-code-docs/en/users/features/hooks/ (read 2026-12-04)",
+          "host_version_range": null,
+          "surface": "cli",
+          "platform": null,
+          "adapter_digest": null
+        },
+        {
+          "host_id": "qwen-code",
+          "pair": "PreToolUse:input_patch",
+          "level": "documented",
+          "proof": "https://qwenlm.github.io/qwen-code-docs/en/users/features/hooks/ (read 2026-12-04)",
+          "host_version_range": null,
+          "surface": "cli",
+          "platform": null,
+          "adapter_digest": null
+        },
+        {
+          "host_id": "qwen-code",
+          "pair": "UserPromptSubmit:context",
+          "level": "documented",
+          "proof": "https://qwenlm.github.io/qwen-code-docs/en/users/features/hooks/ (read 2026-12-04)",
+          "host_version_range": null,
+          "surface": "cli",
+          "platform": null,
+          "adapter_digest": null
+        },
+        {
+          "host_id": "qwen-code",
+          "pair": "UserPromptSubmit:block",
+          "level": "documented",
+          "proof": "https://qwenlm.github.io/qwen-code-docs/en/users/features/hooks/ (read 2026-12-04)",
+          "host_version_range": null,
+          "surface": "cli",
+          "platform": null,
+          "adapter_digest": null
+        },
+        {
+          "host_id": "qwen-code",
+          "pair": "PostToolUse:context",
+          "level": "documented",
+          "proof": "https://qwenlm.github.io/qwen-code-docs/en/users/features/hooks/ (read 2026-12-04)",
+          "host_version_range": null,
+          "surface": "cli",
+          "platform": null,
+          "adapter_digest": null
+        }
+      ]
+    },
+    "cline": {
+      "host_ids": [
+        "cline"
+      ],
+      "map": "src/adapters/cline/map.json",
+      "rungs": {
+        "spawn": {
+          "rung": "missing",
+          "evidence": "inferred",
+          "verified_by": null
+        },
+        "hooks": {
+          "rung": "wrapped",
+          "evidence": "verified",
+          "verified_by": "evidence/host-proofs/cline/2026-12-05-darwin-arm64.json (Cline CLI 3.0.76, darwin-arm64)"
+        },
+        "skills": {
+          "rung": "bridged",
+          "evidence": "inferred",
+          "verified_by": null
+        },
+        "commands": {
+          "rung": "missing",
+          "evidence": "inferred",
+          "verified_by": null
+        },
+        "mcp": {
+          "rung": "missing",
+          "evidence": "inferred",
+          "verified_by": null
+        },
+        "compaction": {
+          "rung": "missing",
+          "evidence": "inferred",
+          "verified_by": null
+        },
+        "tool_projection": {
+          "rung": "missing",
+          "evidence": "inferred",
+          "verified_by": null
+        }
+      },
+      "evidence": [
+        {
+          "host_id": "cline",
+          "pair": "SessionStart:observe",
+          "level": "verified",
+          "proof": "evidence/host-proofs/cline/2026-12-05-darwin-arm64.json",
+          "host_version_range": "3.0.76",
+          "surface": "cli",
+          "platform": "darwin-arm64",
+          "adapter_digest": "sha256:3e8c12baaf9597d70da603a725e9edbbb8b4fe082fcfc3671858b925e1a7fa2e"
+        },
+        {
+          "host_id": "cline",
+          "pair": "UserPromptSubmit:observe",
+          "level": "verified",
+          "proof": "evidence/host-proofs/cline/2026-12-05-darwin-arm64.json",
+          "host_version_range": "3.0.76",
+          "surface": "cli",
+          "platform": "darwin-arm64",
+          "adapter_digest": "sha256:3e8c12baaf9597d70da603a725e9edbbb8b4fe082fcfc3671858b925e1a7fa2e"
+        },
+        {
+          "host_id": "cline",
+          "pair": "PreToolUse:observe",
+          "level": "verified",
+          "proof": "evidence/host-proofs/cline/2026-12-05-darwin-arm64.json",
+          "host_version_range": "3.0.76",
+          "surface": "cli",
+          "platform": "darwin-arm64",
+          "adapter_digest": "sha256:3e8c12baaf9597d70da603a725e9edbbb8b4fe082fcfc3671858b925e1a7fa2e"
+        },
+        {
+          "host_id": "cline",
+          "pair": "PostToolUse:observe",
+          "level": "verified",
+          "proof": "evidence/host-proofs/cline/2026-12-05-darwin-arm64.json",
+          "host_version_range": "3.0.76",
+          "surface": "cli",
+          "platform": "darwin-arm64",
+          "adapter_digest": "sha256:3e8c12baaf9597d70da603a725e9edbbb8b4fe082fcfc3671858b925e1a7fa2e"
+        },
+        {
+          "host_id": "cline",
+          "pair": "Stop:observe",
+          "level": "verified",
+          "proof": "evidence/host-proofs/cline/2026-12-05-darwin-arm64.json",
+          "host_version_range": "3.0.76",
+          "surface": "cli",
+          "platform": "darwin-arm64",
+          "adapter_digest": "sha256:3e8c12baaf9597d70da603a725e9edbbb8b4fe082fcfc3671858b925e1a7fa2e"
+        },
+        {
+          "host_id": "cline",
+          "pair": "PreToolUse:deny",
+          "level": "verified",
+          "proof": "evidence/host-proofs/cline/2026-12-05-darwin-arm64.json",
+          "host_version_range": "3.0.76",
+          "surface": "cli",
+          "platform": "darwin-arm64",
+          "adapter_digest": "sha256:3e8c12baaf9597d70da603a725e9edbbb8b4fe082fcfc3671858b925e1a7fa2e"
+        },
+        {
+          "host_id": "cline",
+          "pair": "SessionStart:context",
+          "level": "verified",
+          "proof": "evidence/host-proofs/cline/2026-12-05-darwin-arm64.json",
+          "host_version_range": "3.0.76",
+          "surface": "cli",
+          "platform": "darwin-arm64",
+          "adapter_digest": "sha256:3e8c12baaf9597d70da603a725e9edbbb8b4fe082fcfc3671858b925e1a7fa2e"
+        },
+        {
+          "host_id": "cline",
+          "pair": "PreToolUse:ask",
+          "level": "documented",
+          "proof": "Guild shim: Cline has no ask; Guild skips the tool, as for deny",
+          "host_version_range": null,
+          "surface": "cli",
+          "platform": null,
+          "adapter_digest": null
+        },
+        {
+          "host_id": "cline",
+          "pair": "UserPromptSubmit:context",
+          "level": "documented",
+          "proof": "Cline 3.0.76 AgentPlugin beforeRun: appendContext (plugin API, probe 2026-12-05)",
+          "host_version_range": null,
+          "surface": "cli",
+          "platform": null,
+          "adapter_digest": null
+        }
+      ]
+    },
+    "amp": {
+      "host_ids": [
+        "amp"
+      ],
+      "map": "src/adapters/amp/map.json",
+      "rungs": {
+        "spawn": {
+          "rung": "missing",
+          "evidence": "inferred",
+          "verified_by": null
+        },
+        "hooks": {
+          "rung": "missing",
+          "evidence": "inferred",
+          "verified_by": null
+        },
+        "skills": {
+          "rung": "bridged",
+          "evidence": "inferred",
+          "verified_by": null
+        },
+        "commands": {
+          "rung": "missing",
+          "evidence": "inferred",
+          "verified_by": null
+        },
+        "mcp": {
+          "rung": "missing",
+          "evidence": "inferred",
+          "verified_by": null
+        },
+        "compaction": {
+          "rung": "missing",
+          "evidence": "inferred",
+          "verified_by": null
+        },
+        "tool_projection": {
+          "rung": "missing",
+          "evidence": "inferred",
+          "verified_by": null
+        }
+      },
+      "evidence": [
+        {
+          "host_id": "amp",
+          "pair": "PreToolUse:deny",
+          "level": "documented",
+          "proof": "https://ampcode.com/docs/plugin-api (read 2026-12-04)",
+          "host_version_range": null,
+          "surface": "cli",
+          "platform": null,
+          "adapter_digest": null
+        }
+      ]
+    },
+    "goose": {
+      "host_ids": [
+        "goose"
+      ],
+      "map": "src/adapters/goose/map.json",
+      "rungs": {
+        "spawn": {
+          "rung": "missing",
+          "evidence": "inferred",
+          "verified_by": null
+        },
+        "hooks": {
+          "rung": "native",
+          "evidence": "verified",
+          "verified_by": "evidence/host-proofs/goose/2026-12-05-darwin-arm64.json (Goose 1.62.0, darwin-arm64)"
+        },
+        "skills": {
+          "rung": "bridged",
+          "evidence": "inferred",
+          "verified_by": null
+        },
+        "commands": {
+          "rung": "missing",
+          "evidence": "inferred",
+          "verified_by": null
+        },
+        "mcp": {
+          "rung": "missing",
+          "evidence": "inferred",
+          "verified_by": null
+        },
+        "compaction": {
+          "rung": "missing",
+          "evidence": "inferred",
+          "verified_by": null
+        },
+        "tool_projection": {
+          "rung": "missing",
+          "evidence": "inferred",
+          "verified_by": null
+        }
+      },
+      "evidence": [
+        {
+          "host_id": "goose",
+          "pair": "SessionStart:observe",
+          "level": "verified",
+          "proof": "evidence/host-proofs/goose/2026-12-05-darwin-arm64.json",
+          "host_version_range": "1.62.0",
+          "surface": "cli",
+          "platform": "darwin-arm64",
+          "adapter_digest": "sha256:edc155f9e3761842461d4bf874c0d9959d272ae2eb05a959a22ae7a297d348e7"
+        },
+        {
+          "host_id": "goose",
+          "pair": "UserPromptSubmit:observe",
+          "level": "verified",
+          "proof": "evidence/host-proofs/goose/2026-12-05-darwin-arm64.json",
+          "host_version_range": "1.62.0",
+          "surface": "cli",
+          "platform": "darwin-arm64",
+          "adapter_digest": "sha256:edc155f9e3761842461d4bf874c0d9959d272ae2eb05a959a22ae7a297d348e7"
+        },
+        {
+          "host_id": "goose",
+          "pair": "PreToolUse:observe",
+          "level": "verified",
+          "proof": "evidence/host-proofs/goose/2026-12-05-darwin-arm64.json",
+          "host_version_range": "1.62.0",
+          "surface": "cli",
+          "platform": "darwin-arm64",
+          "adapter_digest": "sha256:edc155f9e3761842461d4bf874c0d9959d272ae2eb05a959a22ae7a297d348e7"
+        },
+        {
+          "host_id": "goose",
+          "pair": "PostToolUse:observe",
+          "level": "verified",
+          "proof": "evidence/host-proofs/goose/2026-12-05-darwin-arm64.json",
+          "host_version_range": "1.62.0",
+          "surface": "cli",
+          "platform": "darwin-arm64",
+          "adapter_digest": "sha256:edc155f9e3761842461d4bf874c0d9959d272ae2eb05a959a22ae7a297d348e7"
+        },
+        {
+          "host_id": "goose",
+          "pair": "Stop:observe",
+          "level": "verified",
+          "proof": "evidence/host-proofs/goose/2026-12-05-darwin-arm64.json",
+          "host_version_range": "1.62.0",
+          "surface": "cli",
+          "platform": "darwin-arm64",
+          "adapter_digest": "sha256:edc155f9e3761842461d4bf874c0d9959d272ae2eb05a959a22ae7a297d348e7"
+        },
+        {
+          "host_id": "goose",
+          "pair": "SessionEnd:observe",
+          "level": "verified",
+          "proof": "evidence/host-proofs/goose/2026-12-05-darwin-arm64.json",
+          "host_version_range": "1.62.0",
+          "surface": "cli",
+          "platform": "darwin-arm64",
+          "adapter_digest": "sha256:edc155f9e3761842461d4bf874c0d9959d272ae2eb05a959a22ae7a297d348e7"
+        },
+        {
+          "host_id": "goose",
+          "pair": "PreToolUse:deny",
+          "level": "verified",
+          "proof": "evidence/host-proofs/goose/2026-12-05-darwin-arm64.json",
+          "host_version_range": "1.62.0",
+          "surface": "cli",
+          "platform": "darwin-arm64",
+          "adapter_digest": "sha256:edc155f9e3761842461d4bf874c0d9959d272ae2eb05a959a22ae7a297d348e7"
+        },
+        {
+          "host_id": "goose",
+          "pair": "PreToolUse:ask",
+          "level": "documented",
+          "proof": "Guild codec: Goose has no ask; Guild sends decision=block, as for deny",
+          "host_version_range": null,
+          "surface": "cli",
+          "platform": null,
+          "adapter_digest": null
+        }
+      ]
+    },
+    "aider": {
+      "host_ids": [
+        "aider"
+      ],
+      "map": "src/adapters/aider/map.json",
+      "rungs": {
+        "spawn": {
+          "rung": "missing",
+          "evidence": "inferred",
+          "verified_by": null
+        },
+        "hooks": {
+          "rung": "missing",
+          "evidence": "inferred",
+          "verified_by": null
+        },
+        "skills": {
+          "rung": "bridged",
+          "evidence": "inferred",
+          "verified_by": null
+        },
+        "commands": {
+          "rung": "missing",
+          "evidence": "inferred",
+          "verified_by": null
+        },
+        "mcp": {
+          "rung": "missing",
+          "evidence": "inferred",
+          "verified_by": null
+        },
+        "compaction": {
+          "rung": "missing",
+          "evidence": "inferred",
+          "verified_by": null
+        },
+        "tool_projection": {
+          "rung": "missing",
+          "evidence": "inferred",
+          "verified_by": null
+        }
+      },
+      "evidence": []
     },
     "agents": {
       "host_ids": [
-        "agents-file",
-        "kiro",
-        "qoder",
-        "trae"
+        "agents-file"
       ],
       "map": "src/adapters/agents/map.json",
       "rungs": {
@@ -231,7 +2201,348 @@
           "evidence": "inferred",
           "verified_by": null
         }
-      }
+      },
+      "evidence": []
+    },
+    "pi": {
+      "host_ids": [
+        "pi-cli"
+      ],
+      "map": "src/adapters/pi/map.json",
+      "rungs": {
+        "spawn": {
+          "rung": "wrapped",
+          "evidence": "inferred",
+          "verified_by": null
+        },
+        "hooks": {
+          "rung": "wrapped",
+          "evidence": "verified",
+          "verified_by": "evidence/host-proofs/pi/2026-12-04-darwin-arm64.json (Pi 0.80.10, darwin-arm64)"
+        },
+        "skills": {
+          "rung": "emulated",
+          "evidence": "inferred",
+          "verified_by": null
+        },
+        "commands": {
+          "rung": "missing",
+          "evidence": "inferred",
+          "verified_by": null
+        },
+        "mcp": {
+          "rung": "missing",
+          "evidence": "inferred",
+          "verified_by": null
+        },
+        "compaction": {
+          "rung": "missing",
+          "evidence": "inferred",
+          "verified_by": null
+        },
+        "tool_projection": {
+          "rung": "missing",
+          "evidence": "inferred",
+          "verified_by": null
+        }
+      },
+      "evidence": [
+        {
+          "host_id": "pi-cli",
+          "pair": "SessionStart:observe",
+          "level": "verified",
+          "proof": "evidence/host-proofs/pi/2026-12-04-darwin-arm64.json",
+          "host_version_range": "0.80.10",
+          "surface": "cli",
+          "platform": "darwin-arm64",
+          "adapter_digest": "sha256:de94106ee974a618bd76682603828de3ecb1b67c51156e2f95e68bcae10d096e"
+        },
+        {
+          "host_id": "pi-cli",
+          "pair": "UserPromptSubmit:observe",
+          "level": "verified",
+          "proof": "evidence/host-proofs/pi/2026-12-04-darwin-arm64.json",
+          "host_version_range": "0.80.10",
+          "surface": "cli",
+          "platform": "darwin-arm64",
+          "adapter_digest": "sha256:de94106ee974a618bd76682603828de3ecb1b67c51156e2f95e68bcae10d096e"
+        },
+        {
+          "host_id": "pi-cli",
+          "pair": "PreToolUse:observe",
+          "level": "verified",
+          "proof": "evidence/host-proofs/pi/2026-12-04-darwin-arm64.json",
+          "host_version_range": "0.80.10",
+          "surface": "cli",
+          "platform": "darwin-arm64",
+          "adapter_digest": "sha256:de94106ee974a618bd76682603828de3ecb1b67c51156e2f95e68bcae10d096e"
+        },
+        {
+          "host_id": "pi-cli",
+          "pair": "PostToolUse:observe",
+          "level": "verified",
+          "proof": "evidence/host-proofs/pi/2026-12-04-darwin-arm64.json",
+          "host_version_range": "0.80.10",
+          "surface": "cli",
+          "platform": "darwin-arm64",
+          "adapter_digest": "sha256:de94106ee974a618bd76682603828de3ecb1b67c51156e2f95e68bcae10d096e"
+        },
+        {
+          "host_id": "pi-cli",
+          "pair": "Stop:observe",
+          "level": "verified",
+          "proof": "evidence/host-proofs/pi/2026-12-04-darwin-arm64.json",
+          "host_version_range": "0.80.10",
+          "surface": "cli",
+          "platform": "darwin-arm64",
+          "adapter_digest": "sha256:de94106ee974a618bd76682603828de3ecb1b67c51156e2f95e68bcae10d096e"
+        },
+        {
+          "host_id": "pi-cli",
+          "pair": "SessionEnd:observe",
+          "level": "verified",
+          "proof": "evidence/host-proofs/pi/2026-12-04-darwin-arm64.json",
+          "host_version_range": "0.80.10",
+          "surface": "cli",
+          "platform": "darwin-arm64",
+          "adapter_digest": "sha256:de94106ee974a618bd76682603828de3ecb1b67c51156e2f95e68bcae10d096e"
+        },
+        {
+          "host_id": "pi-cli",
+          "pair": "PreToolUse:deny",
+          "level": "verified",
+          "proof": "evidence/host-proofs/pi/2026-12-04-darwin-arm64.json",
+          "host_version_range": "0.80.10",
+          "surface": "cli",
+          "platform": "darwin-arm64",
+          "adapter_digest": "sha256:de94106ee974a618bd76682603828de3ecb1b67c51156e2f95e68bcae10d096e"
+        },
+        {
+          "host_id": "pi-cli",
+          "pair": "SessionStart:context",
+          "level": "verified",
+          "proof": "evidence/host-proofs/pi/2026-12-04-darwin-arm64.json",
+          "host_version_range": "0.80.10",
+          "surface": "cli",
+          "platform": "darwin-arm64",
+          "adapter_digest": "sha256:de94106ee974a618bd76682603828de3ecb1b67c51156e2f95e68bcae10d096e"
+        },
+        {
+          "host_id": "pi-cli",
+          "pair": "PreToolUse:ask",
+          "level": "documented",
+          "proof": "pi docs/extensions.md tool_call (read 2026-12-04): no ask; Guild sends ask as block",
+          "host_version_range": null,
+          "surface": "cli",
+          "platform": null,
+          "adapter_digest": null
+        },
+        {
+          "host_id": "pi-cli",
+          "pair": "PreToolUse:input_patch",
+          "level": "documented",
+          "proof": "pi docs/extensions.md tool_call (read 2026-12-04): event.input is mutable",
+          "host_version_range": null,
+          "surface": "cli",
+          "platform": null,
+          "adapter_digest": null
+        },
+        {
+          "host_id": "pi-cli",
+          "pair": "UserPromptSubmit:context",
+          "level": "documented",
+          "proof": "pi docs/extensions.md before_agent_start (read 2026-12-04): returned message is sent to the model",
+          "host_version_range": null,
+          "surface": "cli",
+          "platform": null,
+          "adapter_digest": null
+        },
+        {
+          "host_id": "pi-cli",
+          "pair": "SessionStart:banner",
+          "level": "documented",
+          "proof": "Guild shim: banner text goes to the Pi UI notify, or stderr without a UI",
+          "host_version_range": null,
+          "surface": "cli",
+          "platform": null,
+          "adapter_digest": null
+        },
+        {
+          "host_id": "pi-cli",
+          "pair": "PreCompact:observe",
+          "level": "documented",
+          "proof": "pi docs/extensions.md session_before_compact (read 2026-12-04)",
+          "host_version_range": null,
+          "surface": "cli",
+          "platform": null,
+          "adapter_digest": null
+        }
+      ]
+    },
+    "antigravity": {
+      "host_ids": [
+        "antigravity-cli"
+      ],
+      "map": "src/adapters/antigravity/map.json",
+      "rungs": {
+        "spawn": {
+          "rung": "wrapped",
+          "evidence": "inferred",
+          "verified_by": null
+        },
+        "hooks": {
+          "rung": "native",
+          "evidence": "verified",
+          "verified_by": "evidence/host-proofs/antigravity/2026-12-04-darwin-arm64.json (agy 1.0.8, PreToolUse:deny verified)"
+        },
+        "skills": {
+          "rung": "emulated",
+          "evidence": "inferred",
+          "verified_by": null
+        },
+        "commands": {
+          "rung": "missing",
+          "evidence": "inferred",
+          "verified_by": null
+        },
+        "mcp": {
+          "rung": "missing",
+          "evidence": "inferred",
+          "verified_by": null
+        },
+        "compaction": {
+          "rung": "missing",
+          "evidence": "inferred",
+          "verified_by": null
+        },
+        "tool_projection": {
+          "rung": "missing",
+          "evidence": "inferred",
+          "verified_by": null
+        }
+      },
+      "evidence": [
+        {
+          "host_id": "antigravity-cli",
+          "pair": "SessionStart:observe",
+          "level": "verified",
+          "proof": "evidence/host-proofs/antigravity/2026-12-04-darwin-arm64.json (agy 1.0.8)",
+          "host_version_range": "1.0.8",
+          "surface": "cli",
+          "platform": "darwin-arm64",
+          "adapter_digest": "sha256:ae16e883bbcbe80789b6ab8dba717676b05044ab88cc257d6b81a1e30060bed5"
+        },
+        {
+          "host_id": "antigravity-cli",
+          "pair": "PreToolUse:observe",
+          "level": "verified",
+          "proof": "evidence/host-proofs/antigravity/2026-12-04-darwin-arm64.json (agy 1.0.8)",
+          "host_version_range": "1.0.8",
+          "surface": "cli",
+          "platform": "darwin-arm64",
+          "adapter_digest": "sha256:ae16e883bbcbe80789b6ab8dba717676b05044ab88cc257d6b81a1e30060bed5"
+        },
+        {
+          "host_id": "antigravity-cli",
+          "pair": "PostToolUse:observe",
+          "level": "verified",
+          "proof": "evidence/host-proofs/antigravity/2026-12-04-darwin-arm64.json (agy 1.0.8)",
+          "host_version_range": "1.0.8",
+          "surface": "cli",
+          "platform": "darwin-arm64",
+          "adapter_digest": "sha256:ae16e883bbcbe80789b6ab8dba717676b05044ab88cc257d6b81a1e30060bed5"
+        },
+        {
+          "host_id": "antigravity-cli",
+          "pair": "Stop:observe",
+          "level": "verified",
+          "proof": "evidence/host-proofs/antigravity/2026-12-04-darwin-arm64.json (agy 1.0.8)",
+          "host_version_range": "1.0.8",
+          "surface": "cli",
+          "platform": "darwin-arm64",
+          "adapter_digest": "sha256:ae16e883bbcbe80789b6ab8dba717676b05044ab88cc257d6b81a1e30060bed5"
+        },
+        {
+          "host_id": "antigravity-cli",
+          "pair": "PreToolUse:deny",
+          "level": "verified",
+          "proof": "evidence/host-proofs/antigravity/2026-12-04-darwin-arm64.json (agy 1.0.8)",
+          "host_version_range": "1.0.8",
+          "surface": "cli",
+          "platform": "darwin-arm64",
+          "adapter_digest": "sha256:ae16e883bbcbe80789b6ab8dba717676b05044ab88cc257d6b81a1e30060bed5"
+        },
+        {
+          "host_id": "antigravity-cli",
+          "pair": "SessionStart:context",
+          "level": "verified",
+          "proof": "evidence/host-proofs/antigravity/2026-12-04-darwin-arm64.json (agy 1.0.8)",
+          "host_version_range": "1.0.8",
+          "surface": "cli",
+          "platform": "darwin-arm64",
+          "adapter_digest": "sha256:ae16e883bbcbe80789b6ab8dba717676b05044ab88cc257d6b81a1e30060bed5"
+        },
+        {
+          "host_id": "antigravity-cli",
+          "pair": "SessionStart:banner",
+          "level": "documented",
+          "proof": "https://antigravity.google/docs/hooks (read 2026-12-04)",
+          "host_version_range": null,
+          "surface": "cli",
+          "platform": null,
+          "adapter_digest": null
+        },
+        {
+          "host_id": "antigravity-cli",
+          "pair": "PreToolUse:ask",
+          "level": "documented",
+          "proof": "https://antigravity.google/docs/hooks (read 2026-12-04)",
+          "host_version_range": null,
+          "surface": "cli",
+          "platform": null,
+          "adapter_digest": null
+        },
+        {
+          "host_id": "antigravity-cli",
+          "pair": "PreToolUse:input_patch",
+          "level": "documented",
+          "proof": "https://antigravity.google/docs/hooks (read 2026-12-04)",
+          "host_version_range": null,
+          "surface": "cli",
+          "platform": null,
+          "adapter_digest": null
+        },
+        {
+          "host_id": "antigravity-cli",
+          "pair": "PostToolUse:context",
+          "level": "documented",
+          "proof": "https://antigravity.google/docs/hooks (read 2026-12-04)",
+          "host_version_range": null,
+          "surface": "cli",
+          "platform": null,
+          "adapter_digest": null
+        },
+        {
+          "host_id": "antigravity-cli",
+          "pair": "Stop:context",
+          "level": "documented",
+          "proof": "https://antigravity.google/docs/hooks (read 2026-12-04)",
+          "host_version_range": null,
+          "surface": "cli",
+          "platform": null,
+          "adapter_digest": null
+        },
+        {
+          "host_id": "antigravity-cli",
+          "pair": "Stop:block",
+          "level": "documented",
+          "proof": "https://antigravity.google/docs/hooks (read 2026-12-04)",
+          "host_version_range": null,
+          "surface": "cli",
+          "platform": null,
+          "adapter_digest": null
+        }
+      ]
     },
     "cursor": {
       "host_ids": [
@@ -274,50 +2585,139 @@
           "evidence": "inferred",
           "verified_by": null
         }
-      }
-    },
-    "copilot": {
-      "host_ids": [
-        "github-copilot"
-      ],
-      "map": "src/adapters/copilot/map.json",
-      "rungs": {
-        "spawn": {
-          "rung": "wrapped",
-          "evidence": "inferred",
-          "verified_by": null
+      },
+      "evidence": [
+        {
+          "host_id": "cursor",
+          "pair": "SessionStart:observe",
+          "level": "documented",
+          "proof": "https://docs.grok.com/build/agents-window/hooks (cursor.com/docs/agent/hooks redirects there; read 2026-12-04)",
+          "host_version_range": null,
+          "surface": "cli",
+          "platform": null,
+          "adapter_digest": null
         },
-        "hooks": {
-          "rung": "missing",
-          "evidence": "inferred",
-          "verified_by": null
+        {
+          "host_id": "cursor",
+          "pair": "UserPromptSubmit:observe",
+          "level": "documented",
+          "proof": "https://docs.grok.com/build/agents-window/hooks (cursor.com/docs/agent/hooks redirects there; read 2026-12-04)",
+          "host_version_range": null,
+          "surface": "cli",
+          "platform": null,
+          "adapter_digest": null
         },
-        "skills": {
-          "rung": "emulated",
-          "evidence": "inferred",
-          "verified_by": null
+        {
+          "host_id": "cursor",
+          "pair": "PreToolUse:observe",
+          "level": "documented",
+          "proof": "https://docs.grok.com/build/agents-window/hooks (cursor.com/docs/agent/hooks redirects there; read 2026-12-04)",
+          "host_version_range": null,
+          "surface": "cli",
+          "platform": null,
+          "adapter_digest": null
         },
-        "commands": {
-          "rung": "missing",
-          "evidence": "inferred",
-          "verified_by": null
+        {
+          "host_id": "cursor",
+          "pair": "PostToolUse:observe",
+          "level": "documented",
+          "proof": "https://docs.grok.com/build/agents-window/hooks (cursor.com/docs/agent/hooks redirects there; read 2026-12-04)",
+          "host_version_range": null,
+          "surface": "cli",
+          "platform": null,
+          "adapter_digest": null
         },
-        "mcp": {
-          "rung": "missing",
-          "evidence": "inferred",
-          "verified_by": null
+        {
+          "host_id": "cursor",
+          "pair": "PreCompact:observe",
+          "level": "documented",
+          "proof": "https://docs.grok.com/build/agents-window/hooks (cursor.com/docs/agent/hooks redirects there; read 2026-12-04)",
+          "host_version_range": null,
+          "surface": "cli",
+          "platform": null,
+          "adapter_digest": null
         },
-        "compaction": {
-          "rung": "missing",
-          "evidence": "inferred",
-          "verified_by": null
+        {
+          "host_id": "cursor",
+          "pair": "Stop:observe",
+          "level": "documented",
+          "proof": "https://docs.grok.com/build/agents-window/hooks (cursor.com/docs/agent/hooks redirects there; read 2026-12-04)",
+          "host_version_range": null,
+          "surface": "cli",
+          "platform": null,
+          "adapter_digest": null
         },
-        "tool_projection": {
-          "rung": "missing",
-          "evidence": "inferred",
-          "verified_by": null
+        {
+          "host_id": "cursor",
+          "pair": "SessionEnd:observe",
+          "level": "documented",
+          "proof": "https://docs.grok.com/build/agents-window/hooks (cursor.com/docs/agent/hooks redirects there; read 2026-12-04)",
+          "host_version_range": null,
+          "surface": "cli",
+          "platform": null,
+          "adapter_digest": null
+        },
+        {
+          "host_id": "cursor",
+          "pair": "PreToolUse:deny",
+          "level": "documented",
+          "proof": "https://docs.grok.com/build/agents-window/hooks (cursor.com/docs/agent/hooks redirects there; read 2026-12-04)",
+          "host_version_range": null,
+          "surface": "cli",
+          "platform": null,
+          "adapter_digest": null
+        },
+        {
+          "host_id": "cursor",
+          "pair": "PreToolUse:ask",
+          "level": "documented",
+          "proof": "https://docs.grok.com/build/agents-window/hooks (cursor.com/docs/agent/hooks redirects there; read 2026-12-04)",
+          "host_version_range": null,
+          "surface": "cli",
+          "platform": null,
+          "adapter_digest": null
+        },
+        {
+          "host_id": "cursor",
+          "pair": "PreToolUse:input_patch",
+          "level": "documented",
+          "proof": "https://docs.grok.com/build/agents-window/hooks (cursor.com/docs/agent/hooks redirects there; read 2026-12-04)",
+          "host_version_range": null,
+          "surface": "cli",
+          "platform": null,
+          "adapter_digest": null
+        },
+        {
+          "host_id": "cursor",
+          "pair": "SessionStart:context",
+          "level": "documented",
+          "proof": "https://docs.grok.com/build/agents-window/hooks (cursor.com/docs/agent/hooks redirects there; read 2026-12-04)",
+          "host_version_range": null,
+          "surface": "cli",
+          "platform": null,
+          "adapter_digest": null
+        },
+        {
+          "host_id": "cursor",
+          "pair": "PostToolUse:context",
+          "level": "documented",
+          "proof": "https://docs.grok.com/build/agents-window/hooks (cursor.com/docs/agent/hooks redirects there; read 2026-12-04)",
+          "host_version_range": null,
+          "surface": "cli",
+          "platform": null,
+          "adapter_digest": null
+        },
+        {
+          "host_id": "cursor",
+          "pair": "UserPromptSubmit:block",
+          "level": "documented",
+          "proof": "https://docs.grok.com/build/agents-window/hooks (cursor.com/docs/agent/hooks redirects there; read 2026-12-04)",
+          "host_version_range": null,
+          "surface": "cli",
+          "platform": null,
+          "adapter_digest": null
         }
-      }
+      ]
     },
     "opencode": {
       "host_ids": [
@@ -331,9 +2731,9 @@
           "verified_by": null
         },
         "hooks": {
-          "rung": "missing",
-          "evidence": "inferred",
-          "verified_by": null
+          "rung": "wrapped",
+          "evidence": "verified",
+          "verified_by": "evidence/host-proofs/opencode/2026-12-04-darwin-arm64.json (OpenCode 2.4.1, darwin-arm64)"
         },
         "skills": {
           "rung": "emulated",
@@ -360,7 +2760,109 @@
           "evidence": "inferred",
           "verified_by": null
         }
-      }
+      },
+      "evidence": [
+        {
+          "host_id": "opencode",
+          "pair": "SessionStart:observe",
+          "level": "verified",
+          "proof": "evidence/host-proofs/opencode/2026-12-04-darwin-arm64.json",
+          "host_version_range": "2.4.1",
+          "surface": "cli",
+          "platform": "darwin-arm64",
+          "adapter_digest": "sha256:94ccd4823591dc6fd7aa8c5cccb9e4bcb1c42129e5425015d73f69cfb51a8358"
+        },
+        {
+          "host_id": "opencode",
+          "pair": "UserPromptSubmit:observe",
+          "level": "verified",
+          "proof": "evidence/host-proofs/opencode/2026-12-04-darwin-arm64.json",
+          "host_version_range": "2.4.1",
+          "surface": "cli",
+          "platform": "darwin-arm64",
+          "adapter_digest": "sha256:94ccd4823591dc6fd7aa8c5cccb9e4bcb1c42129e5425015d73f69cfb51a8358"
+        },
+        {
+          "host_id": "opencode",
+          "pair": "PreToolUse:observe",
+          "level": "verified",
+          "proof": "evidence/host-proofs/opencode/2026-12-04-darwin-arm64.json",
+          "host_version_range": "2.4.1",
+          "surface": "cli",
+          "platform": "darwin-arm64",
+          "adapter_digest": "sha256:94ccd4823591dc6fd7aa8c5cccb9e4bcb1c42129e5425015d73f69cfb51a8358"
+        },
+        {
+          "host_id": "opencode",
+          "pair": "PostToolUse:observe",
+          "level": "verified",
+          "proof": "evidence/host-proofs/opencode/2026-12-04-darwin-arm64.json",
+          "host_version_range": "2.4.1",
+          "surface": "cli",
+          "platform": "darwin-arm64",
+          "adapter_digest": "sha256:94ccd4823591dc6fd7aa8c5cccb9e4bcb1c42129e5425015d73f69cfb51a8358"
+        },
+        {
+          "host_id": "opencode",
+          "pair": "PreToolUse:deny",
+          "level": "verified",
+          "proof": "evidence/host-proofs/opencode/2026-12-04-darwin-arm64.json",
+          "host_version_range": "2.4.1",
+          "surface": "cli",
+          "platform": "darwin-arm64",
+          "adapter_digest": "sha256:94ccd4823591dc6fd7aa8c5cccb9e4bcb1c42129e5425015d73f69cfb51a8358"
+        },
+        {
+          "host_id": "opencode",
+          "pair": "SessionStart:context",
+          "level": "verified",
+          "proof": "evidence/host-proofs/opencode/2026-12-04-darwin-arm64.json",
+          "host_version_range": "2.4.1",
+          "surface": "cli",
+          "platform": "darwin-arm64",
+          "adapter_digest": "sha256:94ccd4823591dc6fd7aa8c5cccb9e4bcb1c42129e5425015d73f69cfb51a8358"
+        },
+        {
+          "host_id": "opencode",
+          "pair": "PreToolUse:ask",
+          "level": "documented",
+          "proof": "Guild shim: OpenCode has no ask; Guild throws, as for deny",
+          "host_version_range": null,
+          "surface": "cli",
+          "platform": null,
+          "adapter_digest": null
+        },
+        {
+          "host_id": "opencode",
+          "pair": "PreToolUse:input_patch",
+          "level": "documented",
+          "proof": "OpenCode 2.4.1 tool execute.before: e.input mutated in place reached the tool (Guild shim probe, 2026-12-04); no Guild handler patches input yet",
+          "host_version_range": null,
+          "surface": "cli",
+          "platform": null,
+          "adapter_digest": null
+        },
+        {
+          "host_id": "opencode",
+          "pair": "UserPromptSubmit:context",
+          "level": "documented",
+          "proof": "OpenCode 2.4.1 session.context: e.system entries reach the model (probe 2026-12-04)",
+          "host_version_range": null,
+          "surface": "cli",
+          "platform": null,
+          "adapter_digest": null
+        },
+        {
+          "host_id": "opencode",
+          "pair": "PreCompact:observe",
+          "level": "documented",
+          "proof": "OpenCode 2.4.1 session.hook('compaction') registers (probe 2026-12-04); not fired in the proof",
+          "host_version_range": null,
+          "surface": "cli",
+          "platform": null,
+          "adapter_digest": null
+        }
+      ]
     },
     "rovo": {
       "host_ids": [
@@ -403,7 +2905,8 @@
           "evidence": "inferred",
           "verified_by": null
         }
-      }
+      },
+      "evidence": []
     }
   }
 }

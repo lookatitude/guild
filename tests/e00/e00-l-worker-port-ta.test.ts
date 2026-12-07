@@ -19,9 +19,9 @@ import { createHash } from "crypto";
 import * as fs from "fs";
 import * as path from "path";
 
-import { TmuxTaskCellWorkerPort, processStartOf } from "../../scripts/lib/host/tmux-backend";
-import type { RunFn } from "../../scripts/lib/team-backend";
-import { resolveAdoptedDefinition } from "../../scripts/task-cell-controller";
+import { TmuxTaskCellWorkerPort, processStartOf } from "../../src/domains/dispatch/index";
+import type { RunFn } from "../../src/domains/dispatch/index";
+import { resolveAdoptedDefinition } from "../../src/runtime/cli/task-cell-controller-cli";
 import { ownedTempDir, teardownOwned } from "./support/e00-harness";
 import { TEST_PROFILE_HASH, TEST_TYPE_HASH, adoptDefinition } from "./support/adopted-definition";
 import { installTmuxShim, resolveRealTmux, type TmuxShim } from "./tc/tmux-shim";
@@ -274,8 +274,14 @@ describe.skipIf(!tmuxAvailable)("M2 · port terminate is identity-bound against 
     await fixtureRecord(f);
     const id = f.port.paneIdentity("i1")!;
     // Test-side only, on the test-owned socket: end the recorded server, start an unowned replacement.
+    const recordedStart = processStartOf(id.server_pid);
     spawnSync(f.shim.realTmux, ["-S", f.shim.socket, "kill-server"]);
+    // kill-server returns before the server exits; a new-session sent meanwhile reaches the
+    // dying server and fails with "server exited unexpectedly". Wait for the process to go.
+    for (const end = Date.now() + 10_000; processStartOf(id.server_pid) === recordedStart && Date.now() < end;) await sleep(20);
+    expect(processStartOf(id.server_pid)).not.toBe(recordedStart);
     const repl = spawnSync(f.shim.realTmux, ["-S", f.shim.socket, "-f", "/dev/null", "new-session", "-d", "-P", "-F", "#{pane_id} #{pane_pid}", "-s", "repl", "sleep 6021"], { encoding: "utf8" });
+    expect({ status: repl.status, stderr: repl.stderr }).toEqual({ status: 0, stderr: "" });
     // Space, not tab: under the C locale tmux rewrites a tab in -F output to "_".
     const [, replPid] = repl.stdout.trim().split(" ");
     const replStart = processStartOf(Number(replPid));

@@ -70,7 +70,7 @@ function p95(samples: number[]): number {
  */
 function measureRecallWarm(iterations = ITERATIONS): number {
   // Lazy import so we don't fail if the module has a load error — report as violation
-  const { recall } = require(path.join(REPO, "scripts/lib/recall")) as {
+  const { recall } = require(path.join(REPO, "src/domains/knowledge")) as {
     recall: (q: string, o: { cwd: string; _kgDisabled?: boolean }) => unknown;
   };
   const cwd = REPO; // plugin has .guild/wiki
@@ -88,7 +88,7 @@ function measureRecallWarm(iterations = ITERATIONS): number {
  * Exercises the fsScan fallback (last-resort branch C).
  */
 function measureRecallCold(iterations = ITERATIONS): number {
-  const { recall } = require(path.join(REPO, "scripts/lib/recall")) as {
+  const { recall } = require(path.join(REPO, "src/domains/knowledge")) as {
     recall: (q: string, o: { cwd: string; _kgDisabled?: boolean }) => unknown;
   };
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "guild-rperf-cold-"));
@@ -110,7 +110,7 @@ function measureRecallCold(iterations = ITERATIONS): number {
  * Measure resolveSettings() config resolution.
  */
 function measureConfigResolution(iterations = ITERATIONS): number {
-  const { resolveSettings } = require(path.join(REPO, "scripts/lib/settings-resolver")) as {
+  const { resolveSettings } = require(path.join(REPO, "src/domains/config")) as {
     resolveSettings: (o: { cwd: string }) => unknown;
   };
   const samples: number[] = [];
@@ -156,7 +156,7 @@ function measureHookStartup(iterations = 5): number {
  * Sets up a temp run dir pointing at the corpus JSONL, measures read time.
  */
 async function measureReadEvents(corpusFile: string, iterations = ITERATIONS): Promise<number> {
-  const { readAllEvents } = require(path.join(REPO, "hooks/lib/v1.4/log-jsonl-writer")) as {
+  const { readAllEvents } = require(path.join(REPO, "src/domains/lifecycle/index")) as {
     readAllEvents: (runDir: string) => Promise<unknown[]>;
   };
   const tmpBase = fs.mkdtempSync(path.join(os.tmpdir(), "guild-rperf-read-"));
@@ -311,7 +311,7 @@ export function run(): RailResult {
 import * as path from 'path';
 import * as fs from 'fs';
 import * as os from 'os';
-import { readAllEvents } from ${JSON.stringify(path.join(REPO, "hooks/lib/v1.4/log-jsonl-writer.js"))};
+import { readAllEvents } from ${JSON.stringify(path.join(REPO, "src/domains/lifecycle/index.js"))};
 const corpusPath = ${JSON.stringify(corpusPath)};
 (async () => {
   const tmpBase = fs.mkdtempSync(path.join(os.tmpdir(), 'guild-rperf-corp-'));

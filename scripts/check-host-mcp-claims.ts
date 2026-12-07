@@ -20,7 +20,7 @@ import * as path from "node:path";
 import { pathToFileURL } from "node:url";
 import * as yaml from "js-yaml";
 
-import { HOST_REGISTRY_ROWS } from "./lib/host-registry-schema";
+import { HOST_REGISTRY_ROWS } from "../src/domains/config/index";
 
 export type McpRows = Record<string, { mcp: { stdio: boolean; http: boolean }; provenance: string }>;
 

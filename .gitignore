@@ -21,6 +21,8 @@ node_modules/
 !/evidence/host-smoke/**
 !/evidence/desktop-app-smoke/
 !/evidence/desktop-app-smoke/**
+!/evidence/host-proofs/
+!/evidence/host-proofs/**
 
 # Anchor to repo root: `!.guild/` (unanchored, no internal /) would re-include nested
 # dirs like hooks/.guild/ or scripts/.guild/. Leading / anchors to gitignore directory.
@@ -89,7 +91,7 @@ node_modules/
 # Re-deny everything inside runs/<id>/ — FU-C: tighten to named-files-only.
 # Previously un-ignoring runs/<id>/ as a dir let any file through (run-state.json,
 # ad-hoc receipts). Now only the named handoffs/+files/dirs below are shared.
-# run-state.json IS in the FU-C re-include set: scripts/lib/shared/share-set.ts
+# run-state.json IS in the FU-C re-include set: src/domains/security/policy/share-set.ts
 # already declares it shareable (canonical intent) — the ONE pre-existing tracked
 # instance (.guild/runs/run-809080ff-.../run-state.json) was untracked separately
 # below because it predates scrub verification; future instances are committable
@@ -106,6 +108,61 @@ node_modules/
 !.guild/runs/*/summary.md
 !.guild/runs/*/share-payloads.flag
 !.guild/runs/*/run-state.json
+!.guild/runs/*/run-meta.json
+# 3.4.0: lifetime and gate records, and the durable records a gate reads.
+!.guild/runs/*/disposition.json
+!.guild/runs/*/transitions.jsonl
+!.guild/runs/*/assumptions.md
+!.guild/runs/*/quality/
+!.guild/runs/*/quality/*.md
+!.guild/runs/*/logs/backend-degradation.jsonl
+!.guild/runs/*/logs/tier-dispatch.jsonl
+!.guild/runs/*/task-cells/
+!.guild/runs/*/task-cells/**/
+!.guild/runs/*/task-cells/**/*.json
+!.guild/runs/*/gates/
+!.guild/runs/*/gates/inputs/
+!.guild/runs/*/gates/inputs/*/
+!.guild/runs/*/gates/inputs/*/*.json
+!.guild/runs/*/ops/
+!.guild/runs/*/ops/first-run-consent.json
+!.guild/runs/*/team-plan/
+!.guild/runs/*/team-plan/*.proposal.*.yaml
+!.guild/runs/*/team-plan/*.decision.*.yaml
+# Archived runs (runs/_archive/<id>/) are runs of their own: the same named files.
+!.guild/runs/_archive/*/
+.guild/runs/_archive/*/**
+!.guild/runs/_archive/*/handoffs/
+!.guild/runs/_archive/*/handoffs/**
+!.guild/runs/_archive/*/verify.md
+!.guild/runs/_archive/*/review.md
+!.guild/runs/_archive/*/provenance.json
+!.guild/runs/_archive/*/logs/
+!.guild/runs/_archive/*/logs/v1.4-events.jsonl
+!.guild/runs/_archive/*/run.yaml
+!.guild/runs/_archive/*/summary.md
+!.guild/runs/_archive/*/share-payloads.flag
+!.guild/runs/_archive/*/run-state.json
+!.guild/runs/_archive/*/run-meta.json
+!.guild/runs/_archive/*/disposition.json
+!.guild/runs/_archive/*/transitions.jsonl
+!.guild/runs/_archive/*/assumptions.md
+!.guild/runs/_archive/*/quality/
+!.guild/runs/_archive/*/quality/*.md
+!.guild/runs/_archive/*/logs/backend-degradation.jsonl
+!.guild/runs/_archive/*/logs/tier-dispatch.jsonl
+!.guild/runs/_archive/*/task-cells/
+!.guild/runs/_archive/*/task-cells/**/
+!.guild/runs/_archive/*/task-cells/**/*.json
+!.guild/runs/_archive/*/gates/
+!.guild/runs/_archive/*/gates/inputs/
+!.guild/runs/_archive/*/gates/inputs/*/
+!.guild/runs/_archive/*/gates/inputs/*/*.json
+!.guild/runs/_archive/*/ops/
+!.guild/runs/_archive/*/ops/first-run-consent.json
+!.guild/runs/_archive/*/team-plan/
+!.guild/runs/_archive/*/team-plan/*.proposal.*.yaml
+!.guild/runs/_archive/*/team-plan/*.decision.*.yaml
 !.guild/runs/_archive/rename-manifest.yaml
 !.guild/runs/_archive/rename-runs.mjs
 
@@ -130,17 +187,17 @@ node_modules/
 # blanket rule: the exemption was vacuous for any newly-added fixture file — only
 # looked correct because the existing fixture files were already tracked, and git
 # never re-applies ignore rules to already-tracked paths. Discovered while adding new
-# guild-memory/guild-telemetry MCP fixtures; see mcp-servers/**/fixtures*/.guild/**.)
+# guild-memory/guild-telemetry MCP fixtures; see src/runtime/mcp/*/fixtures*/.guild/**.)
 !benchmark/fixtures/**/.guild/
 !benchmark/fixtures/**/.guild/**
-!mcp-servers/guild-memory/fixtures/**/.guild/
-!mcp-servers/guild-memory/fixtures/**/.guild/**
-!mcp-servers/guild-telemetry/fixtures/**/.guild/
-!mcp-servers/guild-telemetry/fixtures/**/.guild/**
-!mcp-servers/guild-telemetry/fixtures-v14/**/.guild/
-!mcp-servers/guild-telemetry/fixtures-v14/**/.guild/**
-!mcp-servers/guild-telemetry/fixtures-alt-cwd/**/.guild/
-!mcp-servers/guild-telemetry/fixtures-alt-cwd/**/.guild/**
+!src/runtime/mcp/knowledge/fixtures/**/.guild/
+!src/runtime/mcp/knowledge/fixtures/**/.guild/**
+!src/runtime/mcp/telemetry/fixtures/**/.guild/
+!src/runtime/mcp/telemetry/fixtures/**/.guild/**
+!src/runtime/mcp/telemetry/fixtures-v14/**/.guild/
+!src/runtime/mcp/telemetry/fixtures-v14/**/.guild/**
+!src/runtime/mcp/telemetry/fixtures-alt-cwd/**/.guild/
+!src/runtime/mcp/telemetry/fixtures-alt-cwd/**/.guild/**
 !tests/dot-guild/fixtures/**/.guild/
 !tests/dot-guild/fixtures/**/.guild/**
 # tests/wiki-lint/fixtures/**/.guild/ was declared EXEMPT in FIXTURE_EXEMPT_PATTERNS
@@ -179,7 +236,7 @@ node_modules/
 .claude/settings.local.json
 
 # Nested .guild/ enforcement: ONE .guild/ per project (git repo) root.
-# The runtime resolver `plugin/hooks/lib/guild-root.ts` walks up to the
+# The runtime resolver `plugin/src/domains/state/storage/guild-root.ts` walks up to the
 # nearest .git/.guild/ so hooks never create nested .guild/. The static
 # check is `plugin/scripts/dot-guild/audit.ts` (FU-F) — CI fails on any
 # non-fixture nested .guild/. No gitignore safety net is needed.
@@ -194,7 +251,7 @@ node_modules/
 # OS
 .DS_Store
 
-# Accidental root lockfile (scripts/, hooks/, mcp-servers/ have their own)
+# Accidental root lockfile (scripts/, hooks/, src/runtime/mcp/* have their own)
 /package-lock.json
 
 # Benchmark factory runtime artifacts (benchmark/ has its own package.json)

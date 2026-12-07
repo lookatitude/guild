@@ -2,14 +2,14 @@
 /**
  * hooks/learning-backstop.ts
  *
- * Event:   Stop (wired AFTER maybe-reflect.js and run-trace-close.js in
- *          hooks/hooks.json — the backstop is the last word on the run's
- *          learning trail for this turn).
+ * Event:   Stop (ordered after maybe-reflect and before the lifecycle gate
+ *          and run-trace-close in hooks/handlers.json, so the close, which
+ *          runs last, collects the final checkpoint written here).
  * Purpose: G-7 (SC-3) — guarantee a `guild.learning_checkpoint.v1` record
  *          exists for EVERY phase recorded in run.yaml's `phases_log`, even
  *          when the model forgot to emit one at the phase boundary. The
  *          emitted record is the no-op all-`none` 12-target verdict, marked
- *          `backstop: true` (see hooks/lib/learning-backstop.ts for the
+ *          `backstop: true` (see src/domains/evolve/reflect/learning-backstop.ts for the
  *          sweep + phase-token mapping).
  *
  * Only fires when:
@@ -28,12 +28,13 @@
  * Runner: bundled to dist/learning-backstop.js via esbuild (hooks/package.json).
  */
 
-import { resolveGuildRoot } from "./lib/guild-root.js";
-import { resolveRunIdForTrace } from "./lib/run-trace.js";
-import { authorizeHookWrite, formatBindingRejected } from "./lib/hook-binding.js";
-import { runLearningBackstop } from "./lib/learning-backstop.js";
+import { defineHook, hookExit, kernelStdin } from "../src/runtime/hooks/hook-io.js";
+import { resolveGuildRoot } from "../src/domains/state/index.js";
+import { resolveRunIdForTrace } from "../src/runtime/hooks/run-trace.js";
+import { authorizeHookWrite, formatBindingRejected } from "../src/runtime/hooks/hook-binding.js";
+import { runLearningBackstop } from "../src/domains/evolve/index.js";
 // T10 (KTD23/R45): the layout bootstrap, fail-open wrapper for hook entries.
-import { ensureStorageLayout } from "./lib/ensure-layout.js";
+import { ensureStorageLayout } from "../src/runtime/hooks/ensure-layout.js";
 
 interface HookPayload {
   session_id?: string;
@@ -43,6 +44,8 @@ interface HookPayload {
 }
 
 async function readStdin(): Promise<string> {
+  const fromKernel = kernelStdin();
+  if (fromKernel !== null) return fromKernel;
   return new Promise((resolve) => {
     const chunks: Buffer[] = [];
     process.stdin.on("data", (c: Buffer) => chunks.push(c));
@@ -57,7 +60,7 @@ async function main(): Promise<void> {
   try {
     payload = JSON.parse(raw.trim()) as HookPayload;
   } catch {
-    process.exit(0); // invalid payload — silent no-op
+    hookExit(0); // invalid payload — silent no-op
   }
 
   const cwd = process.env["GUILD_CWD"] ?? payload.cwd ?? process.cwd();
@@ -79,14 +82,14 @@ async function main(): Promise<void> {
   const runId = resolveRunIdForTrace(guildRoot, {
     GUILD_RUN_ID: process.env["GUILD_RUN_ID"],
   });
-  if (!runId) process.exit(0); // no active run — nothing to backstop
+  if (!runId) hookExit(0); // no active run — nothing to backstop
 
   // T3b (session_context §5): backstop checkpoints are runtime writes —
   // verified against the run's minted binding; refused → no write, exit 0.
   const auth = authorizeHookWrite(guildRoot, { runId });
   if (auth.ok === false) {
     process.stderr.write(formatBindingRejected("learning-backstop", auth));
-    process.exit(0);
+    hookExit(0);
   }
 
   const result = runLearningBackstop({ guildRoot, runId });
@@ -107,12 +110,16 @@ async function main(): Promise<void> {
     process.stderr.write(`[learning-backstop] WARN: ${err}\n`);
   }
 
-  process.exit(0);
+  hookExit(0);
 }
 
-main().catch((err: unknown) => {
-  process.stderr.write(
-    `[learning-backstop] FATAL: ${err instanceof Error ? err.message : String(err)}\n`,
-  );
-  process.exit(0); // never block session end
+export const hook = defineHook({
+  name: "learning-backstop",
+  main,
+  fatal: (err: unknown) => {
+    process.stderr.write(
+      `[learning-backstop] FATAL: ${err instanceof Error ? err.message : String(err)}\n`,
+    );
+    hookExit(0); // never block session end
+  },
 });

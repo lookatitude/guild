@@ -26,9 +26,9 @@ import {
   taskRunPath,
   type TaskRunParams,
   type TaskRunDocument,
-} from "./write-task-run";
+} from "../src/runtime/cli/write-task-run";
 
-const SCRIPT = path.resolve(__dirname, "write-task-run.ts");
+const SCRIPT = path.resolve(__dirname, "../src/runtime/cli/write-task-run.ts");
 const NODE_ENV = {
   ...process.env,
   NODE_NO_WARNINGS: "1",

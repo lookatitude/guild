@@ -16,7 +16,7 @@ import * as path from "path";
 import { guildPaths, parseCwd, hasFlag, writeJson, SCHEMA, scannedFileList } from "./lib/paths";
 import { headSha } from "./lib/git";
 import { buildPartialGraph, mergeReport } from "./lib/graph";
-import { ensureStorageLayout } from "../lib/state/ensure-storage-layout";
+import { ensureStorageLayout } from "../../src/domains/state/index";
 
 function main(): void {
   const argv = process.argv.slice(2);

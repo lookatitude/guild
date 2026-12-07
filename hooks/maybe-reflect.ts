@@ -73,16 +73,17 @@
  * Runner:  npx -y tsx hooks/maybe-reflect.ts
  */
 
+import { defineHook, hookExit, kernelStdin } from "../src/runtime/hooks/hook-io.js";
 import * as fs from "fs";
 import * as path from "path";
-import { spawnSync } from "child_process";
+import { summarizeRun } from "../scripts/trace-summarize.js";
 
-import { resolveGuildRoot } from "./lib/guild-root.js";
-import { authorizeHookWrite, formatBindingRejected } from "./lib/hook-binding.js";
-import { detectSelfBuild } from "./lib/self-build.js";
+import { resolveGuildRoot } from "../src/domains/state/index.js";
+import { authorizeHookWrite, formatBindingRejected } from "../src/runtime/hooks/hook-binding.js";
+import { detectSelfBuild } from "../src/domains/state/index.js";
 // T10 (KTD23/R45): the layout bootstrap, fail-open wrapper for hook entries.
-import { ensureStorageLayout } from "./lib/ensure-layout.js";
-import { durableGuildDir } from "../src/domains/state";
+import { ensureStorageLayout } from "../src/runtime/hooks/ensure-layout.js";
+import { durableGuildDir, guardRunWrite } from "../src/domains/state";
 
 // ── Types ──────────────────────────────────────────────────────────────────
 
@@ -113,6 +114,8 @@ interface TelemetryEvent {
 
 /** Read all stdin into a string. */
 async function readStdin(): Promise<string> {
+  const fromKernel = kernelStdin();
+  if (fromKernel !== null) return fromKernel;
   return new Promise((resolve) => {
     const chunks: Buffer[] = [];
     process.stdin.on("data", (c: Buffer) => chunks.push(c));
@@ -264,7 +267,7 @@ function writeStubSummary(runDir: string, runId: string, events: TelemetryEvent[
   ];
 
   const summaryPath = path.join(runDir, "summary.md");
-  fs.writeFileSync(summaryPath, lines.join("\n") + "\n", "utf8");
+  guardRunWrite(summaryPath, () => fs.writeFileSync(summaryPath, lines.join("\n") + "\n", "utf8"));
   process.stderr.write(`[maybe-reflect] wrote fallback summary to ${summaryPath}\n`);
 }
 
@@ -274,34 +277,15 @@ function writeStubSummary(runDir: string, runId: string, events: TelemetryEvent[
  * Returns true if the real summarizer ran, false if it's missing (use stub).
  */
 function tryRealSummarizer(cwd: string, runId: string): boolean {
-  // KTD11: plain `node` on the committed compile output, never `npx tsx`. This is
-  // a Stop / SubagentStop path a real session hits, so an `npx` spawn here could
-  // reach the network on a cold cache inside a hook. The summarizer ships as
-  // runtime/scripts/trace-summarize.js next to this bundle (scripts/compile.ts
-  // target table); the plugin root is where THIS bundle lives, not the cwd being
-  // summarized — the old code looked for the summarizer under the user's repo.
-  const pluginRoot = process.env.CLAUDE_PLUGIN_ROOT || path.resolve(__dirname, "..", "..");
-  const summarizerPath = path.join(pluginRoot, "runtime", "scripts", "trace-summarize.js");
-  if (!fs.existsSync(summarizerPath)) return false;
-
-  const result = spawnSync(
-    process.execPath,
-    [summarizerPath, "--run-id", runId, "--cwd", cwd],
-    {
-      cwd,
-      encoding: "utf8",
-      timeout: 15000,
-      env: { ...process.env },
-    }
-  );
-
-  if (result.status !== 0) {
-    process.stderr.write(
-      `[maybe-reflect] trace-summarize exited ${result.status}: ${result.stderr ?? ""}\n`
-    );
+  // A function call, not a process: the summarizer is bundled with this hook.
+  try {
+    const { parseErrors } = summarizeRun(runId, cwd);
+    if (parseErrors > 0) process.stderr.write(`[maybe-reflect] trace-summarize skipped ${parseErrors} unparseable line(s)\n`);
+    return true;
+  } catch (err) {
+    process.stderr.write(`[maybe-reflect] trace-summarize failed: ${err instanceof Error ? err.message : String(err)}\n`);
     return false;
   }
-  return true;
 }
 
 // ── Codex-skip discipline guard (FU-E) ──────────────────────────────────────
@@ -360,7 +344,7 @@ function reflectionRecordsCodexSkip(content: string): boolean {
  * NOT record a skip (i.e. codex review ran) breaks the streak — that is the
  * honest meaning of "consecutive skips".
  *
- * `armed` is true only in self-build context (hooks/lib/self-build.ts's
+ * `armed` is true only in self-build context (src/domains/state/workspace/self-build.ts's
  * detectSelfBuild() finds the orientation marker at <root>/AGENTS.md or
  * <root>/plugin/AGENTS.md). Outside self-build the guard never fires.
  */
@@ -369,7 +353,7 @@ function evaluateCodexSkipGuard(guildRoot: string): {
   streak: number;
 } {
   try {
-    // Shared predicate (hooks/lib/self-build.ts) — checks <root>/AGENTS.md
+    // Shared predicate (src/domains/state/workspace/self-build.ts) — checks <root>/AGENTS.md
     // (plugin repo root) then <root>/plugin/AGENTS.md (umbrella root). The
     // banner moved off plugin/CLAUDE.md on 2026-06-21; this is the ONE place
     // that check lives now (bootstrap.sh mirrors the same marker in bash).
@@ -496,7 +480,7 @@ async function main(): Promise<void> {
   } catch {
     // Invalid JSON is fine — no-op silently
     process.stderr.write("[maybe-reflect] WARN: invalid JSON on stdin; treating as non-task stop.\n");
-    process.exit(0);
+    hookExit(0);
   }
 
   // Resolve the repository root first. The reflection writer identity is
@@ -563,7 +547,7 @@ async function main(): Promise<void> {
     // Non-zero exit is the loudest honest escalation a Stop hook has. It does
     // NOT run the reflect path — the discipline failure takes precedence over
     // emitting a reflect marker for this turn.
-    process.exit(CODEX_SKIP_EXIT_CODE);
+    hookExit(CODEX_SKIP_EXIT_CODE);
   }
 
   // T3b (session_context §5): the reflect leg reads the run's events AND
@@ -574,7 +558,7 @@ async function main(): Promise<void> {
   const reflectAuth = authorizeHookWrite(guildRoot);
   if (reflectAuth.ok === false) {
     process.stderr.write(formatBindingRejected("maybe-reflect", reflectAuth));
-    process.exit(0);
+    hookExit(0);
   }
   const runId = reflectAuth.run_id;
 
@@ -597,7 +581,7 @@ async function main(): Promise<void> {
       process.stderr.write(
         `[maybe-reflect] dev-team gate failed for run ${runId}: ${result.reason} — skipping reflection.\n`,
       );
-      process.exit(0);
+      hookExit(0);
     }
     // Dev-team gate passed — fall through to summary + reflect marker.
   } else {
@@ -607,7 +591,7 @@ async function main(): Promise<void> {
       process.stderr.write(
         `[maybe-reflect] gate failed for run ${runId} — skipping reflection.\n`,
       );
-      process.exit(0);
+      hookExit(0);
     }
   }
 
@@ -621,12 +605,16 @@ async function main(): Promise<void> {
 
   // Emit reflect marker to stdout — orchestrator reads this line
   process.stdout.write(`GUILD_REFLECT run_id=${runId}\n`);
-  process.exit(0);
+  hookExit(0);
 }
 
-main().catch((err: unknown) => {
-  process.stderr.write(
-    `[maybe-reflect] FATAL: ${err instanceof Error ? err.message : String(err)}\n`
-  );
-  process.exit(0); // Always exit 0
+export const hook = defineHook({
+  name: "maybe-reflect",
+  main,
+  fatal: (err: unknown) => {
+    process.stderr.write(
+      `[maybe-reflect] FATAL: ${err instanceof Error ? err.message : String(err)}\n`
+    );
+    hookExit(0); // Always exit 0
+  },
 });

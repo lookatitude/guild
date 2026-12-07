@@ -154,12 +154,80 @@ const FAMILY_FOR_TREE: Readonly<Record<string, string>> = {
   "github-copilot": "copilot",
   opencode: "opencode",
   "rovo-dev": "rovo",
+  gemini: "gemini",
+  qwen: "qwen",
+  "factory-droid": "factory",
+  goose: "goose",
+  cline: "cline",
+  amp: "amp",
+  devin: "devin",
 };
+
+/** The Claude cloud package: the Claude projections, and no bin/ (cloud sessions cannot run it). */
+function checkCloudPackage(pkgDir: string): string[] {
+  const name = path.basename(pkgDir);
+  const problems: string[] = [];
+  if (fs.existsSync(path.join(pkgDir, "bin"))) problems.push(`${name}: ships bin/`);
+  for (const rel of [".claude-plugin/plugin.json", "hooks/hooks.json", ".mcp.json", "skills", "commands", "agents"]) {
+    if (!fs.existsSync(path.join(pkgDir, rel))) problems.push(`${name}: does not ship ${rel}`);
+  }
+  for (const rel of ["hooks/hooks.json", ".mcp.json", ".claude-plugin/plugin.json"]) {
+    const file = path.join(pkgDir, rel);
+    if (fs.existsSync(file) && /\/bin\//.test(fs.readFileSync(file, "utf8"))) problems.push(`${name}: ${rel} points into bin/`);
+  }
+  return problems;
+}
+
+/**
+ * `/guild:wiki lint` runs from the installed package, by the script path the wiki
+ * skill spawns and through the `guild` CLI entry, under plain node with Bun off PATH.
+ * Exit 2 is the lint's own "findings" code, so it counts as a run.
+ */
+export function checkWikiLintRuns(pkgDir: string): string[] {
+  const name = path.basename(pkgDir);
+  const entries: Array<{ label: string; args: string[] }> = [];
+  if (fs.existsSync(path.join(pkgDir, "runtime", "scripts", "wiki-lint-checks.js"))) {
+    entries.push({ label: "runtime/scripts/wiki-lint-checks.js", args: [path.join(pkgDir, "runtime", "scripts", "wiki-lint-checks.js")] });
+  }
+  if (fs.existsSync(path.join(pkgDir, "runtime", "guild.js"))) {
+    entries.push({ label: "guild wiki-lint-checks", args: [path.join(pkgDir, "runtime", "guild.js"), "wiki-lint-checks"] });
+  }
+  if (entries.length === 0) return [];
+  const repo = fs.mkdtempSync(path.join(os.tmpdir(), "guild-wiki-lint-smoke-"));
+  try {
+    const wiki = path.join(repo, ".guild", "wiki", "context");
+    fs.mkdirSync(wiki, { recursive: true });
+    fs.writeFileSync(path.join(wiki, "ungraded.md"), "---\ntitle: smoke\n---\nbody\n");
+    const cleanPath = (process.env.PATH ?? "")
+      .split(path.delimiter)
+      .filter((p) => !/[\\/](\.bun|bun)[\\/]?/.test(p))
+      .join(path.delimiter);
+    const problems: string[] = [];
+    for (const e of entries) {
+      const r = spawnSync(process.execPath, [...e.args, "--root", repo, "--json"], {
+        cwd: pkgDir,
+        encoding: "utf8",
+        timeout: 20000,
+        env: { ...process.env, PATH: cleanPath, BUN_INSTALL: "" },
+      });
+      let findings: unknown = null;
+      try { findings = (JSON.parse(r.stdout ?? "") as { findings?: unknown }).findings; } catch { /* reported below */ }
+      const flagged = Array.isArray(findings) && findings.some((f) => (f as { check?: string }).check === "missing-importance");
+      if (r.status !== 2 || !flagged) {
+        problems.push(`${name}: ${e.label} did not lint the wiki (exit ${r.status}): ${(r.stderr ?? "").trim().split("\n")[0] ?? ""}`);
+      }
+    }
+    return problems;
+  } finally {
+    fs.rmSync(repo, { recursive: true, force: true });
+  }
+}
 
 function checkPackage(pkgDir: string): string[] {
   const problems: string[] = [...checkPackagedSource(pkgDir), ...checkSpawnedBundles(pkgDir)];
   const family = FAMILY_FOR_TREE[path.basename(pkgDir)];
   if (family) problems.push(...checkPackageAgainstMap(path.dirname(pkgDir), family));
+  if (path.basename(pkgDir) === "claude-code-cloud") problems.push(...checkCloudPackage(pkgDir));
   for (const rel of REQUIRED_RUNTIME) {
     if (!fs.existsSync(path.join(pkgDir, rel))) {
       problems.push(`${path.basename(pkgDir)}: does not ship ${rel}`);
@@ -170,6 +238,7 @@ function checkPackage(pkgDir: string): string[] {
     const r = startsUnderPlainNode(pkgDir, id);
     if (!r.ok) problems.push(`${path.basename(pkgDir)}: guild-mcp ${id} did not start — ${r.detail}`);
   }
+  problems.push(...checkWikiLintRuns(pkgDir));
   return problems;
 }
 

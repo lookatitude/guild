@@ -24,11 +24,11 @@ import * as crypto from "crypto";
 import * as fs from "fs";
 import * as path from "path";
 
-import { admitLane } from "../../scripts/lib/host/__tests__/admit-lane";
+import { admitLane } from "../fixtures/admit-lane";
 import { buildTaskCell, writeTaskCell } from "../../src/domains/dispatch";
 import { mintRunBinding } from "../../src/domains/lifecycle";
 import { hermeticEnv } from "../../hooks/test-support/hermetic-env";
-import { ensureStorageLayout } from "../../hooks/lib/ensure-layout";
+import { ensureStorageLayout } from "../../src/runtime/hooks/ensure-layout";
 import { PLUGIN, ownedTempDir, receiptBytes, teardownOwned } from "./support/e00-harness";
 
 afterEach(teardownOwned);

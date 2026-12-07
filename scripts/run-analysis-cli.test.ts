@@ -407,7 +407,7 @@ describe("B03 — two-process stale-consent barrier", () => {
   } {
     const ready = path.join(os.tmpdir(), `b03-ready-${process.pid}-${Date.now()}`);
     const go = `${ready}.go`;
-    const moduleUrl = pathToFileURL(path.resolve(__dirname, "../src/domains/telemetry/run-analysis.ts")).href;
+    const moduleUrl = pathToFileURL(path.resolve(__dirname, "../src/domains/telemetry/analysis/run-analysis.ts")).href;
     const script = `
       import fs from "node:fs";
       import runAnalysis from ${JSON.stringify(moduleUrl)};

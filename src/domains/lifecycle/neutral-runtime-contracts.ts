@@ -30,7 +30,9 @@
  *   resolved NORMATIVELY in both frozen contract sources, and this file mirrors
  *   the resolution as typed constants (see `NEUTRAL_NORMALIZED_EVENT_VOCABULARY`).
  *
- *   `guild.normalized_event.v2` — the 19-name vocabulary below — is NORMATIVE.
+ *   `guild.normalized_event.v3` — the 22-name vocabulary below — is NORMATIVE.
+ *   It is `guild.normalized_event.v2` (19 names, superseded) plus `session.end`,
+ *   `subagent.start` and `tool.batch`; no v2 name changed.
  *   `guild.normalized_event.v1` — the 8-name list the boundary contract used to
  *   carry (`session.resume` / `tool.pre` / `tool.post` / `task.transition` /
  *   `session.stop` + three unchanged names) — is SUPERSEDED.
@@ -130,6 +132,9 @@ export const NEUTRAL_EVENT_NAMES = Object.freeze([
   "task.collect",
   "run.resume",
   "run.stop",
+  "session.end",
+  "subagent.start",
+  "tool.batch",
   "package.render",
   "package.install",
   "package.activate",
@@ -618,7 +623,7 @@ export interface NeutralOutcomeInput {
 /**
  * Freeze a value and everything it transitively owns. Exported for core reuse.
  *
- * DELIBERATELY DUPLICATED from `src/domains/kernel/sealed-collections.ts`, and
+ * DELIBERATELY DUPLICATED from `src/domains/kernel/collections/sealed-collections.ts`, and
  * deliberately WEAKER than it. This file is a declared member of the IMPORT-CLOSED
  * neutral core: zero imports, and — per `neutral-core-boundary.ts` — no ambient binding
  * outside `NEUTRAL_PURE_INTRINSIC_ROOTS`. That rules out `WeakSet`, `Reflect`,
@@ -773,6 +778,27 @@ export const NEUTRAL_EVENT_COMPATIBILITY_RULES: readonly NeutralEventCompatibili
   },
 ]);
 
+/** The normative vocabulary version. v3 adds three names to v2 and changes none. */
+export const NEUTRAL_NORMATIVE_EVENT_VERSION = "guild.normalized_event.v3";
+
+/**
+ * The three names v3 adds.
+ *   session.end     the host session is over. `run.stop` ends a TURN; a host that
+ *                   has both events sends both, and they are never merged.
+ *   subagent.start  a worker the host spawned is starting; the adapter may
+ *                   deliver context to it.
+ *   tool.batch      one host event carrying several tool calls. The adapter
+ *                   expands it into one `tool.before` / `tool.after` per call,
+ *                   in the batch's order, and drops a call whose id was already
+ *                   delivered for that session.
+ */
+export const NEUTRAL_EVENT_NAMES_INTRODUCED_IN_V3 = Object.freeze(["session.end", "subagent.start", "tool.batch"] as const);
+
+/** The 19-name list `guild.normalized_event.v2` declared, in its order. */
+export const NEUTRAL_EVENT_NAMES_V2: readonly string[] = Object.freeze(
+  NEUTRAL_EVENT_NAMES.filter((name) => !(NEUTRAL_EVENT_NAMES_INTRODUCED_IN_V3 as readonly string[]).includes(name)),
+);
+
 /** The superseded 8-name list, exactly as `guild.normalized_event.v1` declared it. */
 export const NEUTRAL_SUPERSEDED_EVENT_NAMES_V1 = Object.freeze([
   "session.start",
@@ -792,6 +818,7 @@ export const NEUTRAL_SUPERSEDED_EVENT_NAMES_V1 = Object.freeze([
  */
 export const NEUTRAL_EVENT_NAMES_INTRODUCED_IN_V2: readonly string[] = Object.freeze(NEUTRAL_EVENT_NAMES.filter(
   (name) =>
+    !(NEUTRAL_EVENT_NAMES_INTRODUCED_IN_V3 as readonly string[]).includes(name) &&
     !NEUTRAL_EVENT_COMPATIBILITY_RULES.some(
       (rule) => rule.to === name || rule.candidates.indexOf(name) !== -1
     )
@@ -804,8 +831,8 @@ export const NEUTRAL_EVENT_NAMES_INTRODUCED_IN_V2: readonly string[] = Object.fr
  * focused tests prove field equality against both artifacts read as data.
  */
 export const NEUTRAL_NORMALIZED_EVENT_VOCABULARY = neutralFreeze({
-  block_id: "guild.normalized_event_vocabulary.v1",
-  normative_version: "guild.normalized_event.v2",
+  block_id: "guild.normalized_event_vocabulary.v2",
+  normative_version: NEUTRAL_NORMATIVE_EVENT_VERSION,
   reconciles: "MH-02-R1-B05",
   vocabulary_owner: "host-neutral-core",
   native_mapping_owner: "host-adapters",
@@ -818,6 +845,13 @@ export const NEUTRAL_NORMALIZED_EVENT_VOCABULARY = neutralFreeze({
       status: "superseded",
       superseded_by: "guild.normalized_event.v2",
       event_types: [...NEUTRAL_SUPERSEDED_EVENT_NAMES_V1],
+    },
+    {
+      // v2 -> v3 is a pure extension: every v2 name is still normative, unchanged.
+      version: "guild.normalized_event.v2",
+      status: "superseded",
+      superseded_by: NEUTRAL_NORMATIVE_EVENT_VERSION,
+      event_types: [...NEUTRAL_EVENT_NAMES_V2],
     },
   ],
   compatibility: {
@@ -836,6 +870,7 @@ export const NEUTRAL_NORMALIZED_EVENT_VOCABULARY = neutralFreeze({
       candidates: [...rule.candidates],
     })),
     introduced_in_v2: [...NEUTRAL_EVENT_NAMES_INTRODUCED_IN_V2],
+    introduced_in_v3: [...NEUTRAL_EVENT_NAMES_INTRODUCED_IN_V3],
   },
 });
 
@@ -860,7 +895,7 @@ export function mapLegacyNeutralEventName(name: unknown): NeutralOutcome {
       assertions: ["the submitted name is already a normative event name"],
       facts: {
         submitted_event_name: name,
-        normative_version: "guild.normalized_event.v2",
+        normative_version: NEUTRAL_NORMATIVE_EVENT_VERSION,
         normative_event_name: name,
         candidates: [],
         compatibility_kind: "unchanged",
@@ -881,7 +916,7 @@ export function mapLegacyNeutralEventName(name: unknown): NeutralOutcome {
       ],
       facts: {
         submitted_event_name: name ?? null,
-        normative_version: "guild.normalized_event.v2",
+        normative_version: NEUTRAL_NORMATIVE_EVENT_VERSION,
         in_normative_vocabulary: isNeutralEventName(name),
       },
     });
@@ -899,7 +934,7 @@ export function mapLegacyNeutralEventName(name: unknown): NeutralOutcome {
       facts: {
         submitted_event_name: rule.from,
         superseded_version: "guild.normalized_event.v1",
-        normative_version: "guild.normalized_event.v2",
+        normative_version: NEUTRAL_NORMATIVE_EVENT_VERSION,
         normative_event_name: null,
         candidates: [...rule.candidates],
         compatibility_kind: rule.kind,
@@ -918,7 +953,7 @@ export function mapLegacyNeutralEventName(name: unknown): NeutralOutcome {
     facts: {
       submitted_event_name: rule.from,
       superseded_version: "guild.normalized_event.v1",
-      normative_version: "guild.normalized_event.v2",
+      normative_version: NEUTRAL_NORMATIVE_EVENT_VERSION,
       normative_event_name: rule.to,
       candidates: [],
       compatibility_kind: rule.kind,

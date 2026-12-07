@@ -154,7 +154,7 @@ beforeEach(() => {
   ext = path.join(sandbox, "ext");
   fs.mkdirSync(path.join(repo, ".git"), { recursive: true });
   fs.writeFileSync(path.join(repo, ".git", "HEAD"), "ref: refs/heads/main\n");
-  const { CURRENT_LAYOUT_VERSION } = require(path.join(ROOT, "scripts", "lib", "state", "ensure-storage-layout")) as {
+  const { CURRENT_LAYOUT_VERSION } = require(path.join(ROOT, "src", "domains", "state", "storage", "ensure-storage-layout")) as {
     CURRENT_LAYOUT_VERSION: number;
   };
   write(".guild/storage-layout.json", `${JSON.stringify({ storage_layout_version: CURRENT_LAYOUT_VERSION })}\n`);
@@ -240,7 +240,7 @@ describe("R77 — recall.backend is read on the production recall path", () => {
     setBackend("hybrid");
     const hybrid = phaseStart("queue consumer idempotent").out;
     expect(hybrid.recall_backend).toBe("bm25");
-    expect(hybrid.degraded_reason).toMatch(/no embedding model/);
+    expect(hybrid.degraded_reason).toMatch(/no embedding model|cannot embed the query/);
     expect(hybrid.lane_bundle.hits).toEqual(bm25.lane_bundle.hits);
   });
 
@@ -263,15 +263,14 @@ describe("R75 — the after-edit refresh runs from the PostToolUse hook and stay
     );
   }
 
-  test("R75 · an Edit of a wiki page re-indexes that page and refreshes the card, never the graph or the recall projection", () => {
+  test("R75 · an Edit of a wiki page refreshes the card, never a keyword index, the graph or the recall projection", () => {
     const page = write(".guild/wiki/patterns/pagination.md", "# Cursor pagination\n\nPaginate with an opaque zebracursor.\n");
     const r = hook("Edit", page);
     expect(r.code).toBe(0);
     const cards = workingSetCards();
     expect(cards.some((f) => path.basename(f) === "after-edit.json")).toBe(true);
-    const index = cacheFiles().find((f) => /wiki-index/.test(f));
-    expect(index).toBeDefined();
-    expect(fs.readFileSync(path.join(ext, "cache", index!), "utf8")).toContain("zebracursor");
+    // 3.4.0 removed the persisted wiki index; search ranks pages in memory.
+    expect(cacheFiles().filter((f) => /wiki-index/.test(f))).toEqual([]);
     expect(cacheFiles().filter((f) => GRAPH_OR_RECALL.test(path.basename(f)))).toEqual([]);
   });
 

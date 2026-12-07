@@ -4,7 +4,7 @@
   "title": "Knowledge",
   "kind": "capability",
   "implementation_mode": "workflow-backed",
-  "description": "Owns wiki, recall, learn-* flows, knowledge graph outputs, links, and the guild-memory MCP surface.",
+  "description": "Owns wiki, recall, learn-* flows, knowledge graph outputs, links, and the guild-knowledge MCP surface.",
   "depends_on": [
     "kernel",
     "learning",
@@ -22,19 +22,18 @@
       "guild-wiki"
     ],
     "mcp_servers": [
-      "guild-memory"
+      "guild-knowledge"
     ],
     "scripts": [
+      "ingest-similarity",
+      "kb-snapshot",
+      "knowledge",
       "knowledge-links-builder",
       "knowledge-links-traverse",
-      "lib/ingest-importance",
-      "lib/ingest-similarity",
-      "lib/kb-snapshot",
-      "lib/shared/bm25",
-      "lib/shared/graph-scoring",
-      "lib/write-back-scored-tier",
+      "recall",
       "wiki-promote",
-      "wiki-revert"
+      "wiki-revert",
+      "wiki-write"
     ]
   }
 }

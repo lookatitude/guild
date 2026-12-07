@@ -31,12 +31,12 @@ import {
   validateLadderTableComplete,
   type AdapterSurface,
   type Rung,
-} from "../../scripts/lib/adapter-fallback-ladders";
-import { HOST_IDS, type HostId } from "../../scripts/lib/host-registry-schema";
+} from "../../src/domains/config/index";
+import { HOST_IDS, type HostId } from "../../src/domains/config/index";
 
 // ── Table completeness + verbatim rungs ─────────────────────────────────────
 
-describe("P1 SC-8 — ladder table is complete (4 surfaces × 16 hosts)", () => {
+describe("P1 SC-8 — ladder table is complete (4 surfaces × 24 hosts)", () => {
   it("validateLadderTableComplete passes", () => {
     const r = validateLadderTableComplete();
     expect(r.errors).toEqual([]);
@@ -51,10 +51,10 @@ describe("P1 SC-8 — ladder table is complete (4 surfaces × 16 hosts)", () => 
     }
   });
 
-  // Pin the ENTIRE gated C3 table verbatim — EVERY one of the 4×16 cells, not just
+  // Pin the ENTIRE gated C3 table verbatim — EVERY one of the 4×24 cells, not just
   // the "notable" ones, so a silent edit to ANY cell (e.g. session.codex,
   // semantic_tool.antigravity) fails (codex G-lane round-1 MINOR).
-  it("pins the verbatim gated rung table — all 4×16 cells exactly", () => {
+  it("pins the verbatim gated rung table — all 4×24 cells exactly", () => {
     // Oracle refreshed to the CURRENT production FALLBACK_LADDER_TABLE after the
     // host-adapter-migration renamed the roster to the canonical 9 host ids
     // (claude→claude-code-cli, codex→codex-cli, .agents→agents-file, pi→pi-cli,
@@ -83,6 +83,7 @@ describe("P1 SC-8 — ladder table is complete (4 surfaces × 16 hosts)", () => 
         "codex-app": "degraded", "claude-ai-connector": "degraded",
         cursor: "wrapped", "github-copilot": "wrapped", opencode: "wrapped", "rovo-dev": "wrapped",
         kiro: "bridged", qoder: "bridged", trae: "bridged",
+        "gemini-cli": "wrapped", "devin-desktop": "bridged", "factory-droid": "wrapped", "qwen-code": "wrapped", "cline": "wrapped", "amp": "wrapped", "goose": "wrapped", "aider": "wrapped",
       },
       session: {
         "claude-code-cli": "native", "codex-cli": "wrapped", "agents-file": "emulated",
@@ -91,6 +92,7 @@ describe("P1 SC-8 — ladder table is complete (4 surfaces × 16 hosts)", () => 
         "codex-app": "degraded", "claude-ai-connector": "degraded",
         cursor: "emulated", "github-copilot": "emulated", opencode: "emulated", "rovo-dev": "emulated",
         kiro: "emulated", qoder: "emulated", trae: "emulated",
+        "gemini-cli": "emulated", "devin-desktop": "emulated", "factory-droid": "emulated", "qwen-code": "emulated", "cline": "emulated", "amp": "emulated", "goose": "emulated", "aider": "emulated",
       },
       semantic_tool: {
         "claude-code-cli": "native", "codex-cli": "bridged", "agents-file": "bridged",
@@ -99,6 +101,7 @@ describe("P1 SC-8 — ladder table is complete (4 surfaces × 16 hosts)", () => 
         "codex-app": "degraded", "claude-ai-connector": "degraded",
         cursor: "bridged", "github-copilot": "bridged", opencode: "bridged", "rovo-dev": "bridged",
         kiro: "bridged", qoder: "bridged", trae: "bridged",
+        "gemini-cli": "bridged", "devin-desktop": "bridged", "factory-droid": "bridged", "qwen-code": "bridged", "cline": "bridged", "amp": "bridged", "goose": "bridged", "aider": "bridged",
       },
       browser: {
         "claude-code-cli": "bridged", "codex-cli": "bridged", "agents-file": "degraded",
@@ -107,6 +110,7 @@ describe("P1 SC-8 — ladder table is complete (4 surfaces × 16 hosts)", () => 
         "codex-app": "degraded", "claude-ai-connector": "degraded",
         cursor: "degraded", "github-copilot": "degraded", opencode: "degraded", "rovo-dev": "degraded",
         kiro: "degraded", qoder: "degraded", trae: "degraded",
+        "gemini-cli": "degraded", "devin-desktop": "degraded", "factory-droid": "degraded", "qwen-code": "degraded", "cline": "degraded", "amp": "degraded", "goose": "degraded", "aider": "degraded",
       },
     };
     // Exact whole-table equality — catches any single-cell drift in either direction.
@@ -162,24 +166,32 @@ describe("P1 SC-8 — resolveRung produces correct receipts for known hosts", ()
     expect(resolveRung("interaction", "codex-cli").degraded).toBe(true);
   });
 
-  it("INFERRED set is the agents-file/pi/antigravity + app/connector + G4b's 7 new hosts; claude-code-cli/codex-cli are concrete", () => {
+  it("INFERRED set is the agents-file/pi/antigravity + app/connector + G4b's 7 hosts + 3.4.0's 8; claude-code-cli/codex-cli are concrete", () => {
     // Canonical-roster INFERRED set: agents-file, pi-cli, antigravity-cli plus the
     // four app/connector surfaces, plus G4b's 7 new hosts (off-box, no live-host
     // verification yet). claude-code-cli + codex-cli are the only concrete
     // (live-verified) rows.
     expect([...INFERRED_HOSTS].sort()).toEqual([
       "agents-file",
+      "aider",
+      "amp",
       "antigravity-cli",
       "claude-ai-connector",
       "claude-code-app",
       "claude-code-web",
+      "cline",
       "codex-app",
       "cursor",
+      "devin-desktop",
+      "factory-droid",
+      "gemini-cli",
       "github-copilot",
+      "goose",
       "kiro",
       "opencode",
       "pi-cli",
       "qoder",
+      "qwen-code",
       "rovo-dev",
       "trae",
     ]);

@@ -52,8 +52,8 @@ import * as path from "path";
 import {
   renderCandidateSection,
   surfaceCapabilityCandidates,
-} from "./lib/capability/candidate-surface";
-import { CURRENT_LAYOUT_VERSION, detect as detectLayout } from "./lib/state/ensure-storage-layout";
+} from "../src/domains/config/capability/candidate-surface";
+import { CURRENT_LAYOUT_VERSION, detectLayout } from "../src/domains/state/storage/ensure-storage-layout";
 // Narrow, not the barrel: `status` is a KTD29 cheap entrypoint, and pulling the
 // whole state index in would widen its require-graph. These two modules import
 // only node builtins and state-internal path arithmetic.
@@ -66,12 +66,12 @@ import {
   emitCapabilityProfile,
   snapshotTreeHashes,
   type DerivedFacts,
-} from "./lib/capability/profile-emit";
-import { ensureStorageLayout } from "./lib/state/ensure-storage-layout";
+} from "../src/domains/config/capability/profile-emit";
+import { ensureStorageLayout } from "../src/domains/state/storage/ensure-storage-layout";
 // The migration-evidence chain is reached ONLY by `baseline` and `emit`. It is
 // loaded from a separate compiled chunk so it stays OUT of this bundle — see
-// `lib/capability/capability-profile-evidence.ts` and KTD29's `status` budget.
-type EvidenceChunk = typeof import("./lib/capability/capability-profile-evidence");
+// `src/runtime/cli/capability-profile-evidence.ts` and KTD29's `status` budget.
+type EvidenceChunk = typeof import("../src/runtime/cli/capability-profile-evidence");
 let evidenceChunk: EvidenceChunk | null = null;
 function evidence(): EvidenceChunk {
   if (evidenceChunk === null) {
@@ -80,7 +80,7 @@ function evidence(): EvidenceChunk {
     // shipped `runtime/scripts/` layout), then the source module (tsx / jest).
     const candidates = [
       path.join(__dirname, "capability-profile-evidence.js"),
-      path.join(__dirname, "lib", "capability", "capability-profile-evidence"),
+      path.join(__dirname, "..", "src", "runtime", "cli", "capability-profile-evidence"),
     ];
     const spec = candidates.find((c) => fs.existsSync(c) || fs.existsSync(`${c}.ts`)) ?? candidates[1];
     // eslint-disable-next-line @typescript-eslint/no-var-requires
@@ -91,13 +91,9 @@ function evidence(): EvidenceChunk {
 import {
   CAPABILITY_RESOLVER_MODES,
   type CapabilityResolverMode,
-  // INTEGRATION (five-branch stack): via the canonical shim, not the module path.
-  // R-DIST's canonicality check names scripts/lib/shared/config-defaults as the one
-  // import site for this shared module; reaching past it into
-  // src/modules/config/workflows is the NON-canonical copy the rail exists to catch.
-  // The shim is `export *`, so this is a pure re-point.
-} from "./lib/shared/config-defaults";
-import { DEFAULT_SUGGESTION_BUDGET } from "./lib/core/contracts/project-capability-profile";
+  // KTD29 deep import: the config index adds ~100 KB to this CLI bundle.
+} from "../src/domains/config/settings/config-defaults";
+import { DEFAULT_SUGGESTION_BUDGET } from "../src/domains/config/capability/project-capability-profile";
 
 // ── arg parsing ──────────────────────────────────────────────────────────────
 

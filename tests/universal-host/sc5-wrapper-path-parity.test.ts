@@ -11,7 +11,7 @@
  * REAL PATH: the green-now invariant is that the result contract is PATH-
  * INDEPENDENT — the same envelope validated/normalized via the L0 registry yields
  * the same verdict regardless of which path produced it. The live wrapper-vs-
- * native run goes live when scripts/guild-run.ts (L3) lands (guarded below).
+ * native run goes live when src/runtime/cli/guild-run.ts (L3) lands (guarded below).
  *
  * Status at authoring:
  *   GREEN now — path-independence of the result/normalization layer + capability
@@ -20,25 +20,27 @@
  */
 
 import { describe, it, expect, beforeAll, afterAll } from "bun:test";
+// Loading src/adapters provides the kernel rung-env port planWrapperInvocation reads.
+import "../../src/adapters";
 import {
   CLAUDE_CAPABILITIES,
   CODEX_CAPABILITIES,
   validateHostCapabilitiesV1,
-} from "../../scripts/lib/host-capabilities-schema";
-import { CONTRACT_VALIDATORS } from "../../scripts/lib/result-contracts";
-import { normalizeJson } from "../../scripts/lib/equivalence-contract";
-import { normalizeResult } from "../../scripts/lib/result-normalizer";
+} from "../../src/domains/config/index";
+import { CONTRACT_VALIDATORS } from "../../src/domains/review";
+import { normalizeJson } from "../../src/domains/distribution";
+import { normalizeResult } from "../../src/domains/review/index";
 import {
   planWrapperInvocation,
   renderLauncherScript,
-} from "../../scripts/lib/guild-run-wrapper";
+} from "../../src/domains/dispatch/index";
 import { spawnSync } from "node:child_process";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 
 const PLUGIN_ROOT = path.resolve(__dirname, "../..");
-const GUILD_RUN = path.join(PLUGIN_ROOT, "scripts", "guild-run.ts");
+const GUILD_RUN = path.join(PLUGIN_ROOT, "src", "runtime", "cli", "guild-run.ts");
 
 /** Invoke the REAL guild-run.ts CLI in --dry-run mode and return the parsed plan. */
 function dryRunPlan(host: string, bootstrapFile: string): Record<string, unknown> {

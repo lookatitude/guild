@@ -63,7 +63,7 @@
  *
  * All seams (fs/spawn/fetch/port/sleep) are injectable so tests run without
  * network or processes; `createRealEnv()` is the real adapter (same pattern as
- * scripts/lib/run-lifecycle.ts). Run-dir discovery additionally has a
+ * src/domains/lifecycle/runs/record/run-lifecycle.ts). Run-dir discovery additionally has a
  * real-path test on a temp fixture tree (injected-seam tests mask real-path
  * misses — this repo's #1 recurring defect class).
  */
@@ -72,8 +72,8 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import * as net from "node:net";
 import { spawn, spawnSync } from "node:child_process";
-import { durableGuildDir } from "./lib/state/storage";
-import { ensureStorageLayout } from "./lib/state/ensure-storage-layout";
+import { durableGuildDir, guardRunWrite } from "../src/domains/state";
+import { ensureStorageLayout } from "../src/domains/state/index";
 
 // ── Constants ────────────────────────────────────────────────────────────────
 
@@ -911,7 +911,7 @@ export async function launchDashboard(
     benchmark_dir: resolution.dir,
     started_at: new Date(env.now()).toISOString(),
   };
-  env.writeFileAtomic(recordPath, `${JSON.stringify(record, null, 2)}\n`);
+  guardRunWrite(recordPath, () => env.writeFileAtomic(recordPath, `${JSON.stringify(record, null, 2)}\n`));
   env.log(
     `[dashboard-launch] server starting (pid ${proc.pid}; log: ${logPath}; ` +
       `record: ${recordPath})`,

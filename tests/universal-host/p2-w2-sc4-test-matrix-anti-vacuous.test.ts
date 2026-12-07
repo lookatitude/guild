@@ -21,15 +21,15 @@ import { describe, it, test, expect } from "bun:test";
 import {
   generateTestMatrix,
   type TestMatrixReport,
-} from "../../scripts/lib/define-test-matrix";
-import { acceptanceCriterionIds } from "../../scripts/lib/define-schema";
+} from "../../src/domains/evolve";
+import { acceptanceCriterionIds } from "../../src/domains/lifecycle";
 import {
   checkTraceability,
   type TraceabilityReport,
   type TraceChain,
   type TraceUnmet,
   type TraceOrphan,
-} from "../../scripts/lib/define-traceability";
+} from "../../src/domains/evolve";
 
 const DEFINE = {
   schema_version: "guild.define.v1",

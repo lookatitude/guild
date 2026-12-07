@@ -67,6 +67,8 @@ beforeAll(() => {
     const opts: StartRunOpts = { command: "/guild:build", arguments: { brief: "A04 v1 run fixture" }, cwd: root, root, target_kind: "existing_guild_project", workspace: { is_workspace: false, root }, project: "a04-fixture", host_requested: "codex", model_tier_policy: "explicit", ignore_policy: "project", scan_policy: "none", initiative: null, session_identity: { envelope_host: "codex", active_model: "local-no-model-fixture" } };
     const lifecycle = createRunLifecycle(env);
     runId = lifecycle.materializeRunStart(lifecycle.stageRunStart(opts, { detached: true }));
+    // A v1 record predates run-meta.json (the 3.4.0 marker that only the new reader cites).
+    fs.rmSync(path.join(root, ".guild", "runs", runId, "run-meta.json"));
   } finally { if (previous === undefined) delete process.env.GUILD_STATE_HOME; else process.env.GUILD_STATE_HOME = previous; }
   // A v2 artifact already on disk at its versioned home (storage-contract v2); readers must leave it untouched.
   put(".guild/analysis/runs/run-gf1/versions/analysis-run-gf1/analysis.json", text(v2Doc));
@@ -81,7 +83,13 @@ function v1Reads(): { docs: any[]; normalized: string } {
   const list = call({ action: "list", ...base, collection: "run", limit: 50 });
   const inspect = call({ action: "inspect", ...base, collection: "run", entity_id: runId });
   const docs = [session, list, inspect];
-  const normalized = JSON.stringify([list, inspect]).split(session.session_id).join("<session>").replace(/"observed_at":"[^"]*"/g, '"observed_at":"<clock>"');
+  // The revision is an opaque change token: since 3.4.0 it also covers the run's derived
+  // lifetime, so old and new readers mint different tokens for the same bytes. It is checked
+  // here as a sha256 that list and inspect agree on, and normalized for the old/new comparison.
+  const revisions = [list.items[0].ref.revision, inspect.items[0].ref.revision];
+  expect(revisions[0]).toMatch(/^sha256:[0-9a-f]{64}$/);
+  expect(revisions[1]).toBe(revisions[0]);
+  const normalized = JSON.stringify([list, inspect]).split(session.session_id).join("<session>").replace(/"observed_at":"[^"]*"/g, '"observed_at":"<clock>"').split(revisions[0]).join("<revision>");
   return { docs, normalized };
 }
 const consumed: Record<string, { docs: any[]; normalized: string }> = {};

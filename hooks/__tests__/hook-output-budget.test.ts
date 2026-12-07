@@ -29,14 +29,20 @@ type HookRegistration = Readonly<{
 
 const PLUGIN_ROOT = path.resolve(__dirname, "../..");
 const HOOKS_JSON = path.join(PLUGIN_ROOT, "hooks", "hooks.json");
+const HANDLERS_JSON = path.join(PLUGIN_ROOT, "hooks", "handlers.json");
 
 const BUDGETS: Readonly<Record<string, Budget>> = {
-  "SessionStart:hooks/bootstrap.sh": { stdout: 6144, stderr: 0 },
+  "SessionStart:hooks/dist/session-banner.js": { stdout: 6144, stderr: 0 },
   "SessionStart:hooks/dist/detect-guild-version.js": { stdout: 0, stderr: 0 },
   "SessionStart:hooks/dist/update-check.js": { stdout: 0, stderr: 0 },
   "SessionStart:hooks/dist/using-guild-bootstrap.js": { stdout: 12288, stderr: 0 },
   "SessionStart:hooks/dist/session-reanchor.js": { stdout: 0, stderr: 0 },
-  "UserPromptSubmit:hooks/check-skill-coverage.sh": { stdout: 0, stderr: 0 },
+  "SessionStart:hooks/dist/session-run.js": { stdout: 512, stderr: 0 },
+  // The first prompt prints the <guild-session> intake block: at most five runs and
+  // five ids per initiative list (INTAKE_LIST_LIMIT), about 1.5 KB at its largest.
+  "UserPromptSubmit:hooks/dist/session-run.js": { stdout: 2048, stderr: 256 },
+"SessionEnd:hooks/dist/session-run.js": { stdout: 0, stderr: 256 },
+  "UserPromptSubmit:hooks/dist/prompt-gate.js": { stdout: 0, stderr: 0 },
   "UserPromptSubmit:hooks/dist/capture-telemetry.js": { stdout: 0, stderr: 512 },
   "UserPromptSubmit:hooks/dist/run-trace-start.js": { stdout: 0, stderr: 0 },
   "PreToolUse[*]:hooks/dist/pre-tool-use.js": { stdout: 0, stderr: 512 },
@@ -46,6 +52,8 @@ const BUDGETS: Readonly<Record<string, Budget>> = {
   // The matched review.md write emits one bounded run-ledger diagnostic.
   "PostToolUse[Write|Edit]:hooks/dist/gate-outcome-writer.js": { stdout: 0, stderr: 256 },
   "PreCompact:hooks/dist/pre-compact.js": { stdout: 0, stderr: 512 },
+  // A staged lane delivery is bounded by the specialist bundle cap (6 KiB) plus its header.
+  "SubagentStart:hooks/dist/subagent-context.js": { stdout: 6656, stderr: 0 },
   "SubagentStop:hooks/dist/capture-telemetry.js": { stdout: 0, stderr: 512 },
   "SubagentStop:hooks/dist/maybe-reflect.js": { stdout: 0, stderr: 512 },
   "Stop:hooks/dist/maybe-reflect.js": { stdout: 0, stderr: 512 },
@@ -99,10 +107,14 @@ function payload(
       };
     case "PreCompact":
       return { ...base, trigger: "manual" };
+    case "SubagentStart":
+      return { ...base, agent_id: "agent-1", agent_type: "backend" };
     case "SubagentStop":
       return { ...base, agent_id: "agent-1", agent_type: "backend", stop_reason: "done" };
     case "Stop":
       return { ...base, stop_reason: "end_turn" };
+    case "SessionEnd":
+      return { ...base, reason: "exit" };
     case "TaskCreated":
       return {
         ...base,
@@ -134,7 +146,29 @@ function relativeEntrypoint(command: string): string {
   return match[1];
 }
 
+/**
+ * One registration per row of hooks/handlers.json, run through the row's own
+ * compiled entry so each handler keeps its own budget. hooks.json itself names
+ * one launcher per event; `launcherRegistrations` covers that path.
+ */
 function registrations(): HookRegistration[] {
+  const table = JSON.parse(fs.readFileSync(HANDLERS_JSON, "utf8")) as {
+    handlers: Array<{ event: string; handler: string; source: string; matcher?: string }>;
+  };
+  return table.handlers.map((row) => {
+    const relative = `${path.posix.dirname(row.source)}/dist/${row.handler}.js`;
+    const matcherKey = row.matcher ? `[${row.matcher}]` : "";
+    return {
+      event: row.event,
+      command: `node "\${CLAUDE_PLUGIN_ROOT}/${relative}"`,
+      key: `${row.event}${matcherKey}:${relative}`,
+      matcher: row.matcher,
+    };
+  });
+}
+
+/** The commands hooks.json really registers: the launcher, once per event. */
+function launcherRegistrations(): HookRegistration[] {
   const parsed = JSON.parse(fs.readFileSync(HOOKS_JSON, "utf8")) as {
     hooks: Record<string, Array<{ matcher?: string; hooks: Array<{ command: string }> }>>;
   };
@@ -261,9 +295,16 @@ describe("hook-output-hygiene W3 — every registered real hook has an enforced 
 
   afterAll(() => fs.rmSync(cwd, { recursive: true, force: true }));
 
-  it("fails closed when hooks.json gains an unreviewed registration", () => {
+  it("fails closed when the handler table gains an unreviewed registration", () => {
     const actualKeys = registrations().map((registration) => registration.key).sort();
     expect(actualKeys).toEqual(Object.keys(BUDGETS).sort());
+  });
+
+  it("hooks.json registers exactly one launcher command per event the table names", () => {
+    const launchers = launcherRegistrations();
+    const events = [...new Set(registrations().map((r) => r.event))].sort();
+    expect(launchers.map((l) => l.event).sort()).toEqual(events);
+    for (const l of launchers) expect(l.command).toBe(`sh "\${CLAUDE_PLUGIN_ROOT}/hooks/guild-hook.sh" ${l.event}`);
   });
 
   it.each(registrations())("$key stays within its explicit stdout/stderr budget", (registration) => {
@@ -279,7 +320,7 @@ describe("hook-output-hygiene W3 — every registered real hook has an enforced 
 
   it("exercises the bootstrap self-build + no-scan branch within its declared budget", () => {
     const registration = registrations().find(
-      (candidate) => candidate.key === "SessionStart:hooks/bootstrap.sh",
+      (candidate) => candidate.key === "SessionStart:hooks/dist/session-banner.js",
     );
     expect(registration).toBeDefined();
     const emptyCodexHome = path.join(cwd, "empty-codex-home");
@@ -322,6 +363,8 @@ describe("hook-output-hygiene W3 — every registered real hook has an enforced 
   it("anti-vacuity: a planted stdout leak in a copied real bundle fails the same evaluator", () => {
     const planted = path.join(cwd, "planted-run-trace-start.js");
     fs.copyFileSync(path.join(PLUGIN_ROOT, "hooks", "dist", "run-trace-start.js"), planted);
+    // The entry requires the shared bundle from its own directory.
+    fs.copyFileSync(path.join(PLUGIN_ROOT, "hooks", "dist", "guild-hook.js"), path.join(cwd, "guild-hook.js"));
     fs.appendFileSync(planted, "\nprocess.stdout.write('PLANTED_HOOK_OUTPUT_LEAK');\n", "utf8");
     const result = spawnSync(process.execPath, [planted], {
       cwd,
@@ -339,5 +382,20 @@ describe("hook-output-hygiene W3 — every registered real hook has an enforced 
         BUDGETS[key]!,
       ),
     ).toContain("exceeded output budget");
+  });
+
+  // One process now answers for every handler of an event, so its budget is the
+  // sum of theirs, plus room for the JSON envelope the merged text travels in.
+  it.each(launcherRegistrations())("$event through the launcher stays within the sum of its handlers' budgets", (launcher) => {
+    const mine = registrations().filter((r) => r.event === launcher.event);
+    const sum = mine.reduce((acc, r) => ({ stdout: acc.stdout + BUDGETS[r.key]!.stdout, stderr: acc.stderr + BUDGETS[r.key]!.stderr }), { stdout: 0, stderr: 0 });
+    const budget: Budget = { stdout: sum.stdout === 0 ? 0 : Math.ceil(sum.stdout * 1.25) + 512, stderr: sum.stderr };
+    const matchers = [...new Set(mine.map((r) => r.matcher === "Write|Edit" ? "Write|Edit" : undefined))];
+    for (const matcher of matchers) {
+      for (const actual of runRegistration({ ...launcher, matcher }, cwd)) {
+        expect(actual.status).toBe(0);
+        expect(budgetViolation(launcher.key, actual, budget)).toBeNull();
+      }
+    }
   });
 });
