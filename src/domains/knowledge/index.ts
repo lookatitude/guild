@@ -78,7 +78,39 @@ export {
   type ResolveGlossaryOptions,
 } from "./sources/wiki/glossary";
 export {
-  DECISION_SCHEMA, HARVEST_WRITER_ID, SCRUBBED_WRITER_BRAND, type WikiWriter, scrubbedWikiWriter, HarvestRefusal, assertScrubbedWriter, guardWikiWrite, assertThisCwdWiki, playbooksRoot, assertThisCwdPlaybook, FORBIDDEN_HARVEST_KEYS, type DecisionPage, renderDecisionPage, type HarvestInput, type NextNeed, type HarvestResult, harvestCasLockDir, harvestDecision, type PlaybookSpanLocation, locatePlaybookSpan, renderPlaybookSpan, type PlaybookSpanInput, type PlaybookSpanContext, type PlaybookSpanResult, replacePlaybookSpan, type PlaybookSpanPlan, planPlaybookSpan, applyPlaybookSpanPlan, locateAnchorOffset, type RevertBlock, type RevertResult, revertHarvest,
+  DECISION_SCHEMA,
+  HARVEST_WRITER_ID,
+  SCRUBBED_WRITER_BRAND,
+  type WikiWriter,
+  scrubbedWikiWriter,
+  HarvestRefusal,
+  assertScrubbedWriter,
+  guardWikiWrite,
+  assertThisCwdWiki,
+  playbooksRoot,
+  assertThisCwdPlaybook,
+  FORBIDDEN_HARVEST_KEYS,
+  type DecisionPage,
+  renderDecisionPage,
+  type HarvestInput,
+  type NextNeed,
+  type HarvestResult,
+  harvestCasLockDir,
+  harvestDecision,
+  type PlaybookSpanLocation,
+  locatePlaybookSpan,
+  renderPlaybookSpan,
+  type PlaybookSpanInput,
+  type PlaybookSpanContext,
+  type PlaybookSpanResult,
+  replacePlaybookSpan,
+  type PlaybookSpanPlan,
+  planPlaybookSpan,
+  applyPlaybookSpanPlan,
+  locateAnchorOffset,
+  type RevertBlock,
+  type RevertResult,
+  revertHarvest,
 } from "./write/harvest";
 export {
   findOp,
@@ -335,3 +367,12 @@ export {
   validateDependencyGraphV1,
   type ValidationResult,
 } from "./publish/dependency-graph-schema";
+export {
+  ingestSimilarity,
+} from "./write/ingest-similarity";
+export {
+  type KBManifest,
+  rollbackKB,
+  snapshotKB,
+  verifyAgainstSnapshot,
+} from "./sources/graph/kb-snapshot";

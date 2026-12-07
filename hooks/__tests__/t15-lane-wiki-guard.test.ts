@@ -15,7 +15,7 @@ import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
 
-import { bashWikiPath, bashWords, isWithin, resolvesUnderWiki } from "../lib/security/lane-wiki-guard";
+import { bashWikiPath, bashWords, isWithin, resolvesUnderWiki } from "../../src/domains/security/index";
 import { createGuildStorage } from "../../src/domains/state";
 import { harvestDecision } from "../../src/domains/knowledge";
 import { admitLane } from "../../tests/fixtures/admit-lane";

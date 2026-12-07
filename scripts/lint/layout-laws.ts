@@ -1048,10 +1048,8 @@ function writesWikiPath(root: string, rel: string): boolean {
 const GUILD_JOIN_ALLOWLIST = [
   // state storage: the ONLY code that may build a .guild path. Kept minimal on
   // purpose — every entry here is a file that provably needs the exemption today,
-  // never a directory added "in case". `scripts/lib/state/` is the live shim home
-  // for the GuildStorage entrypoints.
+  // never a directory added "in case".
   "src/domains/state/storage/",
-  "scripts/lib/state/",
   // storage-v2 / layout migration: must name the legacy shape in order to move it.
   // T12 folded `migrations` into the state domain, so the exemption is now the
   // migration files by name rather than a whole module directory.
@@ -1533,7 +1531,7 @@ function exportsNamed(root: string, rel: string, name: string): boolean {
 }
 
 /** The one file allowed to BE the layout bootstrap rather than call it. */
-const CANONICAL_ENSURE_STORAGE_LAYOUT = "scripts/lib/state/ensure-storage-layout.ts";
+const CANONICAL_ENSURE_STORAGE_LAYOUT = "src/domains/state/io/ensure-storage-layout.ts";
 
 /** fs read/stat APIs that constitute "performs the marker read". */
 const MARKER_READ_CALLS = [
@@ -1835,7 +1833,8 @@ function writeCapableEntries(ctx: Ctx): Array<{ kind: string; source: string }> 
   // There is NO string-literal prefilter: write-capability is decided on raw text by
   // the check itself, so a `.guild` path inside a comment keeps the file in scope.
   const ENTRY_ROOTS = [
-    "scripts/", "mcp-servers/", "src/runtime/", "runtime/", "hooks/", ".githooks/",
+    "scripts/", "mcp-servers/", "src/runtime/", "src/domains/state/io/", "runtime/", "hooks/",
+    ".githooks/",
   ];
   const excluded = (f: string) =>
     f.endsWith(".d.ts") ||
@@ -1865,7 +1864,8 @@ function writeCapableEntries(ctx: Ctx): Array<{ kind: string; source: string }> 
     const live = liveOf(f);
     const kind = live.startsWith("mcp-servers/") || live === MCP_BINARY_SOURCE ? "MCP binary"
       : live.startsWith(".githooks/") ? "git hook script"
-      : live.startsWith("src/runtime/") || live.startsWith("runtime/") ? "runtime graph entry"
+      : live.startsWith("src/runtime/") || live.startsWith("runtime/") ||
+          live.startsWith("src/domains/state/io/") ? "runtime graph entry"
       : live.startsWith("hooks/") ? (shell ? "hook script" : "hook module")
       : shell ? "scripts shell entrypoint"
       : "scripts CLI entrypoint";

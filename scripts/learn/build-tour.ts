@@ -14,7 +14,7 @@ import { guildPaths, parseCwd, parseFlag, hasFlag } from "./lib/paths";
 import { runGraphStage } from "./lib/publish";
 import { buildTourOrder } from "./lib/tour";
 import type { KnowledgeGraph } from "./lib/schema";
-import { ensureStorageLayout } from "../lib/state/ensure-storage-layout";
+import { ensureStorageLayout } from "../../src/domains/state/index";
 
 function main(): void {
   const argv = process.argv.slice(2);

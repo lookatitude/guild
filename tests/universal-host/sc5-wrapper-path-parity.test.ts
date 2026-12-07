@@ -20,6 +20,8 @@
  */
 
 import { describe, it, expect, beforeAll, afterAll } from "bun:test";
+// Loading src/adapters provides the kernel rung-env port planWrapperInvocation reads.
+import "../../src/adapters";
 import {
   CLAUDE_CAPABILITIES,
   CODEX_CAPABILITIES,
@@ -27,7 +29,7 @@ import {
 } from "../../src/domains/config/index";
 import { CONTRACT_VALIDATORS } from "../../src/domains/review";
 import { normalizeJson } from "../../scripts/lib/equivalence-contract";
-import { normalizeResult } from "../../scripts/lib/result-normalizer";
+import { normalizeResult } from "../../src/domains/review/index";
 import {
   planWrapperInvocation,
   renderLauncherScript,

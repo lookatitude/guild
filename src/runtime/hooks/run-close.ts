@@ -29,7 +29,7 @@ import {
   readHookBindingEnvelope,
   reopenRunBinding,
 } from "../../domains/lifecycle";
-import { readScalarField } from "../../../scripts/lib/frontmatter.js";
+import { readScalarField } from "../../domains/state/index.js";
 import { authorizeHookWrite } from "./hook-binding.js";
 import { durableGuildDir, withStableLock } from "../../domains/state";
 import {

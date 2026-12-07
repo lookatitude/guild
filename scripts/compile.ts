@@ -124,13 +124,13 @@ const RUNTIME_SCRIPT_IDS: Array<{ id: string; entry: string }> = [
   // slowest thing on the start path and the last tsx spawn a user could hit.
   { id: "write-host-capability", entry: "scripts/write-host-capability.ts" },
   // SessionStart marker read (KTD29).
-  { id: "ensure-storage-layout", entry: "scripts/lib/state/ensure-storage-layout.ts" },
+  { id: "ensure-storage-layout", entry: "src/domains/state/io/ensure-storage-layout.ts" },
   // `/guild:maintain gc` — scratch janitor + report-only durable sweep (U-STOR).
-  { id: "storage-gc", entry: "scripts/lib/state/storage-gc.ts" },
+  { id: "storage-gc", entry: "src/runtime/cli/storage-gc.ts" },
   // NOT a CLI. The cold half of the layout upgrade (U-UPG), required by a
   // non-analyzable specifier from `ensure-storage-layout.js` so the ≤50ms
   // SessionStart bundle carries the marker read and nothing else (KTD29).
-  { id: "upgrade-chain", entry: "scripts/lib/state/upgrade-chain.ts" },
+  { id: "upgrade-chain", entry: "src/runtime/cli/upgrade-chain.ts" },
   // Product-loop intake router, named by using-guild. Compiled here so T03 can
   // repoint the skill body at `node` without a second build.
   { id: "classify-intake", entry: "src/runtime/cli/classify-intake.ts" },
@@ -176,12 +176,12 @@ const RUNTIME_SCRIPT_IDS: Array<{ id: string; entry: string }> = [
   { id: "dashboard-launch", entry: "scripts/dashboard-launch.ts" },
   { id: "migrate-guild", entry: "scripts/dot-guild/migrate-guild.ts" },
   { id: "initiative-gate", entry: "src/runtime/cli/initiative-gate.ts" },
-  { id: "config-ui-metadata", entry: "scripts/lib/config-ui-metadata.ts" },
+  { id: "config-ui-metadata", entry: "src/domains/config/settings/config-ui-metadata.ts" },
   { id: "runstart-preflight", entry: "src/domains/lifecycle/runs/record/runstart-preflight.ts" },
   { id: "settings-resolver", entry: "src/domains/config/settings/settings-resolver.ts" },
   { id: "models-cmd", entry: "scripts/models-cmd.ts" },
   { id: "oq11-gate-check", entry: "src/runtime/cli/oq11-gate-check.ts" },
-  { id: "read-guild-config", entry: "scripts/read-guild-config.ts" },
+  { id: "read-guild-config", entry: "src/runtime/cli/read-guild-config.ts" },
   { id: "resume-lanes", entry: "src/runtime/cli/resume-lanes.ts" },
   { id: "team-decide", entry: "src/runtime/cli/team-decide.ts" },
   // T14 (KTD11/KTD28): every script a shipped surface spawns runs as compiled
@@ -206,10 +206,10 @@ const RUNTIME_SCRIPT_IDS: Array<{ id: string; entry: string }> = [
   { id: "guild-gate", entry: "src/runtime/cli/guild-gate.ts" },
   { id: "guild-run", entry: "src/runtime/cli/guild-run.ts" },
   { id: "ideation-min-build-cli", entry: "src/runtime/cli/ideation-min-build-cli.ts" },
-  { id: "ingest-similarity", entry: "scripts/lib/ingest-similarity.ts" },
+  { id: "ingest-similarity", entry: "src/runtime/cli/ingest-similarity.ts" },
   { id: "instantiate-template", entry: "src/runtime/cli/instantiate-template.ts" },
   { id: "k-stage-staleness", entry: "scripts/learn/k-stage-staleness.ts" },
-  { id: "kb-snapshot", entry: "scripts/lib/kb-snapshot.ts" },
+  { id: "kb-snapshot", entry: "src/runtime/cli/kb-snapshot.ts" },
   { id: "knowledge-links-builder", entry: "scripts/knowledge-links-builder.ts" },
   { id: "knowledge-links-traverse", entry: "scripts/knowledge-links-traverse.ts" },
   { id: "knowledge-orchestrator", entry: "scripts/learn/knowledge-orchestrator.ts" },
@@ -679,7 +679,7 @@ function sha256(text: string): string {
 
 /**
  * Run the freshly built binary's `--describe` and hash each description with the
- * same function PreToolUse uses (hooks/lib/security/mcp-hash-pin.ts hashDescription).
+ * same function PreToolUse uses (src/domains/security/mcp/mcp-hash-pin.ts hashDescription).
  * Keys are the bare tool name: the host prefix (`mcp__guild-memory__`,
  * `mcp__plugin_guild_guild-memory__`, …) varies by host and install shape, and the
  * bare names are unique across Guild's two servers.

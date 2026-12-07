@@ -7,7 +7,7 @@ const CLI = path.join(__dirname, "task-cell-team-result.ts");
 describe("task-cell-team-result CLI", () => {
   it("fails closed without the required run and station coordinates", () => {
     const result = spawnSync(process.execPath, ["-r", "tsx/cjs", CLI], {
-      cwd: path.join(__dirname),
+      cwd: path.join(__dirname, "..", "..", "..", "scripts"),
       encoding: "utf8",
     });
     expect(result.status).toBe(2);
@@ -20,7 +20,7 @@ describe("task-cell-team-result CLI", () => {
       "--run-id", "run-x",
       "--station", "deploy",
     ], {
-      cwd: path.join(__dirname),
+      cwd: path.join(__dirname, "..", "..", "..", "scripts"),
       encoding: "utf8",
     });
     expect(result.status).toBe(2);

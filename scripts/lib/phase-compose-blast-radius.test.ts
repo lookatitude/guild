@@ -328,7 +328,7 @@ describe("(D) C4 launcher slugFromTeamPath — both basenames the launcher may r
 
   it("the launcher imports slugFromTeamPath from the teams domain (not a stale local copy)", () => {
     const src = readConsumer("src/runtime/cli/agent-team-launcher.ts");
-    expect(src).toMatch(/import\s*\{[^}]*slugFromTeamPath[^}]*\}\s*from\s*["']\.\.\/src\/domains\/teams["']/);
+    expect(src).toMatch(/import\s*\{[^}]*slugFromTeamPath[^}]*\}\s*from\s*["']\.\.\/\.\.\/domains\/teams["']/);
   });
 });
 

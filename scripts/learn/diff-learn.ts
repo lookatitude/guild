@@ -16,7 +16,7 @@ import * as path from "path";
 import { guildPaths, parseCwd, parseFlag, hasFlag, writeJson, readJson, SCHEMA } from "./lib/paths";
 import { changedFiles, headSha } from "./lib/git";
 import type { KnowledgeGraph } from "./lib/schema";
-import { ensureStorageLayout } from "../lib/state/ensure-storage-layout";
+import { ensureStorageLayout } from "../../src/domains/state/index";
 import { resolveCurrentRun } from "../../src/domains/lifecycle";
 
 function resolveRunId(cwd: string, argv: string[]): string {

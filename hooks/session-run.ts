@@ -36,7 +36,7 @@
 
 import { defineHook, hookExit, currentHookSessionKey } from "./lib/hook-io.js";
 import { readHookStdin } from "./lib/hook-io.js";
-import { resolveGuildRoot } from "./lib/guild-root.js";
+import { resolveGuildRoot } from "../src/domains/state/index.js";
 import { defaultResolveHost, startReservedRun } from "../src/runtime/hooks/run-trace.js";
 import {
   buildIntakeBlock,

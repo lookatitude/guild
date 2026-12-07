@@ -27,17 +27,18 @@ import { defineHook, hookExit } from "./lib/hook-io.js";
 import * as fs from "node:fs";
 import * as path from "node:path";
 
-import { resolveGuildRoot } from "./lib/guild-root.js";
-import { readScalarField } from "../scripts/lib/frontmatter";
-import type { SidecarMatchKey, ToolCallEvent, ToolCallTool } from "./lib/v1.4/log-jsonl.js";
-import type * as LogJsonl from "./lib/v1.4/log-jsonl.js";
+import { resolveGuildRoot } from "../src/domains/state/index.js";
+import { readScalarField } from "../src/domains/state/index";
+import type { ToolCallEvent, ToolCallTool } from "../src/domains/lifecycle/index.js";
+import type { SidecarMatchKey } from "../src/domains/telemetry/index.js";
+import type * as LogJsonl from "../src/domains/lifecycle/index.js";
 import { isSafeLaneId, isSafeRunId } from "../src/domains/kernel";
 // guild.trace_event.v2 additive fields (D-OBS-1/6). Bound BY POINTER — see
 // lib/trace-v2.ts header + contract-map §B-post.
 import type { TraceTokens } from "../src/domains/telemetry/index.js";
 import type * as TraceV2 from "../src/domains/telemetry/index.js";
-import { resolveDispatchAttribution } from "./lib/dispatch-attribution.js";
-import { resolveLaneAttribution } from "./lib/lane-attribution.js";
+import { resolveDispatchAttribution } from "../src/domains/dispatch/index.js";
+import { resolveLaneAttribution } from "../src/domains/telemetry/capture/lane-attribution.js";
 // HK-06: durable-surface (wiki/review/handoffs/provenance) PostToolUse scrub-in-place (D-SECRETS).
 import {
   scrubbedWrite,
@@ -65,7 +66,7 @@ import { applySecretsPolicy, resolveTelemetryField } from "../src/domains/securi
 import type * as HeartbeatWrite from "../src/runtime/hooks/heartbeat-write.js";
 // T10 (KTD23/R45): a hook is a write-capable entry, so it runs the layout
 // bootstrap itself. Fail-open wrapper over the canonical implementation.
-import { ensureStorageLayout } from "./lib/ensure-layout.js";
+import { ensureStorageLayout } from "../src/runtime/hooks/ensure-layout.js";
 // T10 (R36/KTD28/KTD30): the `verify.after_edit` adapter rung — native |
 // wrapped | skip-recorded. Green is 0 tokens; a skip is a RECORDED loss.
 import {
@@ -97,7 +98,7 @@ import type * as LifecycleApi from "../src/domains/lifecycle";
 // Lazy: the after-edit check child starts before these load, so their module
 // graphs (lifecycle above all) initialize while the child runs (KTD29, 250ms).
 /* eslint-disable @typescript-eslint/no-require-imports */
-const logJsonl = (): typeof LogJsonl => require("./lib/v1.4/log-jsonl.js") as typeof LogJsonl;
+const logJsonl = (): typeof LogJsonl => require("../src/domains/lifecycle/index.js") as typeof LogJsonl;
 const compaction = (): typeof CompactionRehydrate =>
   require("../src/runtime/hooks/compaction-rehydrate.js") as typeof CompactionRehydrate;
 const telemetry = (): typeof TelemetryApi => require("../src/domains/telemetry/index.js") as typeof TelemetryApi;
@@ -816,7 +817,7 @@ async function postToolUse(defer: (p: Promise<void>) => void): Promise<void> {
   // crashed earlier dispatches as `status: "err"` events. Architect
   // contract: every PostToolUse invocation runs this sweep.
   try {
-    const sweep = logJsonl().sweepOrphanedSidecarFull(runDir);
+    const sweep = telemetry().sweepOrphanedSidecarFull(runDir);
     for (const ev of sweep.events) {
       try {
         logJsonl().appendEvent(runDir, ev);
@@ -855,7 +856,7 @@ async function postToolUse(defer: (p: Promise<void>) => void): Promise<void> {
 
   let event: ToolCallEvent;
   try {
-    const pre = logJsonl().consumeSidecarPre(runDir, matchKey);
+    const pre = telemetry().consumeSidecarPre(runDir, matchKey);
     if (pre === null) {
       // POST-without-PRE: per audit lines 133-135, this is an
       // *observability gap*, not a pairing error. Emit with
@@ -864,7 +865,7 @@ async function postToolUse(defer: (p: Promise<void>) => void): Promise<void> {
       // from the orphan-sweep path (PRE-without-POST > 5 min, status="err").
       // The duration_ms from Claude Code's hook payload, when present,
       // becomes latency_ms_override so we still get a usable timing.
-      event = logJsonl().buildToolCallFromPostOnly({
+      event = telemetry().buildToolCallFromPostOnly({
         ts_post: tsPost,
         run_id: runId,
         tool: toolName,
@@ -882,7 +883,7 @@ async function postToolUse(defer: (p: Promise<void>) => void): Promise<void> {
       // failed tool_response stays a failure.
       if (isOk(payload) === "err") event.status = "err";
     } else {
-      event = logJsonl().buildToolCallFromPair(pre, {
+      event = telemetry().buildToolCallFromPair(pre, {
         ts_post: tsPost,
         run_id: runId,
         status: isOk(payload),

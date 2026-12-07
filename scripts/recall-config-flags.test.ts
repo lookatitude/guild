@@ -11,7 +11,7 @@ import * as os from "node:os";
 import * as path from "node:path";
 
 import { resolveSettings } from "../src/domains/config/index";
-import { DEFAULTS } from "./read-guild-config";
+import { DEFAULTS } from "../src/domains/config";
 
 function mkRepo(settings?: unknown): string {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "guild-flags-"));

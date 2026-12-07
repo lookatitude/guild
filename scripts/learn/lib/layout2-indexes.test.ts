@@ -11,7 +11,7 @@ import * as path from "path";
 import { execFileSync } from "child_process";
 
 import { guildRootId, knowledgeIndexReadPath, knowledgeIndexesDir } from "../../../src/domains/state";
-import { ensureStorageLayout } from "../../lib/state/ensure-storage-layout";
+import { ensureStorageLayout } from "../../../src/domains/state/index";
 import { assertNotLegacyIndexTarget, guildPaths } from "./paths";
 import { readLearnBase, runGraphStage } from "./publish";
 import { writeKnowledgeLinks } from "../write-knowledge-links";

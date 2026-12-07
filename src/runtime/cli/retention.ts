@@ -4,9 +4,8 @@
  * The sweep lives in src/domains/lifecycle/runs/lifetime/retention.ts.
  */
 import * as path from "path";
-import { durableGuildDir, resolveGuildRoot } from "../../domains/state";
+import { durableGuildDir, ensureStorageLayout, resolveGuildRoot } from "../../domains/state";
 import { sweepExpiredRuns } from "../../domains/lifecycle";
-import { ensureStorageLayout } from "../../../scripts/lib/state/ensure-storage-layout";
 
 export function runRetentionCli(argv: string[] = process.argv.slice(2)): void {
   ensureStorageLayout(process.cwd(), { detectOnly: true });

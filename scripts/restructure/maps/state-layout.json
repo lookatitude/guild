@@ -1,0 +1,11 @@
+{
+  "domain": "state",
+  "moves": [
+    { "from": "scripts/lib/state/ensure-storage-layout.ts", "to": "src/domains/state/storage/ensure-storage-layout.ts" },
+    { "from": "scripts/lib/state/upgrade-chain.ts", "to": "src/runtime/cli/upgrade-chain.ts" },
+    { "from": "scripts/lib/state/storage-gc.ts", "to": "src/runtime/cli/storage-gc.ts" },
+    { "from": "scripts/lib/state/layout-upgrade.test.ts", "to": "tests/state/layout-upgrade.test.ts" },
+    { "from": "scripts/lib/state/storage-api.test.ts", "to": "tests/state/storage-api.test.ts" },
+    { "from": "hooks/lib/ensure-layout.ts", "to": "src/runtime/hooks/ensure-layout.ts" }
+  ]
+}

@@ -113,15 +113,15 @@ import * as path from "node:path";
 import { loadRunState } from "../../domains/lifecycle/index.js";
 import { readAllEvents, ORPHAN_RESULT_EXCERPT } from "../../domains/telemetry";
 import { safeIdent } from "./reanchor.js";
-import { isWorkerInvocation } from "../../../hooks/lib/lane-attribution.js";
+import { isWorkerInvocation } from "../../domains/telemetry/capture/lane-attribution.js";
 import { validateRunId } from "../../domains/lifecycle";
 // rf-wi-01 (v23x-deferred-followups G1): the canonical `defaults.lean_lead.*` default
-// values (single source of truth — scripts/lib/config-schema.ts CONFIG_SCHEMA derives
+// values (single source of truth — src/domains/config/settings/config-schema.ts CONFIG_SCHEMA derives
 // from this SAME tree), so this guard's fallback can never drift from what
 // `config validate/resolve/show` report as the documented default. Pure data, zero
 // internal deps (config-defaults.ts's own contract) — safe to bundle into hooks/dist/.
 import { DEFAULTS as CONFIG_DEFAULTS } from "../../domains/config/index.js";
-import { runDirOverride } from "../../../hooks/lib/run-dir-override.js";
+import { runDirOverride } from "../../domains/state/index.js";
 import { durableGuildDir, guardRunWrite } from "../../domains/state";
 
 /** Stable marker string — pinned by tests and the dist-grep rail. */

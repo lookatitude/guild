@@ -40,7 +40,7 @@ import {
   type RunLearningFinding,
 } from "./lib/run-learning-classifier";
 import { durableGuildDir } from "../src/domains/state";
-import { ensureStorageLayout } from "./lib/state/ensure-storage-layout";
+import { ensureStorageLayout } from "../src/domains/state/index";
 
 export const TRIAGE_SCHEMA = "guild.feedback_triage.v1";
 export const FILED_SCHEMA = "guild.feedback_filed.v1";

@@ -55,7 +55,7 @@ import {
   KNOWLEDGE_LINKS_SCHEMA_VERSION,
 } from "./learn/lib/knowledge-links-io";
 import { durableGuildDir } from "../src/domains/state";
-import { ensureStorageLayout } from "./lib/state/ensure-storage-layout";
+import { ensureStorageLayout } from "../src/domains/state/index";
 
 /** Closed edge-type set — continuous-knowledge-and-learning-loop.md §"CR-A #2". */
 export const CLOSED_EDGE_TYPES: ReadonlySet<string> = sealSet([

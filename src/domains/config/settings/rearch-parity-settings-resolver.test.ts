@@ -167,7 +167,6 @@ describe("settings-resolver shim — parity after W3 split", () => {
   // This asserts the full DEFAULTS object is DEFINED in the config domain and the core CLI
   // imports it through the config index instead of redeclaring it.
   it("DEFAULTS is single-sourced in the config domain; legacy readers do not redeclare it", () => {
-    const readScripts = (rel: string) => fs.readFileSync(path.join(__dirname, "../../../../scripts", rel), "utf8");
     const readRepo = (rel: string) => fs.readFileSync(path.join(__dirname, "../../../..", rel), "utf8");
     const module = readRepo("src/domains/config/settings/config-defaults.ts");
     const settingsReader = readRepo("src/domains/config/settings/settings-reader.ts");
@@ -175,9 +174,9 @@ describe("settings-resolver shim — parity after W3 split", () => {
     expect(module).toMatch(/importanceGate/);
     expect(settingsReader).toMatch(/from\s+["']\.\/config-defaults["']/);
     expect(settingsReader).not.toMatch(/(?:const|let)\s+DEFAULTS\s*(?::[^=]+)?=\s*\{[\s\S]*?compositeRecall/);
-    for (const core of ["lib/core/config-cli.ts"]) {
-      const src = readScripts(core);
-      expect(src).toMatch(/from\s+["'](?:\.\.\/)+src\/domains\/config\/index["']/); // imports canonical DEFAULTS
+    for (const core of ["src/domains/config/settings/config-cli.ts"]) {
+      const src = readRepo(core);
+      expect(src).toMatch(/from\s+["']\.\/config-defaults["']/); // imports canonical DEFAULTS
       // and does NOT re-declare a full DEFAULTS object literal of its own
       expect(src).not.toMatch(/(?:const|let)\s+DEFAULTS\s*(?::[^=]+)?=\s*\{[\s\S]*?compositeRecall/);
     }

@@ -23,6 +23,7 @@ const AGENTS_TREE_REF = [
   /\.guild[\\/]agents/,
   // The storage constant spelling (R5): `${GUILD_DIR_NAME}/agents`.
   /\$\{GUILD_DIR_NAME\}[\\/]agents/,
+  /GUILD_DIR_NAME\s*\+\s*["'`][\\/]agents/,
   /["'`]\.guild["'`]\s*,\s*["'`]agents["'`]/,
   /definition\(\s*["'`]agents["'`]/,
   /\bguild\w*\s*,\s*["'`]agents["'`]/i,
@@ -38,7 +39,7 @@ const NON_CREATING_WRITERS: Record<string, string> = {
   "src/domains/lifecycle/stack/stack-operations.ts": "reads .guild/agents only to list the read-only component collection; its writes are its operation journal and config/P05 apply targets, and the facade refuses profile create/overwrite/move (tests/e00/e00-stack-profile-boundary-ta.test.ts)",
   "src/domains/state/migrations/upgrade-steps.ts": "deletes the DERIVED agents/registry.yaml; never writes a profile",
   "src/domains/state/migrations/upgrade-runner.ts": "reads profiles to prove the upgrade left them byte-identical",
-  "scripts/lib/capability/profile-emit.ts": "hashes the agents tree before/after Learn; its writes are the capability profile",
+  "src/domains/config/capability/profile-emit.ts": "hashes the agents tree before/after Learn; its writes are the capability profile",
 };
 
 function stripComments(text: string): string {

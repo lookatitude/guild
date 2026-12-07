@@ -56,7 +56,7 @@ import { defineHook, hookExit, kernelStdin } from "../lib/hook-io.js";
 import * as fs from "fs";
 import * as path from "path";
 import * as readline from "readline";
-import { resolveGuildRoot } from "../lib/guild-root.js";
+import { resolveGuildRoot } from "../../src/domains/state/index.js";
 import { resolveRunIdForTrace } from "../../src/runtime/hooks/run-trace.js";
 import { makeCanonicalRunId } from "../../src/domains/lifecycle";
 import { validateHandoffV2, extractHandoffEnvelope } from "../../src/domains/review/index.js";
@@ -66,7 +66,7 @@ import {
   resolveLaneTier,
   Liveness,
 } from "../../src/domains/lifecycle/index.js";
-import { emitBusEvent } from "../lib/bus-emit.js";
+import { emitBusEvent } from "../../src/domains/dispatch/index.js";
 // T3b rework F3: the idle BUS EVENT is a runtime write and requires the
 // verified caller-presented binding envelope (GUILD_RUN_ID +
 // GUILD_RUN_BINDING_REF); receipt/liveness READS + the stdout nudge stay
@@ -81,7 +81,7 @@ import {
   type RunAcceptance,
 } from "../../src/domains/dispatch/index.js";
 // T10 (KTD23/R45): the layout bootstrap, fail-open wrapper for hook entries.
-import { ensureStorageLayout } from "../lib/ensure-layout.js";
+import { ensureStorageLayout } from "../../src/runtime/hooks/ensure-layout.js";
 import { durableGuildDir } from "../../src/domains/state";
 
 // ── Types ──────────────────────────────────────────────────────────────────

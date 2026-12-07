@@ -274,8 +274,8 @@ export const PLUGIN_ROOT = path.resolve(__dirname, "../..");
  *        REACHABLE: registered in plugin.json `agents[]` (the host's dispatch
  *        surface), carried in `guild.inventory.json`, named as the executor by
  *        `skills/knowledge/learn-graph/SKILL.md`, and bound to
- *        `scripts/lib/capability/context-manager-contract.ts` by the F5 suite
- *        (`scripts/lib/capability/context-manager-contract.test.ts` asserts the
+ *        `src/domains/config/capability/context-manager-contract.ts` by the F5 suite
+ *        (`src/domains/config/capability/context-manager-contract.test.ts` asserts the
  *        frontmatter `tools:`/`name:`/`model:` ARE the contract's values).
  *        `check-roster-consistency` green.
  *   The `.claude-plugin/**` FILE SET is UNCHANGED (still exactly the two
@@ -801,10 +801,13 @@ export const RATIFIED_TREES: Readonly<Record<string, string>> = Object.freeze({
   // Re-ratified 2026-12-06 (3.4 evolve move): evolve, plan and the explore/define chapters
   // name the src/domains/evolve subfolders, src/domains/lifecycle/documents and src/runtime/cli.
   // ANTI-VACUITY: check-surface-pins and SC-W3-6(B) were RED against the prior pin.
-  // Re-ratified 2026-12-06 (3.4 teams move): team-compose, execute-plan, plan, quality and
-  // operations name the src/domains/teams and src/runtime/cli paths.
+  // Re-ratified 2026-12-06 (3.4 residue move merged over the teams move): skill references
+  // name the teams, config, security and runtime/cli homes of the moved files.
   // ANTI-VACUITY: check-surface-pins and SC-W3-6(B) were RED against the prior pin.
-  skills: "309167554bc175968b472a93e77d36a64ac16378",
+  // Re-ratified 2026-12-06 (3.4 dispatch move, over the residue merge): execute-plan and
+  // team-compose name the src/domains/dispatch, kernel/ports and runtime/cli paths.
+  // ANTI-VACUITY: check-surface-pins and SC-W3-6(B) were RED against the prior pin.
+  skills: "0ab883dcfbe03ca4414da9f5e156a480aa3c6572",
 });
 
 /** Version-stripped content hashes for the two release-tolerant manifests. */

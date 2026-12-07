@@ -31,25 +31,6 @@ export {
   validateAdapterRungRow,
 } from "./backends/adapter-rungs";
 export {
-  ADOPTION_MANIFEST_SCHEMA,
-  ADOPTION_REASONS,
-  ADOPTION_RESOLUTIONS,
-  type AdoptionEntry,
-  type AdoptionManifestV1,
-  type AdoptionReason,
-  LEGACY_HOMES,
-  type LegacyHome,
-  type LegacyLocator,
-  entryDigest,
-  manifestCommitment,
-  resolveCurrentDefinitionRef,
-  resolveHistorical,
-  validateAdoptionEntry,
-  validateAdoptionManifestV1,
-  validateLegacyLocator,
-  verifyAgainstTip,
-} from "./backends/adoption-manifest";
-export {
   ASSIGNMENT_BINDING_CONTRACT,
   type AssignmentBindingBlock,
   type AssignmentBindingResult,
@@ -60,12 +41,6 @@ export {
   cmuxLaneStatusKey,
   terminateCmuxSurface,
 } from "./backends/cmux-backend";
-export {
-  REMOTE_ORPHAN_EVENT,
-  REMOTE_ORPHAN_SCHEMA,
-  REMOTE_ORPHAN_SINK_RELPATH,
-  emitRemoteOrphan,
-} from "./backends/emit-remote-orphan";
 export {
   type HostExecutionRuntimeOpts,
   TeamDispatchExecutionTransport,
@@ -162,10 +137,6 @@ export {
   recordingObservationSink,
 } from "./backends/execution-transport-support";
 export {
-  FEDERATION_DEFINITION_MANIFEST_REF_SCHEMA,
-  validateFederationDefinitionManifestRefV1,
-} from "./backends/federation-definition-manifest-ref";
-export {
   type WrapperPlan,
   type WrapperRequest,
   planWrapperInvocation,
@@ -177,7 +148,6 @@ export {
 } from "./backends/host-headless-argv";
 export {
   InProcessTeamBackend,
-  SerialBackend,
   composeInProcessDispatch,
 } from "./backends/inprocess-backend";
 export {
@@ -196,15 +166,6 @@ export {
   parseCliArgs,
 } from "./backends/pane-dispatch-trace";
 export {
-  DEFINITION_KINDS,
-  type DefinitionLayer,
-  PROJECT_DEFINITION_REF_SCHEMA,
-  type ProjectDefinitionRefV1,
-  REF_VERIFICATION_FAILURES,
-  validateProjectDefinitionRefV1,
-} from "./backends/project-definition-ref";
-export {
-  MockTransport,
   RemoteTeamBackend,
   SshRemoteTransport,
 } from "./backends/remote-backend";
@@ -270,12 +231,10 @@ export {
   composeTmuxCommands,
   isPaneAlive,
   livePaneIds,
-  paneCommand,
   probeTmuxAvailable,
   resolveCodexTeamLaunchArgs,
   shellQuote,
   terminatePane,
-  wrapLoginShell,
 } from "./backends/tmux-backend-support";
 export {
   PANE_IDENTITY_SCHEMA,
@@ -594,3 +553,62 @@ export {
   recordToolRunClaim,
   resolveAssignmentAuthority,
 } from "./taskcell/worker-authority";
+
+// Hook-side dispatch helpers (moved from hooks/lib).
+export {
+  emitBusEvent,
+} from "./communication/bus-emit";
+export {
+  type NoticeRefusal,
+  type PackageIdentity,
+  checkUnboundLayout,
+  receiptIsSecretClean,
+  writeExclusiveNotice,
+} from "./communication/task-completed-notice";
+export {
+  describeViolation,
+  dispatchViolations,
+  resolveDispatchAttribution,
+} from "./communication/dispatch-attribution";
+export {
+  AUTO_AGENT_MODE,
+  BACKEND_DEGRADATION_EVENT,
+  BLOCK_UNMARKED_ENV,
+  DEFAULT_BLOCK_UNMARKED_LANES,
+  PRODUCER_MARKER_ENV,
+  type RunIdSource,
+  TEAM_AGENT_MODE,
+  appendBackendDegradationEvent,
+  buildAllowMessage,
+  buildBackendDegradationEvent,
+  buildDenyMessage,
+  classifyLaneEvidence,
+  dispatchAssertsRunId,
+  hasProducerMarker,
+  hasStructuredCarrier,
+  isBlockUnmarkedEngaged,
+  isGuildLaneDispatch,
+  isLeadProcess,
+  isOverrideEngaged,
+  isRunFresh,
+  readRunSettingsSnapshot,
+  readSnapshotBlockUnmarkedLanes,
+  resolveBackendDegradation,
+  resolveBlockUnmarkedFromSnapshot,
+  resolveBlockUnmarkedLanes,
+  resolveTeamSubstrate,
+} from "./backends/backend-degradation";
+export {
+  CLAUDE_TIER_FALLBACK,
+  TIER_DISPATCH_EVENT,
+  appendTierDispatchEvent,
+  buildDenyMessage as buildTierDenyMessage,
+  buildRecordMessage as buildTierRecordMessage,
+  buildTierDispatchEvent,
+  isUntieredOverrideEngaged,
+  readConfiguredTierModels,
+  resolveTierDispatch,
+} from "./backends/tier-dispatch";
+export {
+  inlineSpecialistIdentity,
+} from "./backends/inline-specialist-identity";

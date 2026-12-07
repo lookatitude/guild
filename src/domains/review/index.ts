@@ -108,3 +108,8 @@ export {
   QUALITY_GATE_SKILL_ID,
   type QualitySkillId,
 } from "./quality/quality-catalog";
+export {
+  type BoundedRepairResult,
+  normalizeResult,
+  normalizeWithRepair,
+} from "./receipts/result-normalizer";

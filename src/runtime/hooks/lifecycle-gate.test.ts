@@ -23,8 +23,9 @@ import * as path from "path";
 import { spawnSync } from "child_process";
 
 import { upsertLane } from "../../domains/lifecycle";
-import { appendEvent, ORPHAN_RESULT_EXCERPT } from "../../../hooks/lib/v1.4/log-jsonl";
-import type { JsonlEvent, ToolCallEvent } from "../../../hooks/lib/v1.4/log-jsonl";
+import { appendEvent } from "../../domains/lifecycle/index.js";
+import { ORPHAN_RESULT_EXCERPT } from "../../domains/telemetry/index.js";
+import type { JsonlEvent, ToolCallEvent } from "../../domains/lifecycle/index.js";
 import {
   CLOSE_GATE_MARKER,
   ENV_OVERRIDE_VAR,

@@ -68,7 +68,7 @@ import {
 import { proposalHashOf, writeProposal, type TeamProposalV2 } from "../../domains/teams/index";
 import type { TeamScheduleV1 } from "../../domains/teams/index";
 import { recordDecision, writeDecision, type TeamDecisionV1 } from "../../domains/teams/index";
-import { ensureStorageLayout } from "../../../scripts/lib/state/ensure-storage-layout";
+import { ensureStorageLayout } from "../../domains/state";
 import { COMPONENT_DEFINITION_SEGMENT, loadComponentRegistry, loadPhaseCompositionInputs, phaseBinding, recordTeamApproval, type WorkflowClass } from "../../domains/lifecycle";
 import { checkContained, isRefused } from "../../domains/kernel";
 import { createGuildStorage } from "../../domains/state";

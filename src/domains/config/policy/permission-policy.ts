@@ -6,7 +6,7 @@
  * INVARIANT, and the 4 safety rails — built on the L0 contract and the L3 wrapper.
  *
  * Contract authority (SoT — consumed, NEVER re-spelled):
- *   scripts/lib/permission-policy-schema.ts (P1-L0) — the model + predicates:
+ *   src/domains/security/policy/permission-policy-schema.ts (P1-L0) — the model + predicates:
  *     resolveBaselineGolden / gateRequired / gatesPermittedToSkip /
  *     evaluateSafetyRails / ALWAYS_ASK_HARD_SET.  (C2 baseline golden.)
  *   src/domains/dispatch/backends/guild-run-wrapper.ts (P1-L3) — resolveLaunchMode (AC20 minimum-loss
@@ -42,7 +42,7 @@
  *
  * PURITY: pure resolvers (no I/O, no clock, never throw), plus ONE best-effort
  * config reader (`readRuntimePermissionConfig`) that never throws — same discipline
- * as src/domains/security/policy/config.ts. The CLI lives in scripts/permission-policy.ts.
+ * as src/domains/security/policy/config.ts. The CLI lives in src/runtime/cli/permission-policy.ts.
  *
  * Owned by hook-engineer (P1-L10).
  */
@@ -69,7 +69,7 @@ import {
   GATE_TYPES,
   ALWAYS_ASK_HARD_SET,
   HOST_MODES,
-} from "../../../../scripts/lib/permission-policy-schema";
+} from "../../security/index";
 
 import {
   resolveLaunchMode,
@@ -121,10 +121,10 @@ export interface RuntimePermissionConfig {
 }
 
 /** The baseline default — byte-identical inputs to the L0 BASELINE_DEFAULT_CONFIG. */
-export const RUNTIME_DEFAULT_CONFIG: RuntimePermissionConfig = {
-  auto_approve: [],
-  bypass_permissions_policy: "audit",
-};
+export const RUNTIME_DEFAULT_CONFIG: RuntimePermissionConfig = Object.freeze({
+  auto_approve: Object.freeze([]) as unknown as string[],
+  bypass_permissions_policy: "audit" as const,
+});
 
 // ---------------------------------------------------------------------------
 // auto_approve token vocabulary → phase migration (F2)
@@ -377,7 +377,7 @@ export function resolveEffectivePolicy(opts: {
  * effects" contract.
  *
  * rf-wi-01 (G1): `host_mode` is a registered key in the canonical closed config
- * schema (scripts/lib/core/config-cli.ts GuildSettings.host_mode + scripts/lib/
+ * schema (src/domains/config/settings/config-cli.ts GuildSettings.host_mode + scripts/lib/
  * config-schema.ts CONFIG_SCHEMA, derived from config-defaults.ts DEFAULTS —
  * top-level, NOT under `security.`; the #54 lane reverted an ad-hoc
  * `security.host_mode` key for bypassing this schema). A resolved `host_mode`

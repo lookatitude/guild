@@ -40,7 +40,7 @@ import {
 } from "../../src/domains/evolve";
 // Shared js-yaml frontmatter parser (OD-3 compliant) — assert the absence of a
 // top-level field by parsing, not a hand-rolled line-anchored key regex.
-import { parseYaml } from "../../scripts/lib/frontmatter";
+import { parseYaml } from "../../src/domains/state/index";
 
 const SCRIPT = path.resolve(__dirname, "../emit-learning-checkpoint.ts");
 

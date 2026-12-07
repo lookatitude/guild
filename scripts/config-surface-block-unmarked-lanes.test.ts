@@ -27,8 +27,8 @@ import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
 
-import { CONFIG_SCHEMA, getFieldSpec, isSecuritySensitiveKey } from "./lib/config-schema";
-import { CONFIG_UI_METADATA } from "./lib/config-ui-metadata";
+import { CONFIG_SCHEMA, getFieldSpec, isSecuritySensitiveKey } from "../src/domains/config/index";
+import { CONFIG_UI_METADATA } from "../src/domains/config/index";
 import { DEFAULTS } from "../src/domains/config/index";
 import { validateDefaults } from "../src/domains/config";
 

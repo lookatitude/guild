@@ -7,7 +7,7 @@
  * GitHub action without an explicit operator approval receipt.
  */
 
-import { redactRunString, type RunExportPolicy } from "./sanitized-run-export";
+import { redactRunString, type RunExportPolicy } from "../../src/domains/security/index";
 
 export const RUN_LEARNING_CLASSIFIER_SCHEMA = "guild.run_learning_classification.v1";
 export const GITHUB_ISSUE_DRAFT_SCHEMA = "guild.github_issue_draft.v1";

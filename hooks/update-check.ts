@@ -39,7 +39,7 @@ import {
   RECEIPT_SCHEMA,
 } from "../scripts/lib/update-check";
 import { durableGuildDir } from "../src/domains/state";
-import { ensureStorageLayout } from "../scripts/lib/state/ensure-storage-layout";
+import { ensureStorageLayout } from "../src/domains/state/index";
 import { HOOK_HOST_REGISTRY_ID, isHookHost } from "../src/runtime/hooks/hosts";
 
 function readUpdateConfig(cwd: string): { mode: UpdateMode; cadenceHours: number } {

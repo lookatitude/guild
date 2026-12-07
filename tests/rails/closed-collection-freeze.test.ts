@@ -1357,7 +1357,7 @@ describe("closed collections — the exploits, demonstrated against this branch"
     // index-exports-only runtime half could not see them.
     // eslint-disable-next-line @typescript-eslint/no-var-requires
     const config = require(
-      path.join(REPO, "src", "domains", "config", "init-scaffold-manifest.ts"),
+      path.join(REPO, "src", "domains", "state", "storage", "init-scaffold-manifest.ts"),
     ) as {
       singleProject: readonly { path: string }[];
       repairRequired: readonly { path: string }[];
@@ -1374,21 +1374,21 @@ describe("closed collections — the exploits, demonstrated against this branch"
 
   it("a terminal task-cell state cannot be reopened", () => {
     // eslint-disable-next-line @typescript-eslint/no-var-requires
-    const dispatch = require(path.join(REPO, "src", "domains", "dispatch", "index.ts")) as {
+    const kernel = require(path.join(REPO, "src", "domains", "kernel", "index.ts")) as {
       LEGAL_TRANSITIONS: Readonly<Record<string, readonly string[]>>;
     };
-    expect(dispatch.LEGAL_TRANSITIONS.terminated).toEqual([]);
+    expect(kernel.LEGAL_TRANSITIONS.terminated).toEqual([]);
     // (a) the transition LIST cannot grow
     expect(() => {
-      (dispatch.LEGAL_TRANSITIONS.terminated as string[]).push("running");
+      (kernel.LEGAL_TRANSITIONS.terminated as string[]).push("running");
     }).toThrow(TypeError);
     // (b) and the RECORD cannot be re-pointed at a different list. Freezing every list
     // while leaving the record writable left `LEGAL_TRANSITIONS.terminated = ["running"]`
     // wide open, with the state machine reopened and every rail still green.
     expect(() => {
-      (dispatch.LEGAL_TRANSITIONS as Record<string, readonly string[]>).terminated = Object.freeze(["running"]);
+      (kernel.LEGAL_TRANSITIONS as Record<string, readonly string[]>).terminated = Object.freeze(["running"]);
     }).toThrow(TypeError);
-    expect(dispatch.LEGAL_TRANSITIONS.terminated).toEqual([]);
+    expect(kernel.LEGAL_TRANSITIONS.terminated).toEqual([]);
   });
 
   it("the shipped secrets policy cannot be emptied", () => {

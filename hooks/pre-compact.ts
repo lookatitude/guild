@@ -67,11 +67,11 @@
 import { defineHook, hookExit, kernelStdin } from "./lib/hook-io.js";
 import * as path from "node:path";
 
-import { resolveGuildRoot } from "./lib/guild-root.js";
+import { resolveGuildRoot } from "../src/domains/state/index.js";
 import { buildCompactSummaryInstructions } from "../src/runtime/hooks/reanchor.js";
 // T10 (KTD23/R45): a hook is a write-capable entry — it runs the layout
 // bootstrap itself. Fail-open wrapper over the canonical implementation.
-import { ensureStorageLayout } from "./lib/ensure-layout.js";
+import { ensureStorageLayout } from "../src/runtime/hooks/ensure-layout.js";
 // T10 (KTD26/KTD28/R42/R46): the `compaction` adapter rung. Rehydrate reads
 // DISK ONLY — its signature has no transcript or summary parameter.
 import {
@@ -82,11 +82,11 @@ import {
   snapshotIsEmpty,
   writeRehydrateHeartbeat,
 } from "../src/runtime/hooks/compaction-rehydrate.js";
-import { appendEvent, type HookEvent } from "./lib/v1.4/log-jsonl.js";
+import { appendEvent, type HookEvent } from "../src/domains/lifecycle/index.js";
 // guild.trace_event.v2 additive fields (D-OBS-1/6). Bound BY POINTER — see
 // lib/trace-v2.ts header. Hook events are not LLM calls → no tokens.
 import { resolveTraceV2Fields } from "../src/domains/telemetry/index.js";
-import { resolveLaneAttribution } from "./lib/lane-attribution.js";
+import { resolveLaneAttribution } from "../src/domains/telemetry/index.js";
 import { durableGuildDir } from "../src/domains/state";
 
 interface PreCompactPayload {

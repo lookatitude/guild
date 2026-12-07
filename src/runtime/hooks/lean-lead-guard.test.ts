@@ -23,8 +23,9 @@ import * as path from "path";
 import { execFileSync, spawnSync } from "child_process";
 
 import { upsertLane } from "../../domains/lifecycle";
-import { appendEvent, ORPHAN_RESULT_EXCERPT, appendSidecarPre } from "../../../hooks/lib/v1.4/log-jsonl";
-import type { ToolCallEvent, HookEvent } from "../../../hooks/lib/v1.4/log-jsonl";
+import { appendEvent } from "../../domains/lifecycle/index.js";
+import { ORPHAN_RESULT_EXCERPT, appendSidecarPre } from "../../domains/telemetry/index.js";
+import type { ToolCallEvent, HookEvent } from "../../domains/lifecycle/index.js";
 import {
   LEAN_LEAD_MARKER,
   readLeanLeadConfig,

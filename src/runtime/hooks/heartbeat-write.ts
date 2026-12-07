@@ -34,10 +34,10 @@
 
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { resolveGuildRoot } from "../../../hooks/lib/guild-root.js";
+import { resolveGuildRoot } from "../../domains/state/index.js";
 import { heartbeatPath } from "../../domains/lifecycle/index.js";
 import { authorizeHookWrite, type HookWriteAuth } from "./hook-binding.js";
-import { runDirOverride } from "../../../hooks/lib/run-dir-override.js";
+import { runDirOverride } from "../../domains/state/index.js";
 import { durableGuildDir, guardRunWrite } from "../../domains/state";
 
 // ── Types ──────────────────────────────────────────────────────────────────

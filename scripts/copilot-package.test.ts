@@ -4,7 +4,7 @@ import * as os from "node:os";
 import * as path from "node:path";
 
 import { COPILOT_HOOK_EVENTS, renderCopilotHooks, writeCopilotFlatSkills, writeCopilotTree } from "./build-host-packages";
-import { readScalarField, splitFrontmatter } from "./lib/frontmatter";
+import { readScalarField, splitFrontmatter } from "../src/domains/state/index";
 import type { GuildInventoryV1 } from "./lib/inventory-schema";
 
 const ROOT = path.resolve(__dirname, "..");

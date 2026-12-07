@@ -14,7 +14,7 @@ import * as path from "path";
 import { validateExecutableDoneWhen, writeAckClaim } from "../../src/domains/dispatch";
 import { buildTaskAssignmentV2, taskCellPaths } from "../../src/domains/state";
 import { createRealEnv, mintRunBinding, runBindingPath } from "../../src/domains/lifecycle";
-import { laneBindingPathTarget } from "../../hooks/lib/security/binding-path-guard";
+import { laneBindingPathTarget } from "../../src/domains/security/index";
 import { validateLaneInputs } from "../../src/runtime/cli/task-cell-controller-cli";
 
 const dirs: string[] = [];

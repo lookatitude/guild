@@ -55,7 +55,7 @@
  */
 
 import { defineHook, hookExit } from "./lib/hook-io.js";
-import { resolveGuildRoot } from "./lib/guild-root.js";
+import { resolveGuildRoot } from "../src/domains/state/index.js";
 import { resolveRunIdForTrace } from "../src/runtime/hooks/run-trace.js";
 // #277: the close path is shared with the `run-trace close` CLI.
 import { closeAtTurnEnd } from "../src/runtime/hooks/run-close.js";
@@ -65,7 +65,7 @@ import { closeAtTurnEnd } from "../src/runtime/hooks/run-close.js";
 import { emitClaudeHookEvent, type GuildHookEvent } from "../src/domains/kernel/index.js";
 import { readHookStdin } from "./lib/hook-io.js";
 // T10 (KTD23/R45): the layout bootstrap, fail-open wrapper for hook entries.
-import { ensureStorageLayout } from "./lib/ensure-layout.js";
+import { ensureStorageLayout } from "../src/runtime/hooks/ensure-layout.js";
 
 // Re-exported for the pinning tests; the implementations live in lib/run-close.ts.
 export {

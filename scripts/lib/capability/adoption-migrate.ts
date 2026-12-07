@@ -76,7 +76,7 @@ import {
   type AdoptionManifestV1,
   type AdoptionReason,
   type LegacyHome,
-} from "../../../src/domains/dispatch/index";
+} from "../../../src/domains/config/index";
 import {
   checkContained,
   isRefused,
@@ -86,15 +86,15 @@ import {
   validateProjectDefinitionRefV1,
   type DefinitionLayer,
   type ProjectDefinitionRefV1,
-} from "../../../src/domains/dispatch/index";
+} from "../../../src/domains/config/index";
 import {
   hashSpecialistProfile,
   hashSpecialistType,
   specialistProfileFromAgentFrontmatter,
   specialistTypeFromTemplateFrontmatter,
 } from "../../../src/domains/dispatch/index";
-import { applyResolverModeAdvanceOnApproval } from "../config-reconcile";
-import { parseFrontmatter } from "../frontmatter";
+import { applyResolverModeAdvanceOnApproval } from "../../../src/domains/config/index";
+import { parseFrontmatter } from "../../../src/domains/state/index";
 import { AUGMENTING_AGENT_IDS } from "../../../src/domains/teams";
 
 import {

@@ -30,7 +30,6 @@
       "capability-profile",
       "self-build-canonicalize",
       "workspace-role-localize",
-      "lib/core/contracts/project-capability-profile",
       "score-tier"
     ],
     "script_id_prefixes": [

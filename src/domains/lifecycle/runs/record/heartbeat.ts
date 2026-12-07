@@ -37,7 +37,7 @@
 
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { resolveGuildRoot } from "../../../state";
+import { resolveGuildRoot } from "../../../state/index.js";
 import { loadRunState, type LaneTier } from "./run-state.js";
 import { durableGuildDir } from "../../../state";
 

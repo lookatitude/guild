@@ -6,7 +6,7 @@
  * Exit 0 when every trail file has a recognised final_status, 1 when one does
  * not, 2 on a usage error or a missing directory.
  */
-import { ensureStorageLayout } from "../../../scripts/lib/state/ensure-storage-layout";
+import { ensureStorageLayout } from "../../domains/state";
 import { ALLOWED_FINAL_STATUS, verifyCodexReviewTrail } from "../../domains/review";
 
 function isMainModule(): boolean {

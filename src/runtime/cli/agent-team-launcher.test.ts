@@ -87,15 +87,8 @@ import { createExactClaudePluginFixture } from "../../../tests/fixtures/exact-cl
 import { PANE_IDENTITY_SCHEMA, TMUX_SERVER_START_PREFIX, processStartOf, writePaneIdentityCarrier } from "../../domains/dispatch/index";
 // FU20 controls seed a genuinely COMMITTED adoption manifest so the launcher's
 // project-definition resolver returns a real `guild.project_definition_ref.v1`.
-import {
-  ADOPTION_MANIFEST_SCHEMA,
-  entryDigest,
-  type AdoptionManifestV1,
-} from "../../domains/dispatch/index";
-import {
-  PROJECT_DEFINITION_REF_SCHEMA,
-  type ProjectDefinitionRefV1,
-} from "../../domains/dispatch/index";
+import { ADOPTION_MANIFEST_SCHEMA, entryDigest, type AdoptionManifestV1 } from "../../domains/config/index";
+import { PROJECT_DEFINITION_REF_SCHEMA, type ProjectDefinitionRefV1 } from "../../domains/config/index";
 import { commitAdoptionManifest } from "../../../scripts/lib/capability/adoption-migrate";
 import {
   hashSpecialistProfile,
@@ -103,7 +96,7 @@ import {
   specialistProfileFromAgentFrontmatter,
   specialistTypeFromTemplateFrontmatter,
 } from "../../domains/dispatch/index";
-import { parseFrontmatter } from "../../../scripts/lib/frontmatter";
+import { parseFrontmatter } from "../../domains/state/index";
 import {
   BENIGN_COMPATIBILITY_READ_REASONS,
   COMPATIBILITY_USAGE_SCHEMA,

@@ -58,7 +58,7 @@ import { join } from "node:path";
 // logic — so build:verify's redaction leg can never drift from the CI audit gate. audit.ts
 // guards its own main() behind `require.main === module`, so this import is side-effect-free.
 import { findPackageReceiptLeaks } from "./dot-guild/audit";
-import { ensureStorageLayout } from "./lib/state/ensure-storage-layout";
+import { ensureStorageLayout } from "../src/domains/state/index";
 
 const SCRIPTS_DIR = __dirname;
 const PLUGIN_ROOT = join(SCRIPTS_DIR, "..");

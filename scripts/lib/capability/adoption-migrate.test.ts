@@ -40,7 +40,7 @@ import {
   manifestCommitment,
   resolveHistorical,
   verifyAgainstTip,
-} from "../../../src/domains/dispatch/index";
+} from "../../../src/domains/config/index";
 
 const PLUGIN_ROOT = path.resolve(__dirname, "../../..");
 const AT = "2026-08-01T12:00:00Z";

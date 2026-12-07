@@ -112,7 +112,7 @@ interface DefaultsBlock {
   lean_lead: { enabled: boolean; hands_on_edit_threshold: number };
   // rf-wi-01 (G1): src/runtime/hooks/lifecycle-gate.ts tolerant reader.
   lifecycle_gate: { enabled: boolean; adhoc_activity_threshold: number };
-  // #93: hooks/lib/backend-degradation.ts strict unmarked-lane blocking.
+  // #93: src/domains/dispatch/backends/backend-degradation.ts strict unmarked-lane blocking.
   dispatch: { block_unmarked_lanes: boolean };
 }
 /**
@@ -671,7 +671,7 @@ export function rigorProfile(rigor: ResolvedConfig["rigor"]): RigorProfile {
 // sibling module so detection (host-open-preflight) and this resolver bind to ONE
 // classifier (§E3/§E8). Imported (NOT re-exported) to keep the settings-resolver
 // shim surface unchanged (parity guard).
-import { discoverWorkspace } from "../workspace-manifest";
+import { discoverWorkspace } from "../../state/index";
 import { durableGuildDir, independentIndexReadPath, envVar } from "../../state";
 
 // ---------------------------------------------------------------------------

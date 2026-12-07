@@ -6,17 +6,17 @@ import {
   resolveCurrentDefinitionRef,
   verifyAgainstTip,
   type AdoptionManifestV1,
-} from "../../../src/domains/dispatch/index";
+} from "../../../src/domains/config/index";
 import {
   PROJECT_DEFINITION_REF_SCHEMA,
   validateProjectDefinitionRefV1,
   type ProjectDefinitionRefV1,
-} from "../../../src/domains/dispatch/index";
-import { parseFrontmatter } from "../frontmatter";
-import { inlineSpecialistIdentity } from "./inline-specialist-identity";
+} from "../../../src/domains/config/index";
+import { parseFrontmatter } from "../../../src/domains/state/index";
+import { inlineSpecialistIdentity } from "../../../src/domains/dispatch/index";
 import { resolvePluginRoot } from "../../../src/domains/kernel";
-import { resolveDefinitionArtifact } from "../definition-artifact-resolver";
-import { resolveWorkspaceProjectRoot } from "../workspace-project-root";
+import { resolveDefinitionArtifact } from "../../../src/domains/state/index";
+import { resolveWorkspaceProjectRoot } from "../../../src/domains/state/index";
 import { scanReceiptJournal } from "../../../src/domains/telemetry";
 import {
   adoptionCommitmentJournalRelpath,

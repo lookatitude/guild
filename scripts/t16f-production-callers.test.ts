@@ -154,7 +154,7 @@ beforeEach(() => {
   ext = path.join(sandbox, "ext");
   fs.mkdirSync(path.join(repo, ".git"), { recursive: true });
   fs.writeFileSync(path.join(repo, ".git", "HEAD"), "ref: refs/heads/main\n");
-  const { CURRENT_LAYOUT_VERSION } = require(path.join(ROOT, "scripts", "lib", "state", "ensure-storage-layout")) as {
+  const { CURRENT_LAYOUT_VERSION } = require(path.join(ROOT, "src", "domains", "state", "storage", "ensure-storage-layout")) as {
     CURRENT_LAYOUT_VERSION: number;
   };
   write(".guild/storage-layout.json", `${JSON.stringify({ storage_layout_version: CURRENT_LAYOUT_VERSION })}\n`);

@@ -30,7 +30,7 @@ import {
   type AutonomyMode,
   type BypassPolicy,
 } from "../../src/domains/security";
-import { effectiveBypassPolicy, resolveScopeDecision } from "../lib/security/enforce";
+import { effectiveBypassPolicy, resolveScopeDecision } from "../../src/domains/security/index";
 
 const WRITE_TASK_RUN = path.resolve(__dirname, "../../src/runtime/cli/write-task-run.ts");
 

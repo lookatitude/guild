@@ -34,7 +34,7 @@ import {
   ALWAYS_ASK_HARD_SET,
   type HostMode,
   type GateType,
-} from "../../scripts/lib/permission-policy-schema";
+} from "../../src/domains/security/index";
 
 import {
   resolvePermissionPolicy,
@@ -324,7 +324,7 @@ describe("P1-L10 — auto_approve token vocabulary (F2)", () => {
 // ── (F) CLI honors the LIVE config without an explicit --cwd (codex R1 fix) ──
 
 describe("P1-L10 — CLI reads the live .guild/settings.json from cwd (no false-clean audit)", () => {
-  const CLI = path.resolve(__dirname, "../../scripts/permission-policy.ts");
+  const CLI = path.resolve(__dirname, "../../src/runtime/cli/permission-policy.ts");
 
   it("a widened settings.json at the run cwd is reflected WITHOUT passing --cwd", () => {
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "l10-cli-"));

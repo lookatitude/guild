@@ -27,6 +27,7 @@
  */
 
 import { describe, it, expect, afterAll, mock, spyOn } from "bun:test";
+import "../../distribution";
 import * as fs from "fs";
 
 import {

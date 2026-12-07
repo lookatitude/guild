@@ -5,10 +5,6 @@ var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
 var __getOwnPropNames = Object.getOwnPropertyNames;
 var __getProtoOf = Object.getPrototypeOf;
 var __hasOwnProp = Object.prototype.hasOwnProperty;
-var __export = (target, all) => {
-  for (var name in all)
-    __defProp(target, name, { get: all[name], enumerable: true });
-};
 var __copyProps = (to, from, except, desc) => {
   if (from && typeof from === "object" || typeof from === "function") {
     for (let key of __getOwnPropNames(from))
@@ -25,18 +21,8 @@ var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__ge
   isNodeMode || !mod || !mod.__esModule ? __defProp(target, "default", { value: mod, enumerable: true }) : target,
   mod
 ));
-var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
 
-// scripts/lib/state/ensure-storage-layout.ts
-var ensure_storage_layout_exports = {};
-__export(ensure_storage_layout_exports, {
-  CURRENT_LAYOUT_VERSION: () => CURRENT_LAYOUT_VERSION,
-  detect: () => detect,
-  durableGuildDir: () => durableGuildDir,
-  ensureStorageLayout: () => ensureStorageLayout,
-  markerPath: () => markerPath
-});
-module.exports = __toCommonJS(ensure_storage_layout_exports);
+// src/domains/state/storage/ensure-storage-layout.ts
 var fs2 = __toESM(require("node:fs"));
 var path2 = __toESM(require("node:path"));
 
@@ -62,15 +48,12 @@ function resolveGuildRoot(startDir) {
   }
 }
 
-// scripts/lib/state/ensure-storage-layout.ts
+// src/domains/state/storage/ensure-storage-layout.ts
 var CURRENT_LAYOUT_VERSION = 3;
-function durableGuildDir(root) {
-  return path2.join(root, ".guild");
-}
 function markerPath(root) {
   return path2.join(root, ".guild", "storage-layout.json");
 }
-function detect(cwd = process.cwd()) {
+function detectLayout(cwd = process.cwd()) {
   const root = resolveGuildRoot(cwd);
   const marker = markerPath(root);
   if (!fs2.existsSync(path2.join(root, ".guild"))) {
@@ -92,16 +75,16 @@ function upgradeChain() {
   if (upgradeChunk === null) {
     const candidates = [
       path2.join(__dirname, "upgrade-chain.js"),
-      path2.join(__dirname, "lib", "state", "upgrade-chain"),
-      path2.join(__dirname, "upgrade-chain")
+      // Source tree: the cold half is a runtime entry (it composes config and lifecycle).
+      path2.join(__dirname, "..", "..", "..", "runtime", "cli", "upgrade-chain")
     ];
-    const spec = candidates.find((c) => fs2.existsSync(c) || fs2.existsSync(`${c}.ts`)) ?? candidates[2];
+    const spec = candidates.find((c) => fs2.existsSync(c) || fs2.existsSync(`${c}.ts`)) ?? candidates[1];
     upgradeChunk = require(spec);
   }
   return upgradeChunk;
 }
 function ensureStorageLayout(cwd = process.cwd(), opts = {}) {
-  const status = detect(cwd);
+  const status = detectLayout(cwd);
   if (status.state === "current" && opts.recheck !== true) return status;
   if (status.state === "future") {
     throw new Error(
@@ -118,9 +101,11 @@ function ensureStorageLayout(cwd = process.cwd(), opts = {}) {
     fresh: opts.recheck === true,
     confirmed: opts.confirm ?? []
   });
-  const after = detect(cwd);
+  const after = detectLayout(cwd);
   return { ...after, upgrade: result };
 }
+
+// src/domains/state/io/ensure-storage-layout.ts
 function isProcessEntry() {
   const entry = process.argv[1];
   if (typeof entry !== "string" || entry === "") return false;
@@ -147,11 +132,3 @@ if (isProcessEntry()) {
     process.exit(1);
   }
 }
-// Annotate the CommonJS export names for ESM import in node:
-0 && (module.exports = {
-  CURRENT_LAYOUT_VERSION,
-  detect,
-  durableGuildDir,
-  ensureStorageLayout,
-  markerPath
-});
