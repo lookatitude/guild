@@ -188,7 +188,7 @@
     "src/domains/review/receipts/result-contracts.ts::PHASE1_NORMALIZER_TARGETS",
     "src/domains/review/receipts/result-contracts.ts::RESULT_CONTRACTS",
     "src/domains/distribution/inventory/surface-manifest.ts::SURFACE_KINDS",
-    "scripts/package/verify-installer.ts::INSTALLER_HOST_EXPECTATIONS",
+    "src/domains/distribution/package/installer-expectations.ts::INSTALLER_HOST_EXPECTATIONS",
     "src/domains/knowledge/sources/wiki/wiki-lint-checks.ts::DEFAULT_CONCERN_ENUM",
     "src/domains/evolve/reflect/learning-candidate.ts::LEARNING_CANDIDATE_TYPES",
     "src/domains/kernel/module-registry/module-manifest.ts::OWNED_INVENTORY_CATEGORIES",

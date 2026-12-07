@@ -802,7 +802,11 @@ export function syncClaudeInstallSurface(root: string, inv: GuildInventoryV1, ge
   // projector cannot read (the inventory is stale, or the file was removed).
   const resources = loadModuleResourceResolver(root);
   for (const category of OWNED_INVENTORY_CATEGORIES) {
-    for (const entry of inv[category] as InventoryResourceEntry[]) resources.resolve(category, entry);
+    for (const entry of inv[category] as InventoryResourceEntry[]) {
+      // A src/runtime/cli entry ships as its compiled bundle (compile --check owns it), not a projected resource.
+      if (category === "scripts" && entry.source_path.startsWith("src/runtime/cli/")) continue;
+      resources.resolve(category, entry);
+    }
   }
   const expected = renderClaudeInstallSurface(inv, generatedAt);
   for (const rel of CLAUDE_INSTALL_SURFACE_FILES) {

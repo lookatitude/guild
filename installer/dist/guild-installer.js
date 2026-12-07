@@ -36465,7 +36465,10 @@ function checkClaudeInstallSurface(root, inv, generatedAt) {
 function syncClaudeInstallSurface(root, inv, generatedAt) {
   const resources = loadModuleResourceResolver(root);
   for (const category of OWNED_INVENTORY_CATEGORIES) {
-    for (const entry of inv[category]) resources.resolve(category, entry);
+    for (const entry of inv[category]) {
+      if (category === "scripts" && entry.source_path.startsWith("src/runtime/cli/")) continue;
+      resources.resolve(category, entry);
+    }
   }
   const expected = renderClaudeInstallSurface(inv, generatedAt);
   for (const rel3 of CLAUDE_INSTALL_SURFACE_FILES) {
