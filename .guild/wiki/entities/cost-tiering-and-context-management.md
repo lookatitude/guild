@@ -92,7 +92,7 @@ user message.
 | Content | TTL | Breakpoint position |
 |---|---|---|
 | Team-lead system prompt + full tool definitions | `1h` | First breakpoint |
-| `guild-memory` wiki context for task domain | `1h` | Second breakpoint |
+| `guild-knowledge` wiki context for task domain | `1h` | Second breakpoint |
 | Task-specific RAG retrieval result | `5m` | Third breakpoint |
 | Task description + variable user content | (uncached) | After all breakpoints |
 

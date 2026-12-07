@@ -1,4 +1,4 @@
-# guild-memory
+# guild-knowledge
 
 Optional Guild MCP server that exposes BM25 search, read, and list operations
 over a consuming repo's `.guild/wiki/`.
@@ -9,7 +9,7 @@ delivers better precision without requiring embeddings.
 
 ## Why it exists
 
-Guild's wiki grows faster than grep can rank. `guild-memory` gives specialists
+Guild's wiki grows faster than grep can rank. `guild-knowledge` gives specialists
 deterministic ranked access to categorized wiki pages, exposing the same
 categories (`context/`, `standards/`, `products/`, `entities/`, `concepts/`,
 `decisions/`, `sources/`) that `/guild:wiki` uses.
@@ -85,8 +85,10 @@ server inside the consuming project, where step 3 is correct.
 
 ## Invariants
 
-- **Read-only.** The source never calls `writeFile`, `appendFile`, or anything
-  that mutates `.guild/`.
+- **Declared writes only.** The wiki tools never mutate `.guild/wiki/`. The
+  `knowledge_*` tools write only the `write_paths` declared for
+  `guild-knowledge` in `.mcp.json` (run knowledge records, candidates, the
+  knowledge cache, recall telemetry).
 - **Deterministic.** All results sort by score then path; lists sort by path;
   JSON output is pretty-printed for easy diffing.
 - **Path-safe.** `wiki_get` rejects paths that resolve outside the wiki root.

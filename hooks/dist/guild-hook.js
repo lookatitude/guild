@@ -10696,7 +10696,7 @@ function federatedQuery(root, query, scope) {
   }
   steps.push({
     type: "merge_and_tag",
-    description: "Merge results from all query steps; tag each result hit with its source sub_guild name. Deduplicate by page path if the same page appears via multiple guild-memory calls. Present to the user with [sub_guild: <name>] provenance."
+    description: "Merge results from all query steps; tag each result hit with its source sub_guild name. Deduplicate by page path if the same page appears via multiple guild-knowledge calls. Present to the user with [sub_guild: <name>] provenance."
   });
   return { query, steps };
 }
@@ -10873,7 +10873,7 @@ function writeManifest(root, modeOverride, readMode) {
     root_wiki: rootWiki,
     sub_guilds: detection.sub_guilds,
     query_recipe: {
-      mechanism: `guild-memory MCP wiki_search/wiki_get/wiki_list with per-call cwd override (or GUILD_MEMORY_WIKI_ROOT=<path>/${GUILD_DIR_NAME}/wiki)`,
+      mechanism: `guild-knowledge MCP wiki_search/wiki_get/wiki_list with per-call cwd override (or GUILD_MEMORY_WIKI_ROOT=<path>/${GUILD_DIR_NAME}/wiki)`,
       fan_out: "iterate sub_guilds where has_wiki; merge results, tag each hit with sub_guild.name",
       example: "wiki_search({ query: '<q>', cwd: 'plugin' })"
     }
@@ -107623,7 +107623,7 @@ var init_parity_contract = __esm({
       {
         category: "mcp_servers",
         globs: [".mcp.json"],
-        id_rule: "each key under .mcp.json `mcpServers` (e.g. 'guild-memory')",
+        id_rule: "each key under .mcp.json `mcpServers` (e.g. 'guild-knowledge')",
         enforced: true,
         note: "Discovery parses .mcp.json; MCP is NOT inline in plugin.json (verified)."
       },

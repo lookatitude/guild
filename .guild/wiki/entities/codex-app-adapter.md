@@ -111,8 +111,8 @@ ttl_seconds: 3600
 
 | FDC | Full behavior | This host | Degradation contract |
 |---|---|---|---|
-| FDC-1 Memory | MCP stdio `guild-memory` | **UNVERIFIED (row says stdio:false, http:false — inferred)** | Corrected 2026-07-30 (#114): no transport is claimed for the app. Falls back to fs/BM25. |
-| FDC-2 Knowledge-graph + recall | `guild-memory` or fs scan | MCP or fallback | Index re-scan if MCP unavailable. |
+| FDC-1 Memory | MCP stdio `guild-knowledge` | **UNVERIFIED (row says stdio:false, http:false — inferred)** | Corrected 2026-07-30 (#114): no transport is claimed for the app. Falls back to fs/BM25. |
+| FDC-2 Knowledge-graph + recall | `guild-knowledge` or fs scan | MCP or fallback | Index re-scan if MCP unavailable. |
 | FDC-3 Context assembly | Context bundle always written | Full | Bundle written in project folder; `degraded_retrieval` if FDC-1/2 degrade. |
 | FDC-4 Agent communication | File bus canonical | Full (app writes to local project `.guild/`) | `agent_bus.transport: file_bus_native`; threads write receipts and events to local project tree. |
 | FDC-5 Agent coordination | DAG + receipt collection | Rung 2 (app threads) | `coordination.parallelism: host_native`; `backend_rung: 2`. |

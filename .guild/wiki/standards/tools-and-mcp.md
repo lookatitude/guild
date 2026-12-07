@@ -49,7 +49,7 @@ embeddings, no new server.
 
 | MCP server | Access | Use when | Not needed when |
 |---|---|---|---|
-| `guild-memory` | **read-only** (BM25 search/query/list over `.guild/wiki/`) | `.guild/wiki` grows beyond simple `rg` use or needs BM25 search. | Wiki is small and filesystem search is adequate. |
+| `guild-knowledge` | wiki read-only (BM25 search/query/list over `.guild/wiki/`); `knowledge_*` tools write only the `.mcp.json` `write_paths` | `.guild/wiki` grows beyond simple `rg` use or needs BM25 search. | Wiki is small and filesystem search is adequate. |
 | `guild-telemetry` | **read-only** (structured query over `.guild/runs/`) | Runs need structured trace query or cross-run analysis. | Current run evidence is enough. |
 | External MCPs | host capability, explicit per-lane permission | The task explicitly needs a connected product, database, design file, or issue tracker. | The task can be solved from repo state. |
 
@@ -81,7 +81,7 @@ specialists:
     advisory:
       - name: frontend-memory-advisor
         tools: [Read, Grep, Glob]
-        mcp_servers: [guild-memory]
+        mcp_servers: [guild-knowledge]
   - name: researcher
     scope: "Compare current vendor APIs and summarize constraints."
     tools: [Read, Grep, Glob, Bash]
@@ -158,7 +158,7 @@ Advisory agents attach to both producers and reviewers. They default to:
 
 - read-only filesystem search;
 - `.guild/wiki` and `.guild/raw` access;
-- `guild-memory` MCP when available;
+- `guild-knowledge` MCP when available;
 - no write tools unless assigned an explicit ingest task;
 - no external network unless the phase explicitly authorizes research.
 

@@ -227,7 +227,7 @@ Security caveat: the bundle is a context contract, not a hard isolation boundary
 flowchart TD
   Query["Context request or wiki query"] --> Small{"Wiki under 200 pages?"}
   Small -->|yes| RG["index.md plus rg/filesystem"]
-  Small -->|no| BM25["guild-memory MCP BM25"]
+  Small -->|no| BM25["guild-knowledge MCP BM25"]
   BM25 --> Graph{"Graph relationships available?"}
   RG --> Rank["Rank by category, recency, confidence, task relevance"]
   Graph -->|yes| Traverse["Entity, decision, feature, artifact traversal"]

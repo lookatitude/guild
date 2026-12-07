@@ -19,7 +19,7 @@ sensitivity: public
 
 # Gemini CLI adapter
 
-Gemini CLI is a local terminal agent that packages reusable workflows as **extensions**: installable/shareable bundles declared in `gemini-extension.json` that can include MCP server entries, TOML custom commands, and a `GEMINI.md` context file (source: audit §"Source-backed platform facts / Gemini CLI"). Extensions support `gemini extensions install`, `uninstall`, `enable`, `disable`, `update`, and `link`; changes generally require a CLI restart. Guild's adapter must render a `gemini-extension.json` manifest, one TOML file per Guild command at `commands/<group>/<name>.toml`, a generated `GEMINI.md` host-intro, and MCP entries for `guild-memory` and `guild-telemetry`. The Gemini CLI hook API for event interception exists but its exact `PreToolUse`-equivalent behavior requires live verification — the audit marks it "partial/adapter" for hooks (audit §"CLI plugin/package matrix"). Subagent/independent-agent support in Gemini CLI is also unverified; the audit treats it as "uncertain" until tested against a live install.
+Gemini CLI is a local terminal agent that packages reusable workflows as **extensions**: installable/shareable bundles declared in `gemini-extension.json` that can include MCP server entries, TOML custom commands, and a `GEMINI.md` context file (source: audit §"Source-backed platform facts / Gemini CLI"). Extensions support `gemini extensions install`, `uninstall`, `enable`, `disable`, `update`, and `link`; changes generally require a CLI restart. Guild's adapter must render a `gemini-extension.json` manifest, one TOML file per Guild command at `commands/<group>/<name>.toml`, a generated `GEMINI.md` host-intro, and MCP entries for `guild-knowledge` and `guild-telemetry`. The Gemini CLI hook API for event interception exists but its exact `PreToolUse`-equivalent behavior requires live verification — the audit marks it "partial/adapter" for hooks (audit §"CLI plugin/package matrix"). Subagent/independent-agent support in Gemini CLI is also unverified; the audit treats it as "uncertain" until tested against a live install.
 
 ## Target host capabilities
 
@@ -111,8 +111,8 @@ ttl_seconds: 3600
 
 | FDC | Full behavior | This host | Degradation contract |
 |---|---|---|---|
-| FDC-1 Memory | MCP stdio `guild-memory` | stdio via extension MCP entries | No degradation if extension MCP works; fs/BM25 fallback if not. |
-| FDC-2 Knowledge-graph + recall | `guild-memory` or fs scan | MCP or fallback | Index re-scan if MCP unavailable. |
+| FDC-1 Memory | MCP stdio `guild-knowledge` | stdio via extension MCP entries | No degradation if extension MCP works; fs/BM25 fallback if not. |
+| FDC-2 Knowledge-graph + recall | `guild-knowledge` or fs scan | MCP or fallback | Index re-scan if MCP unavailable. |
 | FDC-3 Context assembly | Context bundle always written | Full | Bundle written identically; `degraded_retrieval` if FDC-1/2 degrade. |
 | FDC-4 Agent communication | File bus canonical | Full (file bus, tmux panes write files) | `agent_bus.transport: file_bus_native` or `file_bus_polled`; no Gemini-native notification hook assumed. |
 | FDC-5 Agent coordination | DAG + receipt collection | Rung 1 (tmux) or Rung 4 (serial) | `backend_rung` recorded; receipts identical. If serial, `coordination.degraded: true`. |

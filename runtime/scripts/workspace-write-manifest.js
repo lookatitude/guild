@@ -5573,7 +5573,7 @@ function writeManifest(root, modeOverride, readMode) {
     root_wiki: rootWiki,
     sub_guilds: detection.sub_guilds,
     query_recipe: {
-      mechanism: `guild-memory MCP wiki_search/wiki_get/wiki_list with per-call cwd override (or GUILD_MEMORY_WIKI_ROOT=<path>/${GUILD_DIR_NAME}/wiki)`,
+      mechanism: `guild-knowledge MCP wiki_search/wiki_get/wiki_list with per-call cwd override (or GUILD_MEMORY_WIKI_ROOT=<path>/${GUILD_DIR_NAME}/wiki)`,
       fan_out: "iterate sub_guilds where has_wiki; merge results, tag each hit with sub_guild.name",
       example: "wiki_search({ query: '<q>', cwd: 'plugin' })"
     }

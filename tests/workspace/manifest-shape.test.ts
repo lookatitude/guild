@@ -158,7 +158,7 @@ describe("manifest shape — guild.workspace.v1 (e2e via write-manifest.ts)", ()
     expect(typeof m.query_recipe.fan_out).toBe("string");
     expect(typeof m.query_recipe.example).toBe("string");
     // recipe must describe the cwd-override fan-out mechanism (no new MCP)
-    expect(m.query_recipe.mechanism).toMatch(/guild-memory/);
+    expect(m.query_recipe.mechanism).toMatch(/guild-knowledge/);
     expect(m.query_recipe.fan_out.toLowerCase()).toContain("tag");
   });
 

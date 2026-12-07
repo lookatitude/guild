@@ -111,8 +111,8 @@ ttl_seconds: 3600
 
 | FDC | Full behavior | This host | Degradation contract |
 |---|---|---|---|
-| FDC-1 Memory | MCP stdio `guild-memory` | NOT via MCP (row: stdio:false, http:false) | corrected 2026-11-27 (#116): fs/BM25 fallback; `mcp_config.json` is not rendered. |
-| FDC-2 Knowledge-graph + recall | `guild-memory` or fs scan | MCP or fallback | Index re-scan if MCP unavailable. |
+| FDC-1 Memory | MCP stdio `guild-knowledge` | NOT via MCP (row: stdio:false, http:false) | corrected 2026-11-27 (#116): fs/BM25 fallback; `mcp_config.json` is not rendered. |
+| FDC-2 Knowledge-graph + recall | `guild-knowledge` or fs scan | MCP or fallback | Index re-scan if MCP unavailable. |
 | FDC-3 Context assembly | Context bundle always written | Full | Bundle written in project folder; `degraded_retrieval` if FDC-1/2 degrade. |
 | FDC-4 Agent communication | File bus canonical | Full (project folder writes) | `agent_bus.transport: file_bus_native`; Projects provide per-project `.guild/` tree. |
 | FDC-5 Agent coordination | DAG + receipt collection | Rung 2 (Projects + subagents) | `coordination.parallelism: host_native`; `backend_rung: 2`. |
@@ -135,7 +135,7 @@ ttl_seconds: 3600
 The Antigravity CLI plugin layout is a namespaced bundle staged under `~/.gemini/antigravity-cli/plugins/<plugin_name>/` (source: audit §"Source-backed platform facts / Antigravity CLI and Antigravity 2.0 app"). The renderer emits from Guild's inventory:
 
 - `plugin.json` — required manifest with plugin metadata, skill/command declarations.
-- `mcp_config.json` — MCP server entries for `guild-memory` and `guild-telemetry`.
+- `mcp_config.json` — MCP server entries for `guild-knowledge` and `guild-telemetry`.
 - `hooks.json` — Guild hook events mapped to Antigravity's JSON hook format.
 - `skills/<name>/SKILL.md` — Guild skills rendered as Antigravity skills.
 - `agents/<name>.md` — Guild agent definitions.

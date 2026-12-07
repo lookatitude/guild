@@ -161,7 +161,7 @@ is a legacy compatibility mirror only.
 ```mermaid
 flowchart LR
   Claude["Claude Code"] --> MCP["MCP servers"]
-  MCP --> Memory["guild-memory: read-only wiki search/query/list"]
+  MCP --> Memory["guild-knowledge: wiki search/query/list + knowledge recall"]
   MCP --> Telemetry["guild-telemetry: read-only trace list/query/summary"]
   MCP --> External["External tools only if user configures them"]
 
@@ -169,8 +169,9 @@ flowchart LR
   Telemetry --> Runs[".guild/runs"]
 ```
 
-Bundled MCPs are stdio-only, local-first, and **read-only** (`guild-memory`,
-`guild-telemetry`). No new MCP ships in v2. External MCPs are host
+Bundled MCPs are stdio-only and local-first (`guild-knowledge`,
+`guild-telemetry`). `guild-telemetry` is read-only; `guild-knowledge` writes only
+its declared `write_paths` and reaches only consented embedding destinations. No new MCP ships in v2. External MCPs are host
 capabilities requiring explicit per-lane permissions. The brownfield graph
 engine uses scripts, not an MCP.
 
@@ -388,7 +389,7 @@ paths are taken by default.
 | **S4 Dispatch** | ✓ implements | Backend resolved once at run-start by `runStartPreflight` (D5 ladder) and frozen in the resolved-settings snapshot; phases read it via `readResolvedSettingsSnapshot`. For Claude Code CLI the reachable rungs are tmux team (Rung 1) + subagent (Rung 3) — in-process `Agent()` Rung 2 is N/A here (`independent_agents: false`). |
 | **S5 Permissions** | ✓ implements | `ScopePolicy.resolve()` → `PreToolUse permissionDecision: ask` (the reference ask path). |
 | **S6 Model tiers** | ✓ implements | Tier → model mapping is the canonical definition (`haiku / sonnet / opus`). |
-| **S7 MCP** | ✓ implements | stdio MCP (`guild-memory`, `guild-telemetry`) bundled in plugin; plugin-bundled registration via `.claude-plugin/plugin.json`. |
+| **S7 MCP** | ✓ implements | stdio MCP (`guild-knowledge`, `guild-telemetry`) bundled in plugin; plugin-bundled registration via `.claude-plugin/plugin.json`. |
 | **S8 Team visibility** | ✓ implements | `TmuxTeamBackend` (Rung 1 when tmux present) → subagent fallback (Rung 3 when tmux absent). Claude `SendMessage` available as optional UI decoration; canonical channel is the file bus. |
 
 **Backend ladder rung selection for Claude Code CLI.** The rung is resolved

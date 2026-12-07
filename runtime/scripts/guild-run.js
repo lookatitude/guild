@@ -58799,7 +58799,7 @@ function createAppHostAdapter(hostId, entry = HOST_REGISTRY_ROWS[hostId]) {
           {
             mode: request.mode,
             support_state: "unavailable",
-            required_bridge: "guild-memory MCP or explicit file-bus import"
+            required_bridge: "guild-knowledge MCP or explicit file-bus import"
           },
           resolveRung("semantic_tool", hostId)
         );
@@ -58814,7 +58814,7 @@ function createAppHostAdapter(hostId, entry = HOST_REGISTRY_ROWS[hostId]) {
           {
             mode: request.mode,
             support_state: "unavailable",
-            required_bridge: "guild-memory MCP, bridge package, or local filesystem companion"
+            required_bridge: "guild-knowledge MCP, bridge package, or local filesystem companion"
           },
           resolveRung("semantic_tool", hostId)
         );
@@ -61769,7 +61769,7 @@ var DISCOVERY_RULES = deepFreeze([
   {
     category: "mcp_servers",
     globs: [".mcp.json"],
-    id_rule: "each key under .mcp.json `mcpServers` (e.g. 'guild-memory')",
+    id_rule: "each key under .mcp.json `mcpServers` (e.g. 'guild-knowledge')",
     enforced: true,
     note: "Discovery parses .mcp.json; MCP is NOT inline in plugin.json (verified)."
   },

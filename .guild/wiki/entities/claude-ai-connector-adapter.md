@@ -111,8 +111,8 @@ ttl_seconds: 3600
 
 | FDC | Full behavior | This host | Degradation contract |
 |---|---|---|---|
-| FDC-1 Memory | MCP stdio `guild-memory` | Remote HTTP `guild_query_wiki` read tool | `recall.source: remote_mcp`; no fs fallback available to connector. Knowledge access is read-only via MCP tool. |
-| FDC-2 Knowledge-graph + recall | `guild-memory` or fs scan | Remote MCP read tool | No local index scan possible. `recall.mcp_available: true` (remote); `fallback_scan: false`. |
+| FDC-1 Memory | MCP stdio `guild-knowledge` | Remote HTTP `guild_query_wiki` read tool | `recall.source: remote_mcp`; no fs fallback available to connector. Knowledge access is read-only via MCP tool. |
+| FDC-2 Knowledge-graph + recall | `guild-knowledge` or fs scan | Remote MCP read tool | No local index scan possible. `recall.mcp_available: true` (remote); `fallback_scan: false`. |
 | FDC-3 Context assembly | Context bundle always written | Not applicable on connector side | Context bundle is written by the execution host; connector surfaces bundle summary via `guild_get_phase_artifact` read tool. |
 | FDC-4 Agent communication | File bus canonical | Not applicable locally | File bus lives on the execution host. Connector queries run state via `guild_get_run_trace` MCP tool. No local bus writes. |
 | FDC-5 Agent coordination | DAG + receipt collection | Not applicable locally | Coordination is execution-host-side. Connector can query coordination state but cannot schedule lanes. |

@@ -417,7 +417,7 @@ export function createAppHostAdapter(hostId: AppHostId, entry: HostRegistryEntry
           {
             mode: request.mode,
             support_state: "unavailable",
-            required_bridge: "guild-memory MCP or explicit file-bus import",
+            required_bridge: "guild-knowledge MCP or explicit file-bus import",
           },
           resolveRung("semantic_tool", hostId)
         );
@@ -432,7 +432,7 @@ export function createAppHostAdapter(hostId: AppHostId, entry: HostRegistryEntry
           {
             mode: request.mode,
             support_state: "unavailable",
-            required_bridge: "guild-memory MCP, bridge package, or local filesystem companion",
+            required_bridge: "guild-knowledge MCP, bridge package, or local filesystem companion",
           },
           resolveRung("semantic_tool", hostId)
         );

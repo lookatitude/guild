@@ -101,7 +101,7 @@ Cost: 1 cheap-tier call per ingest + up to N cheap-tier calls per context-assemb
 
 ### Layer 3 — BM25 Anomaly Gate at Ingest
 
-Before writing any wiki page, `wiki-ingest` queries the `guild-memory` BM25 index for
+Before writing any wiki page, `wiki-ingest` queries the `guild-knowledge` BM25 index for
 the category being written to and computes the top-1 similarity score against existing
 pages. If score ≥ 0.80 (configurable: `settings.json → models.ingestSimilarityGate`),
 the skill pauses and asks the user to choose: supersession, skip, or separate page.
@@ -135,7 +135,7 @@ clean KB state after poisoning is detected. Ties into the `guild:ops-rollback` s
 ### Layer 6 — MCP Tool Description Pinning
 
 At plugin install / `guild:config init` time, Guild hashes (`SHA-256`) the `description`
-of every MCP tool exposed by `guild-memory` and `guild-telemetry` (the shipped pin hashes
+of every MCP tool exposed by `guild-knowledge` and `guild-telemetry` (the shipped pin hashes
 the description string only — not `inputSchema`; `hashDescription` in `hooks/lib/security/mcp-hash-pin.ts`) and stores these
 hashes in `.guild/settings.json → mcp.tool_description_hashes`. The
 `PreToolUse` hook compares the live description hash against the stored value; a mismatch
@@ -189,7 +189,7 @@ implementation:
   of the existing permission matrix. PI-4 trust tiers formalize the "quarantine as
   untrusted data" flowchart from that document.
 - **agent-memory-systems.md** — the BM25 anomaly gate (PI-3) and injection probe (PI-2)
-  must be co-designed with `guild-memory`'s `wiki_search` capability.
+  must be co-designed with `guild-knowledge`'s `wiki_search` capability.
 - **cost-tiering-and-context-management.md** — PI-2 and PI-5 probes are cheap-tier by
   design; they must not be counted against the per-task advisor-rounds cap.
 - **`guild:evolve-skill` self-evolution loop** — PI-3/PI-2 probes must run before any

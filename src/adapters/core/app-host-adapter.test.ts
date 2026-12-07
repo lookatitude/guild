@@ -122,7 +122,7 @@ describe("R10 app-host concrete adapters", () => {
         status: "unavailable",
         value: {
           support_state: "unavailable",
-          required_bridge: "guild-memory MCP, bridge package, or local filesystem companion",
+          required_bridge: "guild-knowledge MCP, bridge package, or local filesystem companion",
         },
       });
     }

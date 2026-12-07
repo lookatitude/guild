@@ -77530,7 +77530,7 @@ var CWD_PARAM_DESCRIPTION = NO_CWD_FALLBACK ? "REQUIRED here \u2014 absolute pat
 var UnresolvedProjectRootError = class extends Error {
   constructor() {
     super(
-      "guild-memory: no project root available. This host launches the MCP server outside the consuming project (--no-cwd-fallback), so the working directory cannot be used. Pass `cwd` with the absolute path of the project root on the tool call, or set GUILD_MEMORY_WIKI_ROOT to the wiki directory."
+      "guild-knowledge: no project root available. This host launches the MCP server outside the consuming project (--no-cwd-fallback), so the working directory cannot be used. Pass `cwd` with the absolute path of the project root on the tool call, or set GUILD_MEMORY_WIKI_ROOT to the wiki directory."
     );
     this.name = "UnresolvedProjectRootError";
   }
@@ -77538,7 +77538,7 @@ var UnresolvedProjectRootError = class extends Error {
 var RelativeProjectRootError = class extends Error {
   constructor(source, value) {
     super(
-      `guild-memory: ${source} must be an ABSOLUTE path here (got "${value}"). This server runs outside the consuming project, so a relative path would resolve against the plugin payload and return the plugin's own data. Pass the absolute project root.`
+      `guild-knowledge: ${source} must be an ABSOLUTE path here (got "${value}"). This server runs outside the consuming project, so a relative path would resolve against the plugin payload and return the plugin's own data. Pass the absolute project root.`
     );
     this.name = "RelativeProjectRootError";
   }
@@ -77546,7 +77546,7 @@ var RelativeProjectRootError = class extends Error {
 var PayloadScopedRootError = class extends Error {
   constructor(source, value) {
     super(
-      `guild-memory: ${source} resolves inside this server's own plugin payload ("${value}"). That would return the plugin's bundled data instead of the consuming project's. Pass the absolute root of the project you are working in.`
+      `guild-knowledge: ${source} resolves inside this server's own plugin payload ("${value}"). That would return the plugin's bundled data instead of the consuming project's. Pass the absolute root of the project you are working in.`
     );
     this.name = "PayloadScopedRootError";
   }
@@ -77776,12 +77776,12 @@ function protectPage(page, render) {
   const content = [page.content, page.relPath, ...stringLeaves(page.frontmatter)].join("\n");
   return protectChunks(
     [{ source_path: `wiki/${page.relPath}`, content, render }],
-    { callerTool: "guild-memory" }
+    { callerTool: "guild-knowledge" }
   ).chunks[0];
 }
 function protectMeta(page, meta4, wrapped) {
   const out = protectFields(meta4, `wiki/${page.relPath}`, {
-    callerTool: "guild-memory",
+    callerTool: "guild-knowledge",
     tierContent: page.content
   });
   wrapped.push(out.wrapped);

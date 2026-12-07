@@ -104,15 +104,15 @@ ttl_seconds: 3600
 | (4) Dispatch | Cloud Agent() subagents / parallel cloud sessions (Rung 2) → serial (Rung 4) | No tmux | `HostIndependentAgentBackend` maps Guild lanes to cloud parallel sessions. Rung 1 (tmux) unavailable. |
 | (5) Permissions | File-bus `approval_request` + pause | No `PreToolUse ask` | `ScopePolicy.resolve()` runs in-process; emitter always degrades to `ask_renderer: file_bus_pause` (FDC-11). |
 | (6) Model tiers | `haiku / sonnet / opus` (same as CLI) | — | `ModelResolver` uses Claude model names; cloud VM runs Anthropic models. |
-| (7) MCP | **UNVERIFIED — authoritative row is `mcp: {stdio: false, http: false}` (provenance `inferred`)**; design intent: remote HTTP only | No stdio | corrected 2026-11-27 (#116): no transport is asserted by the row. `McpAdapter` for cloud uses environment-mediated remote MCP. No `guild-memory` / `guild-telemetry` stdio servers; must use remote HTTP endpoints or fs fallback. |
+| (7) MCP | **UNVERIFIED — authoritative row is `mcp: {stdio: false, http: false}` (provenance `inferred`)**; design intent: remote HTTP only | No stdio | corrected 2026-11-27 (#116): no transport is asserted by the row. `McpAdapter` for cloud uses environment-mediated remote MCP. No `guild-knowledge` / `guild-telemetry` stdio servers; must use remote HTTP endpoints or fs fallback. |
 | (8) Team visibility | Rung 2 (cloud parallel sessions) → Rung 4 (serial) | No tmux, no local panes | `app_threads: true`; `has_tmux: false`. Backend rung = 2 when cloud parallel sessions available, else 4. |
 
 ## Per-feature degradation matrix
 
 | FDC | Full behavior | This host | Degradation contract |
 |---|---|---|---|
-| FDC-1 Memory | MCP stdio `guild-memory` | Remote HTTP MCP or fs fallback | `recall.source: fs_bm25` if remote MCP unavailable. `recall.degraded: true`, `degraded_reason: mcp_unavailable`. |
-| FDC-2 Knowledge-graph + recall | `guild-memory` or fs scan | fs fallback in cloud VM | `recall.fallback_scan: true`; `.guild/` tree present in cloned repo. |
+| FDC-1 Memory | MCP stdio `guild-knowledge` | Remote HTTP MCP or fs fallback | `recall.source: fs_bm25` if remote MCP unavailable. `recall.degraded: true`, `degraded_reason: mcp_unavailable`. |
+| FDC-2 Knowledge-graph + recall | `guild-knowledge` or fs scan | fs fallback in cloud VM | `recall.fallback_scan: true`; `.guild/` tree present in cloned repo. |
 | FDC-3 Context assembly | Context bundle always written | Full | Bundle written in cloud VM clone; `degraded_retrieval: true` if MCP unavailable. |
 | FDC-4 Agent communication | File bus canonical | File bus polled | `agent_bus.transport: file_bus_polled`; cloud parallel sessions poll `.guild/runs/<run-id>/agent-bus/`. |
 | FDC-5 Agent coordination | DAG + receipt collection | Rung 2 (cloud sessions) or Rung 4 | `coordination.parallelism: host_native` (cloud) or `serial`. |
@@ -140,7 +140,7 @@ The adapter emits no `plugin.json`. The "packaging" surface for this host is the
 ## Unresolved questions
 
 1. **Setup script contract.** The audit identifies setup scripts as the mechanism for cloud VM configuration, but the exact script interface (name, location, expected env outputs, idempotency requirements) is not specified. Defining this contract is a prerequisite for automating Guild's cloud bootstrap.
-2. **Remote MCP endpoint for `guild-memory` / `guild-telemetry`.** These servers are stdio-only today. Reaching them from a cloud VM requires a hosted remote MCP endpoint. Whether that endpoint is part of the `claude-ai-connector-adapter` or a separate Guild-hosted service needs a design decision.
+2. **Remote MCP endpoint for `guild-knowledge` / `guild-telemetry`.** These servers are stdio-only today. Reaching them from a cloud VM requires a hosted remote MCP endpoint. Whether that endpoint is part of the `claude-ai-connector-adapter` or a separate Guild-hosted service needs a design decision.
 3. **Cloud VM `.guild/` persistence.** Whether the cloud VM's `.guild/` tree persists across sessions (e.g. across browser tab reloads or VM restarts) or is rebuilt from the repo clone each time determines how much state can accumulate between sessions. Cross-session resume depends on this.
 4. **Parallel cloud session dispatch API.** The capability table advertises `independent_agents: true` for cloud parallel sessions. Whether there is a programmatic API for launching parallel cloud sessions (vs the user opening them manually) needs confirmation.
 5. **Permission policy enforcement without hooks.** With no `PreToolUse` hooks, the capability-scope enforcement path relies entirely on file-bus pause. The exact mechanism for inserting this pause point into the cloud Agent's tool-call flow (before the tool executes) needs design.

@@ -45,7 +45,7 @@ fragmentation across worktrees.
 ```sql
 PRAGMA user_version = 1;  -- migration sentinel
 
--- Wiki full-text index (replaces guild-memory MCP grep path at scale)
+-- Wiki full-text index (replaces guild-knowledge MCP grep path at scale)
 CREATE TABLE wiki_pages (
   path             TEXT PRIMARY KEY,
   content          TEXT NOT NULL,
