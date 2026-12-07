@@ -67,7 +67,8 @@ if (args[0] === "plugin" && args[1] === "list") {
 }
 if (args[0] === "-p") {
   const out = [];
-  if (${hook}) out.push({ type: "system", subtype: "hook_response", hook_event: "SessionStart", exit_code: 0, outcome: "success", output: "Guild ${VERSION} banner" });
+  // Like the hook kernel: SessionStart reports only inside a Guild root.
+  if (${hook} && fs.existsSync(path.join(process.cwd(), ".guild"))) out.push({ type: "system", subtype: "hook_response", hook_event: "SessionStart", exit_code: 0, outcome: "success", output: "Guild ${VERSION} banner" });
   out.push({ type: "system", subtype: "init", plugins: ${initPlugin} ? [{ name: "guild", source: "guild@guild", version: "${VERSION}" }] : [], slash_commands: ${initPlugin} ? ["guild:guild", "guild:plan"] : [], mcp_servers: [] });
   out.push({ type: "result", subtype: "success" });
   for (const o of out) console.log(JSON.stringify(o));
