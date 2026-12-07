@@ -111,7 +111,7 @@ const CWD_PARAM_DESCRIPTION = NO_CWD_FALLBACK
 export class UnresolvedProjectRootError extends Error {
   constructor() {
     super(
-      "guild-memory: no project root available. This host launches the MCP server " +
+      "guild-knowledge: no project root available. This host launches the MCP server " +
         "outside the consuming project (--no-cwd-fallback), so the working directory " +
         "cannot be used. Pass `cwd` with the absolute path of the project root on the " +
         "tool call, or set GUILD_MEMORY_WIKI_ROOT to the wiki directory."
@@ -124,7 +124,7 @@ export class UnresolvedProjectRootError extends Error {
 export class RelativeProjectRootError extends Error {
   constructor(source: string, value: string) {
     super(
-      `guild-memory: ${source} must be an ABSOLUTE path here (got "${value}"). This server runs ` +
+      `guild-knowledge: ${source} must be an ABSOLUTE path here (got "${value}"). This server runs ` +
         "outside the consuming project, so a relative path would resolve against the plugin " +
         "payload and return the plugin's own data. Pass the absolute project root."
     );
@@ -136,7 +136,7 @@ export class RelativeProjectRootError extends Error {
 export class PayloadScopedRootError extends Error {
   constructor(source: string, value: string) {
     super(
-      `guild-memory: ${source} resolves inside this server's own plugin payload ("${value}"). ` +
+      `guild-knowledge: ${source} resolves inside this server's own plugin payload ("${value}"). ` +
         "That would return the plugin's bundled data instead of the consuming project's. " +
         "Pass the absolute root of the project you are working in."
     );
@@ -561,14 +561,14 @@ function protectPage(
   const content = [page.content, page.relPath, ...stringLeaves(page.frontmatter)].join("\n");
   return protectChunks(
     [{ source_path: `wiki/${page.relPath}`, content, render }],
-    { callerTool: "guild-memory" },
+    { callerTool: "guild-knowledge" },
   ).chunks[0];
 }
 
 /** Frontmatter-derived fields: identifiers raw, free text wrapped in the page tier. */
 function protectMeta<T>(page: { relPath: string; content: string }, meta: T, wrapped: boolean[]): T {
   const out = protectFields(meta, `wiki/${page.relPath}`, {
-    callerTool: "guild-memory",
+    callerTool: "guild-knowledge",
     tierContent: page.content,
   });
   wrapped.push(out.wrapped);

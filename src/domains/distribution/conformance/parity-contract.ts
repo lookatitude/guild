@@ -96,7 +96,7 @@ export const DISCOVERY_RULES: readonly DiscoveryRule[] = deepFreeze([
   {
     category: "mcp_servers",
     globs: [".mcp.json"],
-    id_rule: "each key under .mcp.json `mcpServers` (e.g. 'guild-memory')",
+    id_rule: "each key under .mcp.json `mcpServers` (e.g. 'guild-knowledge')",
     enforced: true,
     note: "Discovery parses .mcp.json; MCP is NOT inline in plugin.json (verified).",
   },

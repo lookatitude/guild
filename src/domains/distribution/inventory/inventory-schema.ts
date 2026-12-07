@@ -126,7 +126,7 @@ export interface HookEntry extends InventoryEntryBase {
   matcher?: string;
 }
 
-/** An MCP server surface. id = stable server id ("guild-memory"). */
+/** An MCP server surface. id = stable server id ("guild-knowledge"). */
 export interface McpServerEntry extends InventoryEntryBase {
   /** Transport the server uses. */
   transport: "stdio" | "http";

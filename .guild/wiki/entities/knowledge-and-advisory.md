@@ -102,7 +102,7 @@ codebase-understanding engine (see
 [`codebase-understanding.md`](codebase-understanding.md)).
 They are **not a competing memory store**:
 
-- `.guild/wiki/` stays canonical; `guild-memory` BM25 is unchanged.
+- `.guild/wiki/` stays canonical; `guild-knowledge` BM25 is unchanged.
 - No new MCP, no embeddings (BM25/graph filters first).
 - On a **graph-vs-wiki contradiction**, prefer the wiki **unless** the graph
   node carries `confidence=high` **and** a direct `source_ref`; log the
@@ -118,7 +118,7 @@ Mermaid companion:
 
 ```mermaid
 flowchart TB
-  Wiki[".guild/wiki (CANONICAL, Karpathy)"] --> BM25["guild-memory BM25 MCP"]
+  Wiki[".guild/wiki (CANONICAL, Karpathy)"] --> BM25["guild-knowledge BM25 MCP"]
   Wiki --> Labels["Knowledge Label Schema (closed labels: frontmatter; supersedes subject)"]
   Taxonomy[".guild/project.yaml -> label_taxonomy: (closed sets, human-gated)"] --> Labels
   Repo[(Repo)] --> CUE["Codebase-understanding engine (stages 4-5 compute domain/component)"]
@@ -185,7 +185,7 @@ cross-run continuity store for one-offs). This stays inside the existing
 - Prefer `.guild/wiki` for durable project truth.
 - Prefer `.guild/raw` when a claim needs auditability.
 - Use filesystem search while the wiki is small.
-- Use `guild-memory` MCP when wiki search needs BM25 or structured retrieval.
+- Use `guild-knowledge` MCP when wiki search needs BM25 or structured retrieval.
 - **Retrieve by label match:** advisory agents resolve the task's
   feature/component/domain/concern labels and pull every `status:active`
   wiki page + decision whose `labels:` block matches — the closed label

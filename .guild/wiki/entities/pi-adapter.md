@@ -111,8 +111,8 @@ ttl_seconds: 3600
 
 | FDC | Full behavior | This host | Degradation contract |
 |---|---|---|---|
-| FDC-1 Memory | MCP stdio `guild-memory` | Package-provided MCP bridge or fs/BM25 fallback | `recall.source: fs_bm25` when bridge absent; `recall.degraded: true`; `degraded_reason: mcp_unavailable`. |
-| FDC-2 Knowledge-graph + recall | `guild-memory` or fs scan | Package MCP or fs fallback | `recall.fallback_scan: true` when bridge absent. Indexes re-scanned. |
+| FDC-1 Memory | MCP stdio `guild-knowledge` | Package-provided MCP bridge or fs/BM25 fallback | `recall.source: fs_bm25` when bridge absent; `recall.degraded: true`; `degraded_reason: mcp_unavailable`. |
+| FDC-2 Knowledge-graph + recall | `guild-knowledge` or fs scan | Package MCP or fs fallback | `recall.fallback_scan: true` when bridge absent. Indexes re-scanned. |
 | FDC-3 Context assembly | Context bundle always written | Full | Bundle written identically; `degraded_retrieval: true` if FDC-1/2 degrade. |
 | FDC-4 Agent communication | File bus canonical | Full (Pi extension writes files in `cwd`) | `agent_bus.transport: file_bus_native`; Pi extension polls bus if no event hooks for live notification. |
 | FDC-5 Agent coordination | DAG + receipt collection | Rung 1 (package team) or Rung 4 (serial) | `coordination.parallelism: serial` if no package team backend installed; `backend_rung: 4`. |

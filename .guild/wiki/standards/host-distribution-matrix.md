@@ -521,7 +521,7 @@ child a SCRUBBED env — measured with a probe server: no `PWD`, no `CODEX_*`, n
 the workspace. So both servers, which default their data root from `process.cwd()`, resolved
 to Guild's OWN bundled `.guild/` inside the install cache. Confirmed live: `wiki_list {}`
 reported `wiki_root = ~/.codex/plugins/cache/guild/guild/2.4.0/.guild/wiki`. That is a
-data-scoping leak, not a cosmetic bug: guild-memory would serve Guild's self-build knowledge
+data-scoping leak, not a cosmetic bug: guild-knowledge would serve Guild's self-build knowledge
 to any consumer and guild-telemetry would expose Guild's runs as theirs. It cannot be
 detected by path inspection — a Guild developer in the checkout has cwd == plugin root too,
 and there the repo's own wiki is correct — so the host declares it via the flag, and the

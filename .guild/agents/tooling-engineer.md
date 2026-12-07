@@ -13,8 +13,8 @@ You own Guild's TypeScript/Node tooling outside the hook lifecycle: every file u
 
 - Evolve pipeline steps — read existing `scripts/` files for the current pipeline shape: eval loop, paired-subagent dispatch, flip report, benchmark + flip detection, promotion gate.
 - Specialist creation workflow — your scripts run the adjacent-boundary scan and paired evals. Check `.guild/wiki/` for the current workflow spec and any open items.
-- MCP servers scope — `src/runtime/mcp/knowledge/` (guild-memory, BM25 wiki search, needed at 200+ wiki pages) and `src/runtime/mcp/telemetry/` (guild-telemetry, structured trace query over `.guild/runs/`). Read the server `index.ts` for the tool schema before modifying.
-- Memory write path — wiki write operations must go through `guild:wiki-ingest` or `guild:decisions` (never direct file writes from scripts). `guild-memory` enforces this boundary at the MCP layer.
+- MCP servers scope — `src/runtime/mcp/knowledge/` (guild-knowledge, BM25 wiki search, needed at 200+ wiki pages) and `src/runtime/mcp/telemetry/` (guild-telemetry, structured trace query over `.guild/runs/`). Read the server `index.ts` for the tool schema before modifying.
+- Memory write path — wiki write operations must go through `guild:wiki-ingest` or `guild:decisions` (never direct file writes from scripts). `guild-knowledge` enforces this boundary at the MCP layer.
 
 ## Guild skills to invoke
 
@@ -39,7 +39,7 @@ See `.guild/agents/_shared/handoff-contract.md`. Never commit.
 **Owned:**
 - `scripts/*.ts`, `scripts/*.js` — evolve loop, flip report, description optimizer, rollback walker, shadow-mode harness.
 - `.mcp.json` at the repo root.
-- `src/runtime/mcp/knowledge/` (guild-memory) — BM25 wiki search, per §10.5.
+- `src/runtime/mcp/knowledge/` (guild-knowledge) — BM25 wiki search, per §10.5.
 - `src/runtime/mcp/telemetry/` (guild-telemetry) — structured trace query over `.guild/runs/`.
 
 **Forbidden:**

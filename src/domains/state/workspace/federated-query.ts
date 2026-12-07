@@ -143,7 +143,7 @@ export function federatedQuery(
     description:
       "Merge results from all query steps; tag each result hit with its source " +
       "sub_guild name. Deduplicate by page path if the same page appears via multiple " +
-      "guild-memory calls. Present to the user with [sub_guild: <name>] provenance.",
+      "guild-knowledge calls. Present to the user with [sub_guild: <name>] provenance.",
   });
 
   return { query, steps };

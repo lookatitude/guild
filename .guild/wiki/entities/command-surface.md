@@ -247,7 +247,7 @@ hack in `$ARGUMENTS`.
 
 **Federated `wiki query` (workspace).** On a workspace root carrying a
 `.guild/workspace.json`, `/guild:wiki query` **fans out** across the registered
-sub-guilds — iterating each `has_wiki` entry via the existing `guild-memory`
+sub-guilds — iterating each `has_wiki` entry via the existing `guild-knowledge`
 MCP `cwd` / `GUILD_MEMORY_WIKI_ROOT` per-call override, merging the hits, and
 **tagging each result with its source sub-guild**. A query naming one sub-guild
 scopes to it. Fan-out is read-only recall (no new MCP, no index copy-up); the
@@ -665,7 +665,7 @@ Canonical specification: `decisions/v2-persistence-and-sqlite-index.md §D-PS-1`
 | `defaults.index.kg_size_threshold_mb` | `1` | Populate `kg_nodes`/`kg_edges` when `knowledge-graph.json` exceeds N MB. |
 | `defaults.index.links_edge_threshold` | `2000` | Populate `kl_edges` when `knowledge-links.json` has > N edges. |
 | `defaults.index.runs_threshold` | `20` | Populate `run_provenance` when `runs/*/provenance.json` count exceeds N. |
-| `defaults.index.wiki_file_threshold` | `500` | Populate `wiki_fts` when `wiki/**` file count exceeds N. Below threshold the `guild-memory` BM25 path is unchanged. |
+| `defaults.index.wiki_file_threshold` | `500` | Populate `wiki_fts` when `wiki/**` file count exceeds N. Below threshold the `guild-knowledge` BM25 path is unchanged. |
 
 All six keys are closed (unknown `defaults.index.*` sub-keys rejected at `--validate`).
 The `index.sqlite` cache is always rebuildable — deleting it causes zero data loss.

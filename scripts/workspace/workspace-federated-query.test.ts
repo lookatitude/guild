@@ -58,7 +58,7 @@ function seedManifest(
     root_wiki: false,
     sub_guilds: subGuilds,
     query_recipe: {
-      mechanism: "guild-memory MCP wiki_search/wiki_get/wiki_list with per-call cwd override",
+      mechanism: "guild-knowledge MCP wiki_search/wiki_get/wiki_list with per-call cwd override",
       fan_out: "iterate sub_guilds where has_wiki; merge results, tag each hit with sub_guild.name",
       example: "wiki_search({ query: '<q>', cwd: 'plugin' })",
     },

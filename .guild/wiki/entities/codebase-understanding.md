@@ -449,7 +449,7 @@ rebuild) and the structural code-graph + K3 are skipped. Baseline lives at
 ## Relationship to the wiki and guild-memory
 
 The `KnowledgeGraph` is a **derived index over `.guild/wiki/` and the repo**,
-not a competing memory. `.guild/wiki/` stays canonical; `guild-memory` BM25 is
+not a competing memory. `.guild/wiki/` stays canonical; `guild-knowledge` BM25 is
 unchanged. A synthesized human/agent view is written to
 `.guild/wiki/concepts/architecture-map.md` and promoted only via the normal
 `guild:wiki-ingest` / `guild:decisions` policy (agents emit candidates; only

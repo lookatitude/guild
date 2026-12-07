@@ -31,7 +31,7 @@ in order of durability and retrieval cost:
 
 | Layer | Store | Lifetime | Recall primitive |
 |---|---|---|---|
-| Wiki (canonical) | `.guild/wiki/**` Markdown | project | BM25 via `guild-memory` MCP |
+| Wiki (canonical) | `.guild/wiki/**` Markdown | project | BM25 via `guild-knowledge` MCP |
 | Knowledge graph | `.guild/indexes/knowledge-graph.json` | rebuildable | full-parse; 2-hop traversal |
 | Knowledge links | `.guild/indexes/knowledge-links.json` | rebuildable | full-parse; edge scan |
 | Run provenance | `.guild/runs/<id>/provenance.json` | 90d | glob + full-parse |

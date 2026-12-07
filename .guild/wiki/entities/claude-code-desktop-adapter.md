@@ -111,8 +111,8 @@ ttl_seconds: 3600
 
 | FDC | Full behavior | This host | Degradation contract |
 |---|---|---|---|
-| FDC-1 Memory | MCP stdio `guild-memory` | stdio (local) or remote HTTP (cloud) | No degradation for local sessions. Cloud: remote MCP or fs fallback. |
-| FDC-2 Knowledge-graph + recall | `guild-memory` or fs scan | Local full; cloud TBD | Index re-scan if MCP unavailable in cloud session. |
+| FDC-1 Memory | MCP stdio `guild-knowledge` | stdio (local) or remote HTTP (cloud) | No degradation for local sessions. Cloud: remote MCP or fs fallback. |
+| FDC-2 Knowledge-graph + recall | `guild-knowledge` or fs scan | Local full; cloud TBD | Index re-scan if MCP unavailable in cloud session. |
 | FDC-3 Context assembly | Context bundle always written | Full (local); partial (cloud) | Bundle always written; `degraded_retrieval` if cloud MCP path unavailable. |
 | FDC-4 Agent communication | File bus canonical | Full for local; file bus polled for cloud | `agent_bus.transport: file_bus_native` (local) or `file_bus_polled` (cloud). |
 | FDC-5 Agent coordination | DAG + receipt collection | Rung 2 (app sessions, local) or Rung 4 (cloud) | `coordination.parallelism: host_native` (app sessions) or `serial` (cloud). |
