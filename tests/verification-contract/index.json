@@ -893,15 +893,15 @@
           "title": "R67: a debug-class migration never CREATES an absent profile; product still does; existing profiles re-link"
         },
         {
-          "test": "src/domains/distribution/capability/adoption-migrate.test.ts",
+          "test": "scripts/adoption-migrate.test.ts",
           "title": "a debug-bound run with the shipped qa entry and no profile creates nothing and refuses"
         },
         {
-          "test": "src/domains/distribution/capability/adoption-migrate.test.ts",
+          "test": "scripts/adoption-migrate.test.ts",
           "title": "a run with no bound class cannot create the profile either"
         },
         {
-          "test": "src/domains/distribution/capability/adoption-migrate.test.ts",
+          "test": "scripts/adoption-migrate.test.ts",
           "title": "the same plan on a product-bound run creates the profile"
         },
         {

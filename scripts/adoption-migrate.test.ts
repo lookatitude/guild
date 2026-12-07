@@ -1,5 +1,5 @@
 /**
- * src/domains/distribution/capability/adoption-migrate.test.ts
+ * scripts/adoption-migrate.test.ts
  *
  * D6 — the adoption migration: read-only report, per-item dispositions, versioned
  * `guild.adoption_manifest.v1`, and one-command rollback.
