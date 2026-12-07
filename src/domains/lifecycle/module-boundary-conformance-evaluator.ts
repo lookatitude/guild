@@ -70,6 +70,7 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 
 import {
+  KTD29_DEEP_IMPORTS,
   OWNED_INVENTORY_CATEGORIES,
   loadModuleManifests,
   validateModuleBoundaries,
@@ -172,6 +173,7 @@ export const MH07_DESTINATION_CLASSES: readonly string[] = Object.freeze([
   "intra_module",
   "module_public_index",
   "module_private",
+  "module_allowlisted_deep",
   "host_facing_mirror",
   "node_builtin",
   "external_package",
@@ -822,10 +824,20 @@ function classifyDomainDestination(
   }
   const isPublic = rel === `${toUnit}/index.ts`;
   return {
-    destination_class: isPublic ? "module_public_index" : "module_private",
+    destination_class: isPublic
+      ? "module_public_index"
+      : mh07DeepImportAllowed(relativeTo(root, importer), rel)
+        ? "module_allowlisted_deep"
+        : "module_private",
     imported: rel,
     to_module: toUnit,
   };
+}
+
+/** A deep import the shared KTD29 list allows (key: importer -> "<domain>/<file>"). */
+function mh07DeepImportAllowed(importerRel: string, destinationRel: string): boolean {
+  const m = /^src\/domains\/(.+?)(\.ts)?$/.exec(destinationRel);
+  return m !== null && (KTD29_DEEP_IMPORTS.get(importerRel)?.includes(m[1]) ?? false);
 }
 
 /** The complete post-fold dependency graph over the classified trees. */

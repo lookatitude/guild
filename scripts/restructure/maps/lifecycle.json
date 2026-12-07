@@ -700,6 +700,34 @@
     {
       "from": "scripts/write-task-run.ts",
       "to": "src/runtime/cli/write-task-run.ts"
+    },
+    {
+      "from": "scripts/lib/stack-contract-validator.ts",
+      "to": "src/domains/lifecycle/stack/stack-contract-validator.ts"
+    },
+    {
+      "from": "scripts/lib/stack-contract-reader-validator.ts",
+      "to": "src/domains/lifecycle/stack/stack-contract-reader-validator.ts"
+    },
+    {
+      "from": "scripts/lib/stack-contract-reader.test.ts",
+      "to": "src/domains/lifecycle/stack/stack-contract-reader.test.ts"
+    },
+    {
+      "from": "scripts/stack-operations.ts",
+      "to": "src/runtime/cli/stack-operations.ts"
+    },
+    {
+      "from": "scripts/stack-operations.test.ts",
+      "to": "src/runtime/cli/stack-operations.test.ts"
+    },
+    {
+      "from": "scripts/stack-migration.ts",
+      "to": "src/runtime/cli/stack-migration.ts"
+    },
+    {
+      "from": "scripts/stack-migration.test.ts",
+      "to": "src/runtime/cli/stack-migration.test.ts"
     }
   ]
 }

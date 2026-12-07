@@ -2,8 +2,8 @@ import { describe, it, expect } from "bun:test";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
-import { StackFacade } from "../src/domains/lifecycle";
-import { stackValidator } from "./lib/stack-contract-validator";
+import { StackFacade } from "../../domains/lifecycle";
+import { stackValidator } from "../../domains/lifecycle/stack/stack-contract-validator";
 
 function fixture(kind = "project") {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "stack-facade-"));

@@ -1,4 +1,4 @@
-import { stackValidator } from "../../scripts/lib/stack-contract-validator";
+import { stackValidator } from "../../src/domains/lifecycle/stack/stack-contract-validator";
 import { it, expect } from "bun:test";
 import * as fs from "node:fs";
 import * as os from "node:os";

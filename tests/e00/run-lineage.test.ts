@@ -45,7 +45,7 @@ import { startRunOnly } from "../../src/runtime/hooks/run-trace";
 import { runSessionVerb } from "../../src/runtime/cli/session-verbs";
 import { runWorkLoop } from "../../src/runtime/cli/work-loop";
 import { checkRunReceipts } from "../../src/runtime/cli/check-handoff-receipts";
-import { stackValidator } from "../../scripts/lib/stack-contract-validator";
+import { stackValidator } from "../../src/domains/lifecycle/stack/stack-contract-validator";
 import { makeAssignmentFor } from "../fixtures/task-cell-doubles";
 
 const PLUGIN = path.join(__dirname, "..", "..");

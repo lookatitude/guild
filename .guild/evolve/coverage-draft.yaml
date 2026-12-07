@@ -11,9 +11,9 @@ source_tree: "plugin/ at branch plr/T01-pattern-lock"
 counts:
   command: 13
   skill: 116
-  module_export: 4059
+  module_export: 4057
   eval: 228
-  total: 4416
+  total: 4414
   unmapped: 0
   domain_orphans: 0
   domain_targets_missing: 0
@@ -44,7 +44,7 @@ domains:
   - id: "kernel"
     tree: "src/domains/kernel"
     modules: ["kernel"]
-    exports: 188
+    exports: 189
     orphans: []
   - id: "knowledge"
     tree: "src/domains/knowledge"
@@ -54,7 +54,7 @@ domains:
   - id: "lifecycle"
     tree: "src/domains/lifecycle"
     modules: ["documents", "initiatives", "intake", "lifecycle", "loops", "operations"]
-    exports: 977
+    exports: 974
     orphans: []
   - id: "review"
     tree: "src/domains/review"
@@ -12863,7 +12863,7 @@ entries:
     kind: module_export
     target: "domain:adapters#loadManagedClaudeRuntime"
     disposition: domain-export
-    note: "imported outside the domain by scripts/stack-operations.ts"
+    note: "imported outside the domain by src/runtime/cli/stack-operations.ts"
   - id: "export:adapters#requestManagedControl"
     kind: module_export
     target: "domain:adapters#requestManagedControl"
@@ -15009,6 +15009,11 @@ entries:
     target: "domain:kernel#GoalV1"
     disposition: domain-export
     note: "imported outside the domain by src/domains/teams/compose/goal-contract.ts"
+  - id: "export:kernel#KTD29_DEEP_IMPORTS"
+    kind: module_export
+    target: "domain:kernel#KTD29_DEEP_IMPORTS"
+    disposition: domain-export
+    note: "imported outside the domain by src/domains/lifecycle/module-boundary-conformance-evaluator.ts"
   - id: "export:kernel#LANE_ID_RE"
     kind: module_export
     target: "domain:kernel#LANE_ID_RE"
@@ -15698,12 +15703,12 @@ entries:
     kind: module_export
     target: "domain:lifecycle#StackError"
     disposition: domain-export
-    note: "imported outside the domain by scripts/stack-operations.ts"
+    note: "imported outside the domain by src/runtime/cli/stack-operations.ts"
   - id: "export:lifecycle#StackFacade"
     kind: module_export
     target: "domain:lifecycle#StackFacade"
     disposition: domain-export
-    note: "imported outside the domain by src/runtime/cli/stack-qualify-host.ts"
+    note: "imported outside the domain by src/runtime/cli/stack-operations.test.ts"
   - id: "export:lifecycle#StackFacadeOptions"
     kind: module_export
     target: "domain:lifecycle#StackFacadeOptions"
@@ -16374,11 +16379,6 @@ entries:
     target: "domain:lifecycle#stackContained"
     disposition: domain-export
     note: "imported outside the domain by src/adapters/managed-claude.ts"
-  - id: "export:lifecycle#stackContractBundle"
-    kind: module_export
-    target: "domain:lifecycle#stackContractBundle"
-    disposition: domain-export
-    note: "imported outside the domain by scripts/lib/stack-contract-reader.test.ts"
   - id: "export:lifecycle#stackHash"
     kind: module_export
     target: "domain:lifecycle#stackHash"
@@ -16389,16 +16389,6 @@ entries:
     target: "domain:lifecycle#stackManagedReview"
     disposition: domain-export
     note: "imported outside the domain by src/adapters/managed-claude.ts"
-  - id: "export:lifecycle#stackManagedSchemas"
-    kind: module_export
-    target: "domain:lifecycle#stackManagedSchemas"
-    disposition: domain-export
-    note: "imported outside the domain by scripts/lib/stack-contract-validator.ts"
-  - id: "export:lifecycle#stackP05Schemas"
-    kind: module_export
-    target: "domain:lifecycle#stackP05Schemas"
-    disposition: domain-export
-    note: "imported outside the domain by scripts/lib/stack-contract-validator.ts"
   - id: "export:lifecycle#stackPreviewHash"
     kind: module_export
     target: "domain:lifecycle#stackPreviewHash"

@@ -36,6 +36,7 @@ export {
   validateModuleHealth,
   validateModuleOwnership,
 } from "./module-registry/module-manifest";
+export { KTD29_DEEP_IMPORTS } from "./module-registry/deep-import-allowlist";
 export {
   loadYamlApi,
   type YamlApi,

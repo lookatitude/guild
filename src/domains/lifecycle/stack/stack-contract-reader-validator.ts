@@ -1,4 +1,4 @@
-import bundleV2 from "../../src/domains/lifecycle/stack/stack-contracts.v2.generated.json";
+import bundleV2 from "./stack-contracts.v2.generated.json";
 import { stackValidator } from "./stack-contract-validator";
 
 const RFC3339 = /^(\d{4})-(0[1-9]|1[0-2])-(\d{2})T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)$/;

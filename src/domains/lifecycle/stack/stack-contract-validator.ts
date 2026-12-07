@@ -1,6 +1,6 @@
 import Ajv2020 from "ajv/dist/2020";
 import addFormats from "ajv-formats";
-import { stackContractBundle as bundle, stackP05Schemas as p05, stackManagedSchemas as managed } from "../../src/domains/lifecycle";
+import { stackContractBundle as bundle, stackP05Schemas as p05, stackManagedSchemas as managed } from "./stack-contract-schemas";
 
 export function stackValidator(extraSchemas: object[] = [], formats: Record<string, (value: string) => boolean> = {}): (schema: string, value: unknown) => void {
   const ajv = new Ajv2020({

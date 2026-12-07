@@ -1,5 +1,5 @@
 /**
- * scripts/stack-migration.test.ts — AT47 (package A03): Guild Stack v1→v2
+ * src/runtime/cli/stack-migration.test.ts — AT47 (package A03): Guild Stack v1→v2
  * migration dry-run, reader-first activation, checkpoint restart and rollback.
  *
  * Fixture: a disposable `.guild` root with archived + open v1 runs, legacy v1
@@ -26,7 +26,7 @@ import {
   runCli,
   verifyBackup,
   type Consumer,
-} from "../src/domains/lifecycle/stack/stack-migration";
+} from "../../domains/lifecycle/stack/stack-migration";
 
 const OLD_AND_NEW: Consumer[] = [
   { name: "benchmark-ui", protocol_majors: [1] },

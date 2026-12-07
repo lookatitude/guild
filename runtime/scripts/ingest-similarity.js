@@ -57,6 +57,12 @@ var init_module_manifest = __esm({
   }
 });
 
+// src/domains/kernel/module-registry/deep-import-allowlist.ts
+var init_deep_import_allowlist = __esm({
+  "src/domains/kernel/module-registry/deep-import-allowlist.ts"() {
+  }
+});
+
 // src/domains/kernel/bootstrap/plugin-root.ts
 function findPluginRoot(fromDir) {
   let dir = path.resolve(fromDir);
@@ -3587,6 +3593,7 @@ var init_task_cell = __esm({
 var init_kernel = __esm({
   "src/domains/kernel/index.ts"() {
     init_module_manifest();
+    init_deep_import_allowlist();
     init_yaml_loader();
     init_identifier_tokenize();
     init_sealed_collections();

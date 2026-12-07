@@ -829,7 +829,7 @@ export function admitWriter(
 // CLI
 // ---------------------------------------------------------------------------
 
-export const USAGE = `Usage: bun scripts/stack-migration.ts <command> --root <guild-root> [options]
+export const USAGE = `Usage: bun src/runtime/cli/stack-migration.ts <command> --root <guild-root> [options]
 
 Commands:
   inventory                      read-only inventory (JSON, zero writes)

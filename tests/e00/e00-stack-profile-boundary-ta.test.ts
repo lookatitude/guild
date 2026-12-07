@@ -23,7 +23,7 @@ import * as path from "path";
 
 import { StackFacade } from "../../src/domains/lifecycle";
 import { StackError } from "../../src/domains/lifecycle";
-import { stackValidator } from "../../scripts/lib/stack-contract-validator";
+import { stackValidator } from "../../src/domains/lifecycle/stack/stack-contract-validator";
 import { ownedTempDir, sha256, teardownOwned, walkFiles } from "./support/e00-harness";
 
 afterEach(teardownOwned);

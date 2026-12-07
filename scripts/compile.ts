@@ -117,7 +117,7 @@ const AGENT_TEAM_IDS = ["task-created", "task-completed", "teammate-idle"];
  * bundle or a domain function, never through `npx tsx`.
  */
 const RUNTIME_SCRIPT_IDS: Array<{ id: string; entry: string }> = [
-  { id: "stack-operations", entry: "scripts/stack-operations.ts" },
+  { id: "stack-operations", entry: "src/runtime/cli/stack-operations.ts" },
   { id: "stack-run-worker", entry: "src/runtime/cli/stack-run-worker.ts" },
   { id: "stack-qualify-host", entry: "src/runtime/cli/stack-qualify-host.ts" },
   // SessionStart, from hooks/bootstrap.sh — was `npx --yes tsx`, the single
@@ -422,6 +422,12 @@ function assertLockedEsbuild(): void {
 export function aliasForTarget(t: Target): Record<string, string> {
   const alias: Record<string, string> = {};
   if (t.yamlFrom) alias["js-yaml"] = path.join(ROOT, t.yamlFrom, "node_modules", "js-yaml");
+  // The stack validators live in src/domains/lifecycle/stack, where no node_modules
+  // resolves ajv. scripts/ is ajv's only declared home; keep this in step with the
+  // `paths` entries in tsconfig.json and tsconfig.typecheck.json.
+  if (t.yamlFrom === "scripts") {
+    for (const pkg of ["ajv", "ajv-formats"]) alias[pkg] = path.join(ROOT, "scripts", "node_modules", pkg);
+  }
   return alias;
 }
 

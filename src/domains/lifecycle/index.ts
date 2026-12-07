@@ -614,15 +614,8 @@ export {
   StackScope,
 } from "./stack/stack-scope";
 
-import stackContractBundleJson from './stack/stack-contracts.generated.json';
-import stackP05SchemasJson from "./stack/stack-p05.schemas.json";
-import stackManagedSchemasJson from "./runs/controller/managed-run.schemas.json";
-import { deepFreeze as deepFreezeStack } from "../kernel";
-/** The generated contract bundle and schemas, deep-frozen at the public index (closed collections). */
-export const stackContractBundle = deepFreezeStack(stackContractBundleJson);
 
 export { loadInitiativeManifest, buildD8Input, checkInitiativeEvidenceRefs, type InitiativeEvidenceCheck, type LoadedManifest, type BuiltD8Input } from "./initiatives/initiative-evidence";
-export const stackP05Schemas = deepFreezeStack(stackP05SchemasJson);
 
 // recoverManagedSegmentSeal stays domain-internal (no consumer outside lifecycle).
 export {
@@ -652,7 +645,6 @@ export {
   type ManagedWorkerAcceptance,
 } from "./runs/controller/managed-run";
 
-export const stackManagedSchemas = deepFreezeStack(stackManagedSchemasJson);
 export { RUN_META_FILE, isMarkedRun, readRunMeta } from "./runs/record/run-meta";
 export { managedLaunchInFlight } from "./runs/record/run-activity";
 

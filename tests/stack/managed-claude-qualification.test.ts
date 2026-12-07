@@ -1,7 +1,7 @@
 import { it, expect } from "bun:test";
 import * as fs from "node:fs";import * as os from "node:os";import * as path from "node:path";import{execFileSync}from"node:child_process";
 import { StackFacade, stackCanonical, readManagedWorkerRequest, runManagedWorker, recordManagedWorkerAcceptance } from "../../src/domains/lifecycle";
-import { StackScope, stackHash } from "../../src/domains/lifecycle";import{stackValidator}from"../../scripts/lib/stack-contract-validator";
+import { StackScope, stackHash } from "../../src/domains/lifecycle";import{stackValidator}from"../../src/domains/lifecycle/stack/stack-contract-validator";
 import{buildManagedClaudeLaunch,createManagedClaudeRuntime,createManagedClaudeParser,MANAGED_CLAUDE_PROFILE as pinnedProfile}from"../../src/adapters/managed-claude";
 import { createHash } from "node:crypto";
 import { afterAll } from "bun:test";

@@ -9,7 +9,7 @@ import { launchManagedWorker } from "../../src/adapters/managed-node-process";
 import { StackFacade } from "../../src/domains/lifecycle";
 import { stackHash } from "../../src/domains/lifecycle";
 import { claimRunKind } from "../../src/domains/state";
-import { stackValidator } from "../../scripts/lib/stack-contract-validator";
+import { stackValidator } from "../../src/domains/lifecycle/stack/stack-contract-validator";
 function fixture(real:boolean|"killed"|"failed"|"pending"=false){
  const home=fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(),"guild-managed-c4-"))),root=path.join(home,"project");fs.mkdirSync(root);execFileSync("git",["init","--quiet",root]);fs.mkdirSync(path.join(root,".guild/config"),{recursive:true});fs.mkdirSync(path.join(root,".guild/runs"),{recursive:true});fs.writeFileSync(path.join(root,".guild/guild.yaml"),"schema_version: guild.root.v1\nkind: project\n");fs.writeFileSync(path.join(root,".guild/storage-layout.json"),JSON.stringify({storage_layout_version:2}));fs.writeFileSync(path.join(root,".guild/runs/current-run-id"),"parent-sentinel\n");
  const previous=process.env.GUILD_STATE_HOME;process.env.GUILD_STATE_HOME=path.join(home,"private");const binary=fs.realpathSync(execFileSync("which",["node"],{encoding:"utf8"}).trim()),binary_sha256=stackHash(fs.readFileSync(binary));let launches=0;

@@ -1584,16 +1584,6 @@
       "kind": "lib"
     },
     {
-      "id": "lib/stack-contract-reader-validator",
-      "source_path": "scripts/lib/stack-contract-reader-validator.ts",
-      "kind": "lib"
-    },
-    {
-      "id": "lib/stack-contract-validator",
-      "source_path": "scripts/lib/stack-contract-validator.ts",
-      "kind": "lib"
-    },
-    {
       "id": "lib/state/ensure-storage-layout",
       "source_path": "scripts/lib/state/ensure-storage-layout.ts",
       "kind": "lib"
@@ -1761,16 +1751,6 @@
     {
       "id": "sign-release-attestation",
       "source_path": "scripts/sign-release-attestation.ts",
-      "kind": "cli"
-    },
-    {
-      "id": "stack-migration",
-      "source_path": "scripts/stack-migration.ts",
-      "kind": "cli"
-    },
-    {
-      "id": "stack-operations",
-      "source_path": "scripts/stack-operations.ts",
       "kind": "cli"
     },
     {

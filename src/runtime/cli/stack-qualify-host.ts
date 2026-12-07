@@ -4,7 +4,7 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import { StackFacade } from "../../domains/lifecycle";
 import { createManagedClaudeRuntime } from "../../adapters";
-import { stackValidator } from "../../../scripts/lib/stack-contract-validator";
+import { stackValidator } from "../../domains/lifecycle/stack/stack-contract-validator";
 export async function main(argv=process.argv.slice(2)):Promise<number>{
  try{
   if(argv.length!==4||argv[0]!=="--cwd"||argv[2]!=="--authorization"||!path.isAbsolute(argv[1])||!path.isAbsolute(argv[3]))throw new Error();
