@@ -29,7 +29,7 @@ This skill is scoped to **one named target** at a time.
 # Required inputs
 
 - The target identifier — a path, `path#Lx-Ly`, a symbol name, or a module.
-- `.guild/indexes/knowledge-graph.json` (`guild.knowledge_graph.v1`) from
+- `<knowledge-indexes>/knowledge-graph.json` (`<knowledge-indexes>` = `knowledgeIndexesDir`: the platform cache root on layout 2+, `.guild/indexes/` only on layout 1) (`guild.knowledge_graph.v1`) from
   `guild:learn-graph` when present (preferred grounding). The output-locations
   table is owned by `guild:learn-map`.
 - If the graph is absent or does not cover the target, the
@@ -77,7 +77,7 @@ question only, never a wholesale re-run.
 
 **Recall-before-read (ADR §4) — the load-bearing case here.** This skill is the
 clearest expression of recall-before-read: it **resolves the target against the
-knowledge base first** (the built graph; `guild-memory` BM25 + `kg-query` over
+knowledge base first** (the built graph; `guild-knowledge` BM25 + `kg-query` over
 `knowledge-links.json`) and explains **from the node(s) and their edges** — it
 does **not** re-read source. A full file read is reached for **only** when
 recall misses (the graph is absent or does not cover the target) AND the

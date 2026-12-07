@@ -1,13 +1,13 @@
 ---
 name: guild-wiki-query
-description: Searches .guild/wiki/ by category, tag, freshness, confidence, or full-text. Under ~200 pages uses ripgrep/filesystem via Grep/Glob tools. Above that scale, delegates to guild-memory MCP (optional P6). Resolves source_refs back to .guild/knowledge/sources/<slug>/ when users ask "where does this come from". TRIGGER for "search the wiki for X", "what do we have on Y", "find standards about Z", "which decisions touched the pricing calculator", "show me recent sources on competitors", "search across all sub-guilds in this workspace", "what does the plugin sub-guild know about Z". DO NOT TRIGGER for: ingesting a new source (guild:wiki-ingest), running lint (guild:wiki-lint), capturing a decision (guild:decisions), or searching the repo source code (use Grep directly).
+description: Searches .guild/wiki/ by category, tag, freshness, confidence, or full-text. Under ~200 pages uses ripgrep/filesystem via Grep/Glob tools. Above that scale, delegates to guild-knowledge MCP (optional P6). Resolves source_refs back to .guild/knowledge/sources/<slug>/ when users ask "where does this come from". TRIGGER for "search the wiki for X", "what do we have on Y", "find standards about Z", "which decisions touched the pricing calculator", "show me recent sources on competitors", "search across all sub-guilds in this workspace", "what does the plugin sub-guild know about Z". DO NOT TRIGGER for: ingesting a new source (guild:wiki-ingest), running lint (guild:wiki-lint), capturing a decision (guild:decisions), or searching the repo source code (use Grep directly).
 when_to_use: Any specialist needs wiki knowledge. Invoked inside guild:context-assemble during role-dependent layer builds, and directly by the user via /guild:wiki query.
 type: knowledge
 ---
 
 # guild:wiki-query
 
-Implements the knowledge layer query contract: wiki structure + filterable frontmatter, load-by-role categorization, scale-transition (rg/filesystem under ~200 pages, guild-memory MCP above), and the read side of the memory write path that all specialists depend on.
+Implements the knowledge layer query contract: wiki structure + filterable frontmatter, load-by-role categorization, scale-transition (rg/filesystem under ~200 pages, guild-knowledge MCP above), and the read side of the memory write path that all specialists depend on.
 
 Read-only counterpart to `guild:wiki-ingest`. Every page that skill writes carries a `source_refs: [<slug>]` back-citation into `.guild/knowledge/sources/<slug>/`; this skill honors it so "where does this come from" always returns the original URL or file path, not just the LLM summary.
 
@@ -29,13 +29,13 @@ If the caller passes an unknown category, reject the query with the list of vali
 Two paths, chosen by scale; pick one per invocation (no mid-query switching):
 
 - **Under ~200 pages — ripgrep + filesystem (default).** Search root = `.guild/wiki/<category>/` if `category` set, else `.guild/wiki/` (excluding `index.md`, `log.md`, `lint-*.md`). Full-text match via `Grep` (case-insensitive by default), `Glob` to enumerate when only filters are set. Extract the frontmatter block and filter on `owner`/`confidence`/`updated_since`/`tag` — never regex-parse YAML. Rank exact-phrase > bag-of-words > frontmatter-only, tie-break `updated_at` desc then `confidence` high→low. Cap 20 (raise via `limit`).
-- **Above ~200 pages — guild-memory MCP (optional, P6).** **First check `mcp.stdio_available`** (resolved config) — see `## MCP-availability gate`: when **false**, the MCP stdio transport is declared unavailable, so **do not attempt the MCP call**; route to `fsScan` instead. When true, delegate to its BM25 `search`; post-filter `confidence`/`updated_since` if unsupported; on an unreachable MCP despite `stdio_available: true`, fall back to `fsScan` (or ripgrep) and note the degradation.
+- **Above ~200 pages — guild-knowledge MCP (optional, P6).** **First check `mcp.stdio_available`** (resolved config) — see `## MCP-availability gate`: when **false**, the MCP stdio transport is declared unavailable, so **do not attempt the MCP call**; route to `fsScan` instead. When true, delegate to its BM25 `search`; post-filter `confidence`/`updated_since` if unsupported; on an unreachable MCP despite `stdio_available: true`, fall back to `fsScan` (or ripgrep) and note the degradation.
 
-Check page count first (`§10.5`); over ~200 with no MCP, queries still run via the filesystem (`fsScan` / ripgrep) but suggest installing `guild-memory` in `followups:`. Full step-by-step, the `find` count command, and the result-list template: **`query-modes.md`** (this directory).
+Check page count first (`§10.5`); over ~200 with no MCP, queries still run via the filesystem (`fsScan` / ripgrep) but suggest installing `guild-knowledge` in `followups:`. Full step-by-step, the `find` count command, and the result-list template: **`query-modes.md`** (this directory).
 
 ## MCP-availability gate (R-019)
 
-Implements the MCP degradation contract (FDC-13; resolved key `mcp.stdio_available`, default `true`). **Before any guild-memory MCP call** — the >200-page BM25 `search` above AND the federated `wiki_search`/`wiki_get`/`wiki_list` fan-out — read `mcp.stdio_available` from the resolved settings (`read-guild-config.ts`). When it is **false**, skip the MCP entirely and recall via the filesystem scanner `fsScan` (`src/domains/knowledge/sources/wiki/fs-scanner.ts`):
+Implements the MCP degradation contract (FDC-13; resolved key `mcp.stdio_available`, default `true`). **Before any guild-knowledge MCP call** — the >200-page BM25 `search` above AND the federated `wiki_search`/`wiki_get`/`wiki_list` fan-out — read `mcp.stdio_available` from the resolved settings (`read-guild-config.ts`). When it is **false**, skip the MCP entirely and recall via the filesystem scanner `fsScan` (`src/domains/knowledge/sources/wiki/fs-scanner.ts`):
 
 **Consume contract (do not violate):**
 - Signature: `fsScan(query: string, guildRoot: string, opts?: { limit?, dirs?, extensions? }): FsScanResult | null`. `guildRoot` is the repo root (`.guild/` is resolved from it); default `dirs` are `["wiki","runs"]`.
@@ -55,7 +55,7 @@ own `query_recipe` block (the recipe is self-documented in the manifest):
 
 1. Read `sub_guilds[]` from `workspace.json`; iterate the entries where
    `has_wiki: true`.
-2. For each, recall from **its** wiki via the existing guild-memory MCP `cwd`
+2. For each, recall from **its** wiki via the existing guild-knowledge MCP `cwd`
    override (`wiki_search`/`wiki_get`/`wiki_list` with `cwd: <sub.path>`, or
    `GUILD_MEMORY_WIKI_ROOT=<sub.path>/.guild/wiki`) — no new MCP, no index copy.
    The shipped helper `node "$(r='${CLAUDE_PLUGIN_ROOT}'; case $r in ('${'*) r=${CLAUDE_PLUGIN_ROOT-};; esac; printf %s "${GUILD_PLUGIN_ROOT:-${r:-$HOME/.local/share/guild/dist/claude-code}}")/runtime/scripts/workspace-federated-query.js"` performs

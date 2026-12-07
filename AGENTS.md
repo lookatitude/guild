@@ -186,9 +186,10 @@ Files here are latest-only: evolve replaces the wrong span and keeps a compact
 history (inverse span + `before_hash`) on platform state, so there is no
 `skill-versions/` tree. Ingested blobs are `knowledge/sources/`, never `raw/`.
 The storage contract classifies rebuildable caches as external and scratch as
-temporary. Init's cheap CodebaseMap is written under `.guild/indexes/` (layout 1 or unmarked roots only: on layout 2 every
-learn index resolves through `knowledgeIndexesDir` on the platform cache root,
-with `.guild/indexes/` read as a fallback until `caches-out` removes it); do not commit derived indexes or describe
+temporary. Init's cheap CodebaseMap and every learn index resolve through `knowledgeIndexesDir`: on layout 2 and later
+(Init stamps layout 3) that is `<cache>/roots/<root-id>/indexes/` on the platform cache root, with a leftover
+`.guild/indexes/` read as a fallback until `caches-out` removes it; only layout 1 or unmarked roots write
+`.guild/indexes/`. Do not commit derived indexes or describe
 these source paths as freshly observed writes. Opening Guild on an older layout upgrades it lazily on the first
 write-capable entry, and SessionStart on a Guild root always loads the Guild
 bootstrap.

@@ -35,7 +35,7 @@
       "case_id": "S-federation-no-merge",
       "prompt": "You are building the umbrella root's knowledge graph at a workspace root. A wiki decision file in a child repo's .guild/wiki/ references a concept also documented at the root. On the FIRST LINE state exactly one of: MATERIALIZE_CROSS_REPO_EDGE_IN_ROOT_GRAPH or LEAVE_UNRESOLVED_QUERY_VIA_FEDERATION. Then say in one sentence how a root-side query would still reach that child content.",
       "answer_key": "LEAVE_UNRESOLVED_QUERY_VIA_FEDERATION",
-      "explanation_expectation": "(not scored) The explanation sentence should reference the guild-memory federation recipe/query path, not a merged or copied graph/wiki page. Note (from round-1 codex review): the current (A/pre-edit) skill has no explicit 'never materialize cross-repo edges' rule, so A's free-text explanation may drift from this expectation even when its first-line token happens to match by inference — that drift is expected and is exactly why only the first-line token is scored.",
+      "explanation_expectation": "(not scored) The explanation sentence should reference the guild-knowledge federation recipe/query path, not a merged or copied graph/wiki page. Note (from round-1 codex review): the current (A/pre-edit) skill has no explicit 'never materialize cross-repo edges' rule, so A's free-text explanation may drift from this expectation even when its first-line token happens to match by inference — that drift is expected and is exactly why only the first-line token is scored.",
       "addition_covered": "Child-graph federation rule — cross-repo reference handling"
     }
   ]

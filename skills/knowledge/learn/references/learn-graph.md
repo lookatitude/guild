@@ -31,7 +31,7 @@ the bounded `kg-query` retrieval path (wired into `guild:context-assemble`) /
 
 # Required inputs
 
-- `.guild/indexes/codebase-map.json` (`guild.codebase_map.v1`) from
+- `<knowledge-indexes>/codebase-map.json` (`<knowledge-indexes>` = `knowledgeIndexesDir`: the platform cache root on layout 2+, `.guild/indexes/` only on layout 1) (`guild.codebase_map.v1`) from
   `guild:learn-map` stage 1.
 - The **ask-before-deep-scan consent gate** (skip only with an explicit
   `--learn` / approved autonomy policy).
@@ -44,11 +44,11 @@ the bounded `kg-query` retrieval path (wired into `guild:context-assemble`) /
 
 # Output format
 
-- `.guild/indexes/knowledge-graph.json` — `guild.knowledge_graph.v1` (the
+- `<knowledge-indexes>/knowledge-graph.json` — `guild.knowledge_graph.v1` (the
   deterministic `validate-graph.ts` ladder writes the final artifact, stripping
   the intermediate `_merge_report`). Includes the dependency-BFS-ordered
   `tour[]` **skeleton** (stage 6) for `guild:learn-onboard` to narrate.
-- `.guild/indexes/knowledge-links.json` — `guild.knowledge_links.v1`, the
+- `<knowledge-indexes>/knowledge-links.json` — `guild.knowledge_links.v1`, the
   append-only **learning-loop edge index** (stage 5 contributes its initial
   batch). This is the work/decision-space edge index — **not** the recall
   projection (that is `knowledge-recall.json`, written by `guild:learn-knowledge`
@@ -154,7 +154,7 @@ sub-answer for that sub-question only** — it is not re-run wholesale
 (advisor pattern).
 
 **Recall-before-read (ADR §4).** Before the LLM half of any stage reads source,
-query the knowledge base first (`guild-memory` BM25 over `.guild/wiki/` +
+query the knowledge base first (`guild-knowledge` BM25 over `.guild/wiki/` +
 `kg-query` over the recall projection `knowledge-recall.json`) for that stage's
 task. If recall returns
 ≥1 chunk AND the result-level `topScore` is **≥ `models.recallScoreThreshold`**
@@ -188,7 +188,7 @@ Ask-before-deep-scan is a hard gate: refused → stay at the cheap tier (the
 `guild:learn-map` output), record the limitation, do **not** partially build
 the deep graph. `validate-graph.ts` exit 2 (zero valid nodes) → report the
 unrecoverable graph to the user, never emit a fake artifact. A pre-existing
-conflicting `.guild/indexes/` → stop and ask, never overwrite prior knowledge
+conflicting `<knowledge-indexes>/` → stop and ask, never overwrite prior knowledge
 silently. Graph-vs-wiki contradiction → prefer the wiki unless the graph node
 has `confidence:high` + a direct `source_ref`; record the contradiction for
 `guild:wiki-lint`. Blockers go to the orchestrator/team-lead, never the user

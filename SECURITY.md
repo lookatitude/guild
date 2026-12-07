@@ -9,15 +9,19 @@ This document explains the trust model and how we handle security.
 
 - **Hook scripts** under `hooks/` run on every Claude Code
   `SessionStart`, `UserPromptSubmit`, `PreToolUse`, `PostToolUse`,
-  `PreCompact`, `SubagentStop`, `Stop`, `TaskCreated`, `TaskCompleted`,
-  and `TeammateIdle` event.
+  `PreCompact`, `SubagentStart`, `SubagentStop`, `Stop`, `SessionEnd`,
+  `TaskCreated`, `TaskCompleted`, and `TeammateIdle` event (12 events).
   See [hooks/hooks.json](hooks/hooks.json) for the full wiring and
   the Guild docs site → `https://guildstack.dev/docs/architecture` for each event's purpose.
 - **Tooling scripts** under `scripts/` run only when invoked by a skill
   or by `/guild evolve`, `/guild rollback`, etc. They are not auto-run.
 - **MCP servers** under `src/runtime/mcp/` run as long-lived stdio subprocesses
-  when Claude Code loads the plugin. Both are **read-only** — verified
-  mechanically (no `writeFile` / `appendFile` calls in `src/`).
+  when Claude Code loads the plugin. `guild-telemetry` is read-only over
+  `.guild/runs/`. `guild-knowledge` writes: run knowledge records, knowledge
+  candidates, its cache, and recall telemetry, limited to the `write_paths`
+  declared in [.mcp.json](.mcp.json). It sends the recall query to an embedder
+  only for a destination listed in `embeddings.consented_destinations`; with no
+  consent it makes no network call.
 - **Skills** are Markdown with YAML frontmatter. They contain no
   executable code; they are interpreted by Claude, not by the shell.
 - **Agents** are similarly Markdown definitions, not executable code.

@@ -4,7 +4,7 @@ Full detail for the two search paths summarised in `SKILL.md`, the page-count
 scale transition, and the result + conflict output templates. `SKILL.md` is the
 lean playbook; this file is the procedure it points to.
 
-Rules: categories map roles to the relevant wiki subdirectory; under ~200 pages use ripgrep/filesystem, above that delegate to the guild-memory MCP; when two pages conflict, "newer wins unless older has `confidence: high`"; this skill is the read side of the memory write path all specialists depend on.
+Rules: categories map roles to the relevant wiki subdirectory; under ~200 pages use ripgrep/filesystem, above that delegate to the guild-knowledge MCP; when two pages conflict, "newer wins unless older has `confidence: high`"; this skill is the read side of the memory write path all specialists depend on.
 
 ## Under ~200 pages — ripgrep + filesystem (default)
 
@@ -35,9 +35,9 @@ Rules: categories map roles to the relevant wiki subdirectory; under ~200 pages 
 5. **Cap** returned results at 20 by default; allow the caller to raise the cap
    via a `limit` parameter if provided.
 
-## Above ~200 pages — guild-memory MCP (optional, P6)
+## Above ~200 pages — guild-knowledge MCP (optional, P6)
 
-If the guild-memory MCP server is available (see `src/runtime/mcp/knowledge/` in
+If the guild-knowledge MCP server is available (see `src/runtime/mcp/knowledge/` in
 later phases), delegate to its BM25 search:
 
 1. Call the MCP `search` tool with `{query, filters}`.
@@ -60,7 +60,7 @@ find .guild/wiki/ -name '*.md' -not -name 'index.md' -not -name 'log.md' -not -n
 - Under ~200 pages: ripgrep path is fast enough; stay on it.
 - Over ~200 pages and the MCP is not yet installed: queries still work via
   ripgrep but latency climbs. Surface a suggestion in the handoff `followups:`
-  that the user consider installing `guild-memory` MCP.
+  that the user consider installing `guild-knowledge` MCP.
 - Over ~200 pages with MCP installed: route through the MCP.
 
 Do not switch strategies mid-query — pick one per invocation.

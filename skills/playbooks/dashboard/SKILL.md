@@ -123,7 +123,7 @@ On exit 0, report compactly:
 | Exit 2 (readiness timeout) | Server spawned but `GET /api/runs` never answered in 30s. Inspect `.guild/cache/dashboard.log`, clean up with `--stop`, and retry; a stale checkout often needs `npm ci` (→ §3 flow). |
 | `imported 0/0 run(s)` | No `.guild/runs/*/logs/v1.4-events.jsonl` yet — the runs table is empty but the Knowledge view + Wiki browser still work off `--project-root`. Run a `/guild` lifecycle to produce runs. |
 | `no .guild/ directory found` | cwd is not inside a Guild project — pass `--project-root` or run `/guild:init` first. |
-| Knowledge/Wiki views empty | The project has no `.guild/indexes/knowledge-graph.json` / `.guild/wiki/` yet — `/guild:learn` (graph) and `/guild:init` (wiki) produce them. |
+| Knowledge/Wiki views empty | The project has no `<knowledge-indexes>/knowledge-graph.json` (`<knowledge-indexes>` = `knowledgeIndexesDir`: the platform cache root on layout 2+, `.guild/indexes/` only on layout 1) / `.guild/wiki/` yet — `/guild:learn` (graph) and `/guild:init` (wiki) produce them. |
 
 ## Boundaries
 

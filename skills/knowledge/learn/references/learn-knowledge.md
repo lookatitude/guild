@@ -39,7 +39,7 @@ the cheap-scan tier; this is lazy + gated like the deep graph).
 
 # Required inputs
 
-- `.guild/indexes/knowledge-graph.json` — the structural graph from
+- `<knowledge-indexes>/knowledge-graph.json` (`<knowledge-indexes>` = `knowledgeIndexesDir`: the platform cache root on layout 2+, `.guild/indexes/` only on layout 1) — the structural graph from
   `guild:learn-graph` (file/function/class nodes + structural edges + layers).
   This skill **enriches** it into `guild.knowledge_graph.v2`; it does not
   re-derive the structural half. If absent, escalate — run `guild:learn-graph`
@@ -65,13 +65,13 @@ commit:
 
 | Artifact | Path | Contract |
 |---|---|---|
-| KnowledgeGraph v2 | `.guild/indexes/knowledge-graph.json` | `guild.knowledge_graph.v2` (canonical-sorted by `validateGraphV2`; `generated_from_commit` IN — deterministic given the commit) |
-| recall projection | `.guild/indexes/knowledge-recall.json` | nonce-free, pure fn of `(graph, config)` — canonical-sorted, dedup-keyed, **no `run_id`/timestamp** |
+| KnowledgeGraph v2 | `<knowledge-indexes>/knowledge-graph.json` | `guild.knowledge_graph.v2` (canonical-sorted by `validateGraphV2`; `generated_from_commit` IN — deterministic given the commit) |
+| recall projection | `<knowledge-indexes>/knowledge-recall.json` | nonce-free, pure fn of `(graph, config)` — canonical-sorted, dedup-keyed, **no `run_id`/timestamp** |
 
 Plus **excluded-from-byte-compare** side outputs (control-flow / provenance,
 never part of SC-8):
 
-- `.guild/indexes/knowledge-recall-provenance.json` — the `run_id`/timestamp
+- `<knowledge-indexes>/knowledge-recall-provenance.json` — the `run_id`/timestamp
   sidecar (where per-run provenance lives so the projection stays nonce-free).
 - `.guild/wiki/concepts/*` page **candidates** for named topics/domains
   (human-gated; promotion stays with `guild:wiki-ingest` / `guild:decisions`).
@@ -230,7 +230,7 @@ configurable threshold OR a `mid` seam flags `escalate` in its typed
 sub-question, not a wholesale re-run.
 
 **Recall-before-read (ADR §4).** Before a seam reads source, query the
-knowledge base first (`guild-memory` BM25 over `.guild/wiki/` + `kg-query` over
+knowledge base first (`guild-knowledge` BM25 over `.guild/wiki/` + `kg-query` over
 `knowledge-recall.json`). If recall returns ≥1 chunk AND the result-level
 `topScore` is **≥ `models.recallScoreThreshold`** (default `0.4`; pointer to ADR
 §10), use the recalled chunk(s) + references and skip the full read. Script halves are
@@ -261,7 +261,7 @@ Missing/empty structural `knowledge-graph.json` → escalate to run
 stop, surface `reason`, never partial-run. `validateGraphV2` fatal (cycle,
 depth/fan-out, non-resolving anchor, zero valid nodes) → report the
 unrecoverable graph, write no artifact. Pre-existing conflicting
-`.guild/indexes/` → stop and ask, never overwrite prior knowledge silently.
+`<knowledge-indexes>/` → stop and ask, never overwrite prior knowledge silently.
 Graph-vs-wiki contradiction → prefer the wiki unless the node is
 `confidence:high` with a direct `source_ref`; record it for `guild:wiki-lint`.
 A `mid` seam hitting something above its tier → `escalate` (one `powerful`

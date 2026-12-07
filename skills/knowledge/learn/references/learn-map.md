@@ -46,7 +46,7 @@ guard (`cap-loc-D04`) exists to prevent. Map maps; it does not propose.
 # Required inputs
 
 - The consuming repo root (resolved worktree-safe to the **main** repo root;
-  the scripts' `lib/paths.ts` redirects ephemeral worktrees).
+  `scripts/learn/lib/paths.ts` redirects ephemeral worktrees).
 - The frozen contracts are bound **by pointer only**, never re-spelled:
   `guild.codebase_map.v1` (schema canonical in `scripts/learn/lib/schema.ts`;
   do not re-spell field names or version strings).
@@ -59,23 +59,32 @@ This skill owns the **canonical output-locations table** for the whole family
 
 | Artifact | Path | Contract / producer |
 |---|---|---|
-| CodebaseMap | `.guild/indexes/codebase-map.json` | `guild.codebase_map.v1` (this skill, stage 1) |
+| CodebaseMap | `<knowledge-indexes>/codebase-map.json` | `guild.codebase_map.v1` (this skill, stage 1) |
 | architecture-map stub | `.guild/wiki/concepts/architecture-map.md` | confidence-tagged; wiki **candidate** only |
 | workspace manifest | `.guild/workspace.json` | `guild.workspace.v1` (federation registry; written via `write-manifest.ts` on a **workspace** only — see step 0) |
-| OnboardingTour | `.guild/indexes/onboarding-tour.md` | Markdown (`guild:learn-onboard`) |
+| OnboardingTour | `<knowledge-indexes>/onboarding-tour.md` | Markdown (`guild:learn-onboard`) |
 | DiffUnderstanding | `.guild/runs/<run-id>/diff-learn.json` | `guild.diff_understanding.v1` (`guild:learn-diff`) |
 | reverse-spec | `.guild/spec/<slug>.md` | every claim carries `source_refs` + `confidence` (`guild:learn-graph`) |
 
-The three `.guild/indexes/` **graph/recall/edge artifacts** are easy to conflate,
+`<knowledge-indexes>` is the directory `knowledgeIndexesDir`
+(`src/domains/state/storage/storage-indexes.ts`) returns: on layout 2 and
+later (Init stamps layout 3) it is `<cache>/roots/<root-id>/indexes/` under the
+platform cache root (`GUILD_CACHE_HOME`, else `~/Library/Caches/Guild` on macOS,
+`$XDG_CACHE_HOME/guild` or `~/.cache/guild` on Linux, `%LOCALAPPDATA%\Guild\cache`
+on Windows), outside the repo; only a layout 1 or unmarked root uses
+`.guild/indexes/`. A layout 2+ root still reads a leftover `.guild/indexes/` tree
+until the upgrade's `caches-out` step removes it.
+
+The three `<knowledge-indexes>/` **graph/recall/edge artifacts** are easy to conflate,
 so they get their own authoritative table here — the learn-* family base. Other
 skills bind to this table **by pointer** and must not re-describe these three
 (naming them differently is the drift this table exists to prevent):
 
 | Artifact | Path | Schema | Producer(s) | Lifecycle / persistence | Rebuild source |
 |---|---|---|---|---|---|
-| **KnowledgeGraph (v2)** | `.guild/indexes/knowledge-graph.json` | `guild.knowledge_graph.v2` (structural v1 enriched to v2) | `guild:learn-graph` (structural stages 2–7) → `guild:learn-knowledge` (K1–K6 multi-modal enrichment) | derived, deletable, rebuildable; absence ⇒ re-scan | the repo + `.guild/wiki/` (full learn pipeline) |
-| **knowledge-recall.json** — the **recall projection** | `.guild/indexes/knowledge-recall.json` | nonce-free RECALL PROJECTION of the v2 graph (no `run_id`/timestamp; sidecar `knowledge-recall-provenance.json` holds those) | `guild:learn-knowledge` K6 finalize (`write-knowledge-links.ts`) | derived; SC-8 byte-identical given `(graph, config)`; **the live recall source** read by `guild:context-assemble`'s `kg-query` | pure function of the v2 graph + knowledge config |
-| **knowledge-links.json** — the **learning-loop edge index** | `.guild/indexes/knowledge-links.json` | `guild.knowledge_links.v1` — append-only work/decision-space edge index (closed-9 + extended-6 edge types) | **three producers:** `scripts/knowledge-links-builder.ts` (canonical full rebuild, overwrites) · `hooks/emit-learning-checkpoint.ts` (per-phase append) · `scripts/learn/lib/domain.ts` (stage-5 initial batch) | derived, deletable; append-only between rebuilds; full-rebuildable **lossless** (every appended closed-9 edge is re-derivable, builder.ts:303-327) | provenance + wiki + raw + handoffs + decisions + open-questions (the builder's canonical fact sources) |
+| **KnowledgeGraph (v2)** | `<knowledge-indexes>/knowledge-graph.json` | `guild.knowledge_graph.v2` (structural v1 enriched to v2) | `guild:learn-graph` (structural stages 2–7) → `guild:learn-knowledge` (K1–K6 multi-modal enrichment) | derived, deletable, rebuildable; absence ⇒ re-scan | the repo + `.guild/wiki/` (full learn pipeline) |
+| **knowledge-recall.json** — the **recall projection** | `<knowledge-indexes>/knowledge-recall.json` | nonce-free RECALL PROJECTION of the v2 graph (no `run_id`/timestamp; sidecar `knowledge-recall-provenance.json` holds those) | `guild:learn-knowledge` K6 finalize (`write-knowledge-links.ts`) | derived; SC-8 byte-identical given `(graph, config)`; **the live recall source** read by `guild:context-assemble`'s `kg-query` | pure function of the v2 graph + knowledge config |
+| **knowledge-links.json** — the **learning-loop edge index** | `<knowledge-indexes>/knowledge-links.json` | `guild.knowledge_links.v1` — append-only work/decision-space edge index (closed-9 + extended-6 edge types) | **three producers:** `scripts/knowledge-links-builder.ts` (canonical full rebuild, overwrites) · `hooks/emit-learning-checkpoint.ts` (per-phase append) · `scripts/learn/lib/domain.ts` (stage-5 initial batch) | derived, deletable; append-only between rebuilds; full-rebuildable **lossless** (every appended closed-9 edge is re-derivable, builder.ts:303-327) | provenance + wiki + raw + handoffs + decisions + open-questions (the builder's canonical fact sources) |
 
 **Do not call `knowledge-links.json` "the recall projection"** — that name is
 reserved for `knowledge-recall.json` (the v2 graph's recall projection, the live
@@ -174,7 +183,7 @@ escalates (SC-1, VC-1). The deep stages that can reach `mid`/`powerful` live in
 
 **Recall-before-read (ADR §4).** Before reading a file for the project
 description or any summarize step, query the knowledge base first
-(`guild-memory` BM25 over `.guild/wiki/` + `kg-query` over the recall projection
+(`guild-knowledge` BM25 over `.guild/wiki/` + `kg-query` over the recall projection
 `knowledge-recall.json`) for that task. If recall returns ≥1 chunk AND the
 result-level `topScore` is **≥ `models.recallScoreThreshold`** (default `0.4`;
 bound by pointer to ADR §10 — not re-spelled), use the recalled chunk(s) + the
@@ -209,7 +218,7 @@ a new specialist (`guild:create-specialist` / DH-3 agent-evolution).
 
 # Escalation rules
 
-A pre-existing conflicting `.guild/indexes/` → stop and ask, never overwrite
+A pre-existing conflicting `<knowledge-indexes>/` → stop and ask, never overwrite
 prior knowledge silently. Map-vs-wiki contradiction → prefer the wiki unless a
 node has `confidence:high` + a direct `source_ref`; record the contradiction
 for `guild:wiki-lint`. Blockers go to the orchestrator/team-lead, never the
@@ -243,7 +252,7 @@ family.
   skipped (ADR §4).
 - `/guild:learn map` on a repo with no prior index → cheap scan runs, map
   written, no deep graph built.
-- Pre-existing conflicting `.guild/indexes/` → stop and ask, no silent
+- Pre-existing conflicting `<knowledge-indexes>/` → stop and ask, no silent
   overwrite.
 - Cosmetic-only change, staleness returns SKIP → no LLM tokens spent, map kept.
 - Request to render the map as a web dashboard → refused, deferral doc cited.

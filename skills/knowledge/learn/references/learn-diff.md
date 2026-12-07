@@ -27,7 +27,7 @@ graph nodes/layers, not printing hunks.
 
 # Required inputs
 
-- `.guild/indexes/knowledge-graph.json` (`guild.knowledge_graph.v1`) from
+- `<knowledge-indexes>/knowledge-graph.json` (`<knowledge-indexes>` = `knowledgeIndexesDir`: the platform cache root on layout 2+, `.guild/indexes/` only on layout 1) (`guild.knowledge_graph.v1`) from
   `guild:learn-graph`. If absent, escalate — DiffUnderstanding is graph-grounded
   and cannot be synthesised from raw files.
 - A `base` commit (merge-base with the integration branch) and optional `head`.

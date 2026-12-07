@@ -816,7 +816,9 @@ export const RATIFIED_TREES: Readonly<Record<string, string>> = Object.freeze({
   // Re-ratified 2026-12-07 (3.4 final sweep): skill references name the src/ homes of the
   // retired scripts/lib, hooks/lib and mcp-servers files.
   // ANTI-VACUITY: check-surface-pins and SC-W3-6(B) were RED against the prior pin.
-  skills: "57a22b6ef9180c06997aed005f6e3c899b852d9b",
+  // Re-ratified 2026-12-07 (3.5 docs truth fixes): skills name guild-knowledge and the
+  // <knowledge-indexes> directory instead of guild-memory and .guild/indexes/.
+  skills: "509ea9572ab25b962eaea881a1c7422ece1907bc",
 });
 
 /** Version-stripped content hashes for the two release-tolerant manifests. */
