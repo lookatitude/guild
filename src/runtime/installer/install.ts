@@ -771,6 +771,37 @@ export function executeHost(plan: HostPlan, ctx: ExecContext): HostOutcome {
       });
     }
 
+    // A key the previous install wrote that this plan no longer writes (a renamed
+    // server) would drop out of the new receipt and never be uninstalled: remove it now.
+    const planned = new Set(planTargets(plan));
+    for (const prev of ctx.previous?.entries ?? []) {
+      if (prev.kind !== "json-key" || !prev.file || !prev.keyPath || planned.has(prev.target)) continue;
+      if (ctx.dryRun) {
+        ctx.log(`would remove retired key: ${prev.target}`);
+        continue;
+      }
+      const prevFile = prev.file;
+      const prevKey = prev.keyPath;
+      const root = ctx.previous?.scope === "project" ? ctx.previous.install_root : homeDir(ctx.env);
+      try {
+        const res = inPlaceJsonEdit({ configRoot: root, file: prevFile, edits: [{ keyPath: prevKey, value: undefined, ownedHash: prev.hash }], hooks: ctx.hooks });
+        const r = res.edits[0];
+        if (!r.applied) {
+          ctx.warn(`${prev.target} was edited after Guild wrote it; left in place`);
+          entries.push(prev);
+          continue;
+        }
+        if (r.before === undefined) continue;
+        ctx.log(`removed retired key: ${prev.target}`);
+        undo.push(() => {
+          inPlaceJsonEdit({ configRoot: root, file: prevFile, edits: [{ keyPath: prevKey, value: r.before, ownedHash: null }] });
+        });
+      } catch (e) {
+        ctx.warn(`${prev.target}: ${(e as Error).message}; kept in the receipt`);
+        entries.push(prev);
+      }
+    }
+
     for (const owned of plan.ownedFiles) {
       if (ctx.dryRun) {
         ctx.log(`would write: ${owned.file}`);
