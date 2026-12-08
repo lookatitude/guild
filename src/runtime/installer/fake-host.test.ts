@@ -261,9 +261,9 @@ describe("in-place shared-config edit (Rovo Dev, ~/.rovodev/mcp.json)", () => {
     expect(r.status).toBe(0);
     expect(r.stdout).toContain("in-place edit (rovo-dev):");
     const cfg = JSON.parse(fs.readFileSync(file, "utf8"));
-    expect(Object.keys(cfg.mcpServers).sort()).toEqual(["guild-memory", "guild-telemetry", "mine"]);
+    expect(Object.keys(cfg.mcpServers).sort()).toEqual(["guild-knowledge", "guild-telemetry", "mine"]);
     const bin = path.join(DIST, "rovo-dev", "runtime", "guild-mcp.js");
-    expect(cfg.mcpServers["guild-memory"]).toEqual({ command: "node", args: [bin, "wiki"], transport: "stdio" });
+    expect(cfg.mcpServers["guild-knowledge"]).toEqual({ command: "node", args: [bin, "wiki"], transport: "stdio" });
     expect(cfg.mcpServers["guild-telemetry"]).toEqual({ command: "node", args: [bin, "trace"], transport: "stdio" });
     const smoke = spawnSync(process.execPath, [bin, "wiki"], { cwd: s.project, input: "", encoding: "utf8", timeout: 30_000 });
     expect(smoke.stderr).toMatch(/\bready\b/);
@@ -676,5 +676,62 @@ describe("runtime check before anything is written", () => {
     });
     expect(ok.status).toBe(0);
     expect(calls(s).map(line)).toContain("claude plugin install guild@guild");
+  }, T);
+});
+
+describe("Rovo Dev update over a 3.4.0 install that wrote mcpServers.guild-memory", () => {
+  // Turn a fresh install into what 3.4.0 left behind: the wiki server under the old key,
+  // in both the user's file and the receipt.
+  function asOldInstall(s: Sandbox, file: string): string {
+    const cfg = JSON.parse(fs.readFileSync(file, "utf8"));
+    cfg.mcpServers["guild-memory"] = cfg.mcpServers["guild-knowledge"];
+    delete cfg.mcpServers["guild-knowledge"];
+    fs.writeFileSync(file, JSON.stringify(cfg, null, 2) + "\n");
+    const dir = path.join(s.home, ".guild", "receipts");
+    const name = fs.readdirSync(dir).find((n) => n.endsWith(".json")) as string;
+    const text = fs.readFileSync(path.join(dir, name), "utf8").replaceAll("guild-knowledge", "guild-memory");
+    fs.writeFileSync(path.join(dir, name), text);
+    return path.join(dir, name);
+  }
+
+  it("moves the server to guild-knowledge, drops the old key, and uninstall leaves only the user's entry", () => {
+    const s = sandbox();
+    const file = path.join(s.home, ".rovodev", "mcp.json");
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, '{"mcpServers":{"mine":{"command":"x","transport":"stdio"}}}\n');
+    expect(install(s, ["--yes", "--host", "rovo-dev", ...DIST_ARGS()]).status).toBe(0);
+    asOldInstall(s, file);
+
+    const r = install(s, ["--yes", "--host", "rovo-dev", ...DIST_ARGS()]);
+    expect(r.status).toBe(0);
+    expect(r.stdout).toContain("removed retired key:");
+    const cfg = JSON.parse(fs.readFileSync(file, "utf8"));
+    expect(Object.keys(cfg.mcpServers).sort()).toEqual(["guild-knowledge", "guild-telemetry", "mine"]);
+    const recs = receipts(path.join(s.home, ".guild", "receipts"));
+    expect(JSON.stringify(recs)).not.toContain("guild-memory");
+
+    expect(install(s, ["--uninstall", "--yes"]).status).toBe(0);
+    expect(JSON.parse(fs.readFileSync(file, "utf8"))).toEqual({ mcpServers: { mine: { command: "x", transport: "stdio" } } });
+  }, T);
+
+  it("leaves an old key the user edited, keeps it in the receipt, and still installs the new key", () => {
+    const s = sandbox();
+    const file = path.join(s.home, ".rovodev", "mcp.json");
+    expect(install(s, ["--yes", "--host", "rovo-dev", ...DIST_ARGS()]).status).toBe(0);
+    asOldInstall(s, file);
+    const cfg = JSON.parse(fs.readFileSync(file, "utf8"));
+    cfg.mcpServers["guild-memory"].args = ["edited"];
+    fs.writeFileSync(file, JSON.stringify(cfg, null, 2) + "\n");
+
+    const r = install(s, ["--yes", "--host", "rovo-dev", ...DIST_ARGS()]);
+    expect(r.status).toBe(0);
+    expect(r.stdout + r.stderr).toContain("guild-memory was edited after Guild wrote it; left in place");
+    const after = JSON.parse(fs.readFileSync(file, "utf8"));
+    expect(after.mcpServers["guild-memory"].args).toEqual(["edited"]);
+    expect(Object.keys(after.mcpServers).sort()).toEqual(["guild-knowledge", "guild-memory", "guild-telemetry"]);
+    const recs = receipts(path.join(s.home, ".guild", "receipts"));
+    const targets = (recs[0]["entries"] as Array<{ target: string }>).map((e) => e.target);
+    expect(targets.some((t) => t.endsWith("#mcpServers.guild-memory"))).toBe(true);
+    expect(targets.some((t) => t.endsWith("#mcpServers.guild-knowledge"))).toBe(true);
   }, T);
 });

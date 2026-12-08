@@ -284,7 +284,7 @@ export const INSTALLER_HOSTS: readonly HostSpec[] = deepFreeze<HostSpec[]>([
     // ~/.rovodev/mcp.json is the file the MCP page, the IDE page and `acli rovodev mcp`
     // name; the settings page's mcp_config.json default is the outlier.
     registrations: [
-      { id: "mcp:guild-memory", kind: "mcp", scope: "user", sharedFile: { rel: ".rovodev/mcp.json", keyPath: ["mcpServers", "guild-memory"] }, entryFields: { transport: "stdio" } },
+      { id: "mcp:guild-knowledge", kind: "mcp", scope: "user", sharedFile: { rel: ".rovodev/mcp.json", keyPath: ["mcpServers", "guild-knowledge"] }, entryFields: { transport: "stdio" } },
       { id: "mcp:guild-telemetry", kind: "mcp", scope: "user", sharedFile: { rel: ".rovodev/mcp.json", keyPath: ["mcpServers", "guild-telemetry"] }, entryFields: { transport: "stdio" } },
     ],
     evidence: { hooks: "declared", mcp: "documented", skills: "documented" },

@@ -15408,7 +15408,7 @@ var INSTALLER_HOSTS = deepFreeze([
     // ~/.rovodev/mcp.json is the file the MCP page, the IDE page and `acli rovodev mcp`
     // name; the settings page's mcp_config.json default is the outlier.
     registrations: [
-      { id: "mcp:guild-memory", kind: "mcp", scope: "user", sharedFile: { rel: ".rovodev/mcp.json", keyPath: ["mcpServers", "guild-memory"] }, entryFields: { transport: "stdio" } },
+      { id: "mcp:guild-knowledge", kind: "mcp", scope: "user", sharedFile: { rel: ".rovodev/mcp.json", keyPath: ["mcpServers", "guild-knowledge"] }, entryFields: { transport: "stdio" } },
       { id: "mcp:guild-telemetry", kind: "mcp", scope: "user", sharedFile: { rel: ".rovodev/mcp.json", keyPath: ["mcpServers", "guild-telemetry"] }, entryFields: { transport: "stdio" } }
     ],
     evidence: { hooks: "declared", mcp: "documented", skills: "documented" },
@@ -38057,6 +38057,34 @@ function executeHost(plan2, ctx) {
       undo.push(() => {
         inPlaceJsonEdit({ configRoot: edit.configRoot, file: edit.file, edits: [{ keyPath: edit.keyPath, value: r.before, ownedHash: valueHash(r.after) }] });
       });
+    }
+    const planned = new Set(planTargets(plan2));
+    for (const prev of ctx.previous?.entries ?? []) {
+      if (prev.kind !== "json-key" || !prev.file || !prev.keyPath || planned.has(prev.target)) continue;
+      if (ctx.dryRun) {
+        ctx.log(`would remove retired key: ${prev.target}`);
+        continue;
+      }
+      const prevFile = prev.file;
+      const prevKey = prev.keyPath;
+      const root = ctx.previous?.scope === "project" ? ctx.previous.install_root : homeDir(ctx.env);
+      try {
+        const res = inPlaceJsonEdit({ configRoot: root, file: prevFile, edits: [{ keyPath: prevKey, value: void 0, ownedHash: prev.hash }], hooks: ctx.hooks });
+        const r = res.edits[0];
+        if (!r.applied) {
+          ctx.warn(`${prev.target} was edited after Guild wrote it; left in place`);
+          entries.push(prev);
+          continue;
+        }
+        if (r.before === void 0) continue;
+        ctx.log(`removed retired key: ${prev.target}`);
+        undo.push(() => {
+          inPlaceJsonEdit({ configRoot: root, file: prevFile, edits: [{ keyPath: prevKey, value: r.before, ownedHash: null }] });
+        });
+      } catch (e) {
+        ctx.warn(`${prev.target}: ${e.message}; kept in the receipt`);
+        entries.push(prev);
+      }
     }
     for (const owned of plan2.ownedFiles) {
       if (ctx.dryRun) {
